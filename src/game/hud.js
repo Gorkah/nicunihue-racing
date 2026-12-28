@@ -15,7 +15,7 @@ export class Hud {
     bar(200, c.throttle, '#37d85f', 'Gas'); bar(234, c.input.brake, '#ff2f20', 'Freno'); ev ? bar(268, 0.86, '#6fb7ff', 'Bat.') : bar(268, c.boost, '#f3b81c', 'Turbo')
   }
   alarm(on) { $('cel').hidden = !on }
-  msg(t) { $('msg').textContent = t; this.mt = 2 }
+  msg(t, s = 2) { $('msg').textContent = t; this.mt = s }
   count(t, go) { const c = $('count'); c.innerHTML = `<p>${[3, 2, 1].map((i) => `<i class="${!go && t <= i ? 'on' : ''}"></i>`).join('')}</p>${t}`; c.className = go ? 'go' : ''; this.ct = go ? 0.9 : 1.1 }
   split(t, b) { const e = $('split'), d = b ? t - b : 0; e.textContent = b ? `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')} s` : `Parcial ${fmt(t)}`; e.className = b ? (d < 0 ? 'good' : 'bad') : ''; this.st = 5 }
   icon(q) { const a = Math.min(2.7, Math.max(0.5, q.ang)), f = q.right ? 1 : -1; let x = 32, y = 60, h = 0, d = `M${x} ${y}`; for (let i = 0; i < 18; i++) { const l = 2.6 + (q.g > 3 ? 0.5 : 0); if (i > 4) h += a / 13; x += Math.sin(h) * l * f; y -= Math.cos(h) * l; d += `L${x.toFixed(1)} ${y.toFixed(1)}` } const s = Math.sin(h) * f, c = -Math.cos(h); return `<svg viewBox="0 0 64 64"><path d="${d}" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M${x + s * 11} ${y + c * 11}L${x - c * 9} ${y + s * 9}L${x + c * 9} ${y - s * 9}Z" fill="currentColor"/></svg>` }
@@ -25,6 +25,7 @@ export class Hud {
     const L0 = Math.abs(this.s.b - this.s.a), done = Math.max(0, Math.min(L0, (pr.s - this.s.a) * opt.dir)); $('prog').firstElementChild.style.width = (done / L0) * 100 + '%'; $('kms').textContent = `${(done / 1000).toFixed(1).replace('.', ',')} / ${(L0 / 1000).toFixed(1).replace('.', ',')} km`
     for (const p of this.W.stops) if (!this.seen.has(p.n) && Math.abs(p.s - pr.s) < 25) { this.seen.add(p.n); $('place').textContent = p.n; $('place').className = 'on'; this.pt = 3.2 }
     const m = this.m, p = this.pj(c.p[0], c.p[2]), st = this.pj(...['x', 'z'].map((a) => this.W.road[a][Math.round(this.s.b / 2)])); m.clearRect(0, 0, 300, 300); m.lineJoin = 'round'; m.strokeStyle = '#0009'; m.lineWidth = 11; m.stroke(this.path); m.strokeStyle = '#f4f2ec'; m.lineWidth = 5; m.stroke(this.path); m.fillStyle = '#d3261c'; m.fillRect(st[0] - 7, st[1] - 7, 14, 14); m.fillStyle = '#f3b81c'; m.strokeStyle = '#111'; m.lineWidth = 3; m.beginPath(); m.arc(p[0], p[1], 10, 0, 7); m.fill(); m.stroke()
+    if (this.foe) { const q = this.pj(this.foe[0], this.foe[2]); m.fillStyle = performance.now() % 400 < 200 ? '#ff8a12' : '#f4f2ec'; m.beginPath(); m.arc(q[0], q[1], 8, 0, 7); m.fill(); m.stroke() }
     if (opt.cam !== 'in') this.dash(c, G.spec, opt)
     const w = $('dmg').querySelectorAll('rect'), col = (v) => (v > 0.66 ? '#ff4a3a' : v > 0.25 ? '#ffb43a' : '#ffffffc0'); c.wheels.forEach((q, i) => (w[i].style.fill = q.broken ? '#ff4a3a' : q.flat ? '#ffb43a' : '#ffffffc0')); $('db').style.fill = col(Math.max(c.damage, 1 - c.health.engine))
   }

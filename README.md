@@ -45,6 +45,7 @@ También funciona con mando (gatillos, palanca izquierda) y con pantalla táctil
 - **Tesla Model 3**: eléctrico, una marcha, par inmediato y retención al levantar el pie.
 - **i30 N**: va soltando billetes. **Abarth**: va soltando muelles.
 - **Focus ST**: sale con el lado izquierdo abollado; «Reparar» lo deja igual de abollado.
+- **SPM** (Circuit UAB): al pasar por delante del Eureka, el coche de seguridad del campus sale detrás de ti. Si te toca, el que se rompe es el suyo.
 
 ## Qué es real y qué es aproximado
 

@@ -4,8 +4,9 @@
 import * as T from '../lib/three.module.js'
 import { RGBELoader } from '../lib/RGBELoader.js'
 import { createCar } from '../src/cars/car.js'
-import { CARS } from '../src/cars/specs.js'
+import { CARS as LISTA, PATROL } from '../src/cars/specs.js'
 import { Car } from '../src/phys/car.js'
+const CARS = [...LISTA, PATROL]
 history.replaceState(0, '', location.href); const q = new URLSearchParams(location.search), base = document.createElement('base'); void base
 const r = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.8; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap
 const s = new T.Scene(), h = await new RGBELoader().loadAsync('assets/sky.hdr'); h.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); s.environment = pm.fromEquirectangular(h).texture; s.background = new T.Color(0x9aa3ab)

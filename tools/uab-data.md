@@ -35,4 +35,14 @@ Después de `tools/uab_detall.py`, ejecuta `python3 tools/uab_vida.py CARPETA` c
 - `src/world/campusPeople.js` contiene el modelo de persona, sus animaciones y la forma en que se aparta del coche. Nadie es un obstáculo ni puede ser atropellado.
 - Los vehículos parados chocan con un contorno cerrado (`box` en `src/world/scenery.js`), también los aparcados.
 
-Los caminos y las calles proceden de OpenStreetMap. Las personas, las colas y la decoración de los autobuses son inventadas.
+Los caminos y las calles proceden de OpenStreetMap. Las personas y las colas son inventadas.
+
+- `src/world/campusBus.js` modela el autobús L3 de Sarbus (Moventis) sobre una foto del usuario. La matrícula y el anuncio del lateral son inventados.
+
+## La patrulla de la SPM
+
+`src/game/patrol.js` aparca el coche de seguridad en el metro 1.140, delante del Eureka, en los dos sentidos. Cuando lo pasas, te persigue. En las curvas y en las frenadas va a rebufo; solo intenta el toque en recta y con tu coche estable. Al primer contacto su coche se rompe (morro hundido, una rueda fuera, humo) y el tuyo recibe como mucho 0,75 m/s, sin abolladuras. Si se estrella sola o pasan 50 s, se acaba.
+
+El coche es un Nissan Qashqai J11: `CARS['spm']` en `tools/coches.py`, `PATROL` en `src/cars/specs.js` y el vinilo en `src/cars/hatch.js`. Se genera con `python3 tools/bodies.py assets/cars spm`. El logotipo sigue la foto del usuario; los textos pequeños de la puerta no se leían y son inventados.
+
+Para probarlo desde la consola, `caza('abarth', { dir: 1, push: 0.8 })` de `tools/pruebas.js` corre la persecución sin dibujar, y con `con: false` repite el tramo sin patrulla.

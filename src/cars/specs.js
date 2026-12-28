@@ -99,3 +99,15 @@ export const CARS = [
     sound: { cyl: 6, disp: 3.498, pipe: 3.4, header: 0.5, rough: 0.35, bass: 0.9, bright: 0.6, turbo: 0.35, pops: 0.7, whistle: 0.4, induct: 0.6, uneven: 0.05 },
   },
 ]
+// Patrulla de seguridad del campus (Nissan Qashqai 1.5 dCi, 2014-2017). No sale en el garaje: persigue al jugador en el Circuit UAB.
+export const PATROL = {
+  id: 'spm', name: 'Nissan Qashqai SPM', short: 'SPM', year: 2015, plate: '1968 UAB', patrol: true,
+  mass: 1410, dim: [1.806, 1.59, 4.377], zoff: -0.032, wheelbase: 2.646, track: [1.565, 1.56], frontWeight: 0.6, cg: 0.58,
+  tyre: { r: 0.345, w: 0.215, rim: 17, mu: 1.12 },
+  spring: [34000, 33000], arb: [24000, 21000], damp: [3500, 3300], travel: 0.095,
+  torque: [[800, 160], [1500, 300], [2000, 340], [3000, 335], [4000, 300], [4800, 250], [5400, 200]],
+  idle: 800, limit: 5200, boost: 1.2, lag: 0.25, inertia: 0.14,
+  gears: [3.73, 2.1, 1.38, 1.0, 0.8, 0.66], final: 4.1, reverse: 3.6, shift: 0.18,
+  drive: 'awd', diff: { lock: 0.2, preload: 40 }, brake: 7200, bias: 0.66, cda: 0.78, lift: 0.02, steerRatio: 15, lockAngle: 0.6,
+  sound: { cyl: 4, disp: 1.46, pops: 0 },
+}

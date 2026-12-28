@@ -5,7 +5,8 @@ import { odor } from './fx/odor.js'
 import { Post } from './fx/post.js'
 import { LiveEnv } from './fx/reflect.js'
 import { CARS } from './cars/specs.js'
-import { createCar } from './cars/car.js'
+import { createCar, pose as poseCar } from './cars/car.js'
+import { Patrol } from './game/patrol.js'
 import { rearView, sideMats } from './cars/cabin.js'
 import { Car, STEP } from './phys/car.js'
 import { CarAudio } from './audio/audio.js'
@@ -30,7 +31,7 @@ if (campus) {
   $('dir').options[0].text = 'Horario'
   $('dir').options[1].text = 'Antihorario'
 } else if (opt.stage === campusIndex) opt.stage = 0
-let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, state = 'load', scaleQ = 1, acc = 0, archs = []
+let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, state = 'load', scaleQ = 1, acc = 0, archs = []
 const cache = new Map()
 function size() { const q = [0.8, 1, 1.35][opt.gfx], w = innerWidth, h = innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
 function weather() {
@@ -42,7 +43,7 @@ async function setCar(id) {
 }
 const stage = () => { const [n, a, b] = STAGES[opt.stage], B = b < 0 ? W.road.L + b : b; return opt.dir > 0 ? { n, a, b: B } : { n, a: B, b: a } }
 function pose(s, dir) { const lane = dir * Math.max(0, W.road.at(s, 0, {}).hw * 0.45), p = W.road.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
-function place() { const s = stage(), p = pose(s.a, opt.dir), c = G.c; c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); archs = campus ? [arch(W.road, 0, "CIRCUIT UAB · META", "#007750")] : [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))) }
+function place() { const s = stage(), p = pose(s.a, opt.dir), c = G.c; c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); archs = campus ? [arch(W.road, 0, "CIRCUIT UAB · META", "#007750")] : [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); spm?.reset(opt.dir) }
 // ---------- menú ----------
 const power = (s) => s.hp || Math.round(Math.max(...s.torque.map(([r, t]) => (r * t) / 7023.5)))
 function paintUI() { const s = G.spec; $('bufm').hidden = !mode(); $('bufm').textContent = mode()?.name || ''; $('cname').textContent = s.name; $('cblurb').textContent = s.blurb; const hp = power(s), nm = Math.max(...s.torque.map((q) => q[1])); $('cspec').innerHTML = [['Potencia', hp + ' CV', hp / 520], ['Par', nm + ' Nm', nm / 660], ['Peso', s.mass + ' kg', s.mass / 2100]].map(([a, b, v]) => `<div><dt>${a}</dt><dd>${b}</dd><i style="--v:${Math.min(1, v).toFixed(2)}"></i></div>`).join(''); for (const b of $('cars').children) b.setAttribute('aria-checked', b.dataset.id === s.id); best() }
@@ -101,8 +102,10 @@ function camera(dt) {
     const back = input.k.KeyB ? Math.PI : 0, want = sp > 3 ? clamp(-c.delta * 0.75 - c.wl[1] * 0.10, -0.42, 0.42) : 0; camI.look += (want - camI.look) * Math.min(1, dt * 4.5); const y = camI.look + back; tmp.set(e[0] + (camI.mode === 'in' ? camI.h.x : 0), e[1] + (camI.mode === 'in' ? camI.h.y : 0), e[2] + (camI.mode === 'in' ? camI.h.z : 0) - (back && camI.mode === 'hood' ? 1.2 : 0)); if (camI.sh > 0.001) { tmp.x += (Math.random() - 0.5) * camI.sh * 0.3; tmp.y += (Math.random() - 0.5) * camI.sh * 0.3 } cam.position.copy(tmp).applyMatrix4(R.matrixWorld); q0.setFromEuler(new T.Euler(camI.mode === 'in' ? -0.085 : -0.03, y, 0, 'YXZ')); cam.quaternion.copy(R.quaternion).multiply(q0); fov = camI.mode === 'in' ? 68 : 66; near = camI.mode === 'in' ? 0.05 : 0.12
   } else {
     const far = camI.mode === 'far', o = c.origin(), fx = -c.R[2], fz = -c.R[8], vy = sp > 5 ? Math.atan2(-c.v[0], -c.v[2]) : null, by = Math.atan2(-fx, -fz); let y = by; if (vy !== null && c.speed > 0) { const d = Math.atan2(Math.sin(vy - by), Math.cos(vy - by)); y = by + clamp(d, -0.75, 0.75) * 0.62 } if (input.k.KeyB) y += Math.PI; if (camI.snap) camI.yaw = y; camI.yaw += Math.atan2(Math.sin(y - camI.yaw), Math.cos(y - camI.yaw)) * Math.min(1, dt * (input.k.KeyB ? 30 : 5.2 + sp * 0.06))
-    const big = Math.max(0, G.spec.dim[2] - 4.35) + Math.max(0, G.spec.dim[1] - 1.5) * 2, d = (far ? 7.4 : 5.0) + big + sp * 0.012, h = (far ? 2.4 : 1.55) + Math.max(0, G.spec.dim[1] - 1.5) * 1.5; if (camI.snap) camI.a = 0; camI.a = (camI.a || 0) + (clamp(c.gforce[2] * -0.55, -0.5, 0.5) - (camI.a || 0)) * Math.min(1, dt * 3.5); let D = d + camI.a + 1.5 * (c.bufa || 0); const ux = Math.sin(camI.yaw), uz = Math.cos(camI.yaw); for (const q of W.obstacles(o[0] + ux * D * 0.7, o[2] + uz * D * 0.7).circles) { if (q.gone || q.brk) continue; const ax = q.x - o[0], az = q.z - o[2], t = ax * ux + az * uz; if (t > 2 && t < D + 0.8 && Math.abs(ax * uz - az * ux) < q.r + 0.4) D = Math.max(2.6, Math.min(D, t - q.r - 0.4)) }
-    if (camI.snap) camI.d = D; camI.d += (D - camI.d) * Math.min(1, dt * (D < camI.d ? 14 : 2.5)); D = camI.d; tmp.set(o[0] + Math.sin(camI.yaw) * D, 0, o[2] + Math.cos(camI.yaw) * D); const gr = gy(tmp.x, tmp.z), yy = Math.max(o[1] + h, gr + 0.7); camI.cy = camI.snap ? yy : lerp(camI.cy, yy, Math.min(1, dt * 9)); tmp.y = Math.max(camI.cy, gr + 0.4)
+    const big = Math.max(0, G.spec.dim[2] - 4.35) + Math.max(0, G.spec.dim[1] - 1.5) * 2, d = (far ? 7.4 : 5.0) + big + sp * 0.012, h = (far ? 2.4 : 1.55) + Math.max(0, G.spec.dim[1] - 1.5) * 1.5; if (camI.snap) camI.a = 0; camI.a = (camI.a || 0) + (clamp(c.gforce[2] * -0.55, -0.5, 0.5) - (camI.a || 0)) * Math.min(1, dt * 3.5); const ux = Math.sin(camI.yaw), uz = Math.cos(camI.yaw)
+    // con la patrulla pegada detrás la cámara se levanta por encima de su techo
+    let up = 0; if (spm?.near && spm.dist < 24) { const q = spm.c.origin(), ax = q[0] - o[0], az = q[2] - o[2], t = ax * ux + az * uz, k = Math.abs(ax * uz - az * ux); up = t > 0 ? clamp((d + 7 - t) / 3.5, 0, 1) * clamp((3.4 - k) / 1.4, 0, 1) : 0 } camI.up = camI.snap ? up : (camI.up || 0) + (up - (camI.up || 0)) * Math.min(1, dt * (up > (camI.up || 0) ? 3.5 : 1.6)); let D = d + camI.a + 1.5 * (c.bufa || 0) + camI.up * (far ? 1.4 : 3.3); for (const q of W.obstacles(o[0] + ux * D * 0.7, o[2] + uz * D * 0.7).circles) { if (q.gone || q.brk) continue; const ax = q.x - o[0], az = q.z - o[2], t = ax * ux + az * uz; if (t > 2 && t < D + 0.8 && Math.abs(ax * uz - az * ux) < q.r + 0.4) D = Math.max(2.6, Math.min(D, t - q.r - 0.4)) }
+    if (camI.snap) camI.d = D; camI.d += (D - camI.d) * Math.min(1, dt * (D < camI.d ? 14 : 2.5)); D = camI.d; tmp.set(o[0] + Math.sin(camI.yaw) * D, 0, o[2] + Math.cos(camI.yaw) * D); const gr = gy(tmp.x, tmp.z), yy = Math.max(o[1] + h + camI.up * (far ? 1.7 : 2.4), gr + 0.7); camI.cy = camI.snap ? yy : lerp(camI.cy, yy, Math.min(1, dt * 9)); tmp.y = Math.max(camI.cy, gr + 0.4)
     if (camI.sh > 0.001) { tmp.x += (Math.random() - 0.5) * camI.sh; tmp.y += (Math.random() - 0.5) * camI.sh } cam.position.copy(tmp); cam.lookAt(o[0] - Math.sin(camI.yaw) * 1.6, o[1] + (far ? 0.9 : 0.96), o[2] - Math.cos(camI.yaw) * 1.6); fov = 56 + clamp(sp * 0.22, 0, 13) + 7 * (c.bufa || 0) * c.throttle; if (c.bufa > 0.1) camI.sh = Math.max(camI.sh, 0.012 * c.bufa * c.throttle)
   }
   // balanceo con el apoyo y vibración que crece con la velocidad
@@ -111,14 +114,13 @@ function camera(dt) {
 }
 // ---------- mallas y efectos ----------
 function sync(dt) {
-  const c = G.c, m = G.m, o = c.origin(), R = m.root; c.mat(); R.position.set(...o); R.quaternion.set(...c.q); if (state === 'menu') c.yaw0 = Math.atan2(c.R[2], c.R[8])
+  const c = G.c, m = G.m, R = m.root; poseCar(c, m); if (state === 'menu') c.yaw0 = Math.atan2(c.R[2], c.R[8])
   if (G.spec.id === 'tesla') {
     const menu = state === 'menu'
     m.odor ??= odor(R)
     m.odor(menu, menu ? !G.seat : ['chase', 'far'].includes(camI.mode), Math.hypot(...c.v))
   }
-  c.wheels.forEach((w, i) => { const q = m.wheels[i], f = w.f; let dy = clamp(w.comp - w.x0, -0.09, 0.1); if (w.flat) dy += 0.035; const t = [0, 0, 0]; c.lattice.sample(w.x, 0.35, w.z - c.zoff, t); q.g.position.set(w.x + t[0] * 0.6 * (w.broken ? 1 : 0.5), G.spec.tyre.r + dy, w.z + t[2] * 0.6 * (w.broken ? 1 : 0.5)); q.g.rotation.set(0, -w.steer, (f ? 0.012 : 0.02) * w.sd + w.camber * (w.broken ? 1.7 : 1)); q.spin.rotation.x = q.sd > 0 ? -w.ang : w.ang })
-  m.def.update(c.lattice); m.cabin.steer.rotation.z = -c.delta * (G.spec.steerRatio * 0.62); const L = m.lights, bk = (c.gear < 0 ? input.gas : input.brake) > 0.05 || (state === 'count' || state === 'menu') ? 1 : 0; L.L.brake.value = bk; for (const q of L.brake) q.emissiveIntensity = (q.userData.b0 ??= q.emissiveIntensity) + bk * (q.userData.brake || 2); const on = opt.wet || W.shade ? 1 : 0; for (const q of L.head) q.emissiveIntensity = on ? 6 : 0; R.updateMatrixWorld(true); void dt
+  m.cabin.steer.rotation.z = -c.delta * (G.spec.steerRatio * 0.62); const L = m.lights, bk = (c.gear < 0 ? input.gas : input.brake) > 0.05 || (state === 'count' || state === 'menu') ? 1 : 0; L.L.brake.value = bk; for (const q of L.brake) q.emissiveIntensity = (q.userData.b0 ??= q.emissiveIntensity) + bk * (q.userData.brake || 2); const on = opt.wet || W.shade ? 1 : 0; for (const q of L.head) q.emissiveIntensity = on ? 6 : 0; R.updateMatrixWorld(true); void dt
 }
 let emit = 0
 function effects(dt) {
@@ -146,7 +148,7 @@ function effects(dt) {
     while (G.dq > 1) { G.dq--; tmp.set(J() * G.spec.dim[0] * (b ? 0.7 : 0.8), b ? 0.45 + Math.random() * 0.55 : 0.24, G.spec.dim[2] * (b ? 0.49 : 0.2 + Math.random() * 0.25)).applyMatrix4(G.m.root.matrixWorld); const k = b ? 0.93 : 0.84; drops[b ? 'bill' : 'coil'].add(tmp, [c.v[0] * k + J() * 3, b ? 1.6 + Math.random() * 3.4 : 1.6 + Math.random() * 2.6, c.v[2] * k + J() * 2.4]) }
   }
   drops.bill.update(dt, W.terrain, c); const bg = drops.coil.update(dt, W.terrain, c); if (bg > 0.12) audio.one?.('spring', bg)
-  parts.update(dt, c.origin()[1]); leaves.update(dt, c, W.terrain, state === 'menu' ? 0 : sp)
+  spm?.effects(parts, dt); parts.update(dt, c.origin()[1]); leaves.update(dt, c, W.terrain, state === 'menu' ? 0 : sp)
 }
 // ---------- carrera ----------
 const pr = {}
@@ -172,13 +174,20 @@ function race(dt) {
   const wv = (c.v[0] * pr.tx + c.v[2] * pr.tz) * d; G.wrong = wv < -4 && c.gear > 0 ? G.wrong + dt : 0; if (G.wrong > 1.6) hud.msg('Vas en sentido contrario'); if (pr.d > 45 || c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) { if ((G.out = (G.out || 0) + dt) > 1) { recover(); G.out = 0 } } else G.out = 0
   if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg('Pulsa R para volver a la carretera'); G.flip = 0 } } else G.flip = 0
 }
+// La patrulla del campus: avisos, voz y sonido
+const SPM = { go: ['¡La SPM te persigue!', 'Ojo, tenemos detrás a la SPM.'], hit: ['Toque de la SPM: su coche, destrozado', 'Nos ha tocado. Su coche está para el desguace.'], crash: ['La SPM se ha estrellado sola', 'Se han estrellado solos.'], lost: ['Has despistado a la SPM', 'Los hemos despistado.'] }
+function chase(dt) {
+  if (!spm) return; spm.update(dt, G.c, state === 'race'); spm.sync(); hud.foe = spm.state === 'chase' ? spm.c.p : null
+  for (const e of spm.ev) { if (state === 'race') { hud.msg(SPM[e][0], 3.2); co.speak(SPM[e][1]) } if (e === 'crash') (G.c.hits ||= []).push([Math.max(1.5, 9 - spm.dist * 0.12), 0, 0, 0, 'car']) } spm.ev.length = 0
+  tmp.set(...spm.c.p).sub(cam.position); audio.foe(state === 'race' && spm.live > 0, tmp.length(), clamp(tmp.normalize().dot(tmp2.set(1, 0, 0).applyQuaternion(cam.quaternion)), -1, 1) * 0.7, spm.c.rpm, spm.c.throttle, spm.state === 'chase' && spm.horn > 0, camI.mode === 'in')
+}
 let last = performance.now(), fpsA = 16, slow = 0
 function frame(now) { requestAnimationFrame(frame); tick(now) }
 function tick(now) {
   const raw = Math.max(0, now - last) / 1000; last = now; const dt = Math.min(raw, 0.05); if (!G || state === 'load') return; if (state === 'pause') return input.update(dt)
   input.update(dt); const c = G.c, I = c.input; if (state === 'menu') { c.frozen = true; c.revving = true; I.gas = G.revOn ? 1 : 0; I.brake = 1; I.steer = 0 } else if (state === 'end') { I.gas = 0; I.brake = 0.75; I.steer = input.steer; I.hand = 0 } else { I.gas = input.gas; I.brake = input.brake; I.steer = input.steer; I.hand = input.hand; I.analog = input.analog }
-  acc = Math.min(acc + dt, 0.06); while (acc >= STEP) { c.step(STEP); acc -= STEP } if (!Number.isFinite(c.p[0] + c.v[0] + c.q[0])) { console.error('Estado físico no válido'); c.v = [0, 0, 0]; c.w = [0, 0, 0]; c.lattice.reset(); const p = pose(G.prevS, opt.dir); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair() }
-  sync(dt); if (state !== 'menu') race(dt); effects(dt); camera(dt); render(dt)
+  acc = Math.min(acc + dt, 0.06); while (acc >= STEP) { c.step(STEP); spm?.step(STEP, c); acc -= STEP } if (!Number.isFinite(c.p[0] + c.v[0] + c.q[0])) { console.error('Estado físico no válido'); c.v = [0, 0, 0]; c.w = [0, 0, 0]; c.lattice.reset(); const p = pose(G.prevS, opt.dir); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair() }
+  sync(dt); if (state !== 'menu') race(dt); chase(dt); effects(dt); camera(dt); render(dt)
   const o = c.origin(), dist = cam.position.distanceTo(tmp.set(...o)), pan = clamp(tmp.sub(cam.position).normalize().dot(tmp2.set(1, 0, 0).applyQuaternion(cam.quaternion)), -1, 1) * 0.5; audio.update(c, state === 'menu' ? (G.seat ? 'in' : 'out') : camI.mode === 'in' ? 'in' : camI.mode === 'hood' ? 'hood' : 'out', dist, pan, 1)
   if (state !== 'menu') hud.update(c, G, pr, opt, dt)
   const inC = state === 'menu' ? G.seat : camI.mode === 'in' || dist < 8; if (inC) G.m.cabin.update(tele(c))
@@ -214,7 +223,7 @@ addEventListener('resize', size); document.addEventListener('visibilitychange', 
 // ---------- arranque ----------
 async function boot() {
   const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), campus); $('loadt').textContent = 'Preparando el coche…'
-  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
-  if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ } }
+  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); if (campus) spm = await Patrol.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
+  if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ } }
 }
 boot().then(() => requestAnimationFrame(frame)).catch((e) => { console.error(e); $('loadt').textContent = 'No se ha podido iniciar: ' + e.message + '. Prueba con Chrome, Edge o Safari actualizados.' })

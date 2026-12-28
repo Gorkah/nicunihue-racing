@@ -94,5 +94,11 @@ export class CarAudio {
   }
   one(name, g = 1) { if (this.ready) this.node.port.postMessage({ one: { spring: 'muelle' }[name] || name, g: Math.min(1, g) * 0.6 }) }
   chime() { if (!this.ready) return; const c = this.ctx, t = c.currentTime; for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g = c.createGain(), a = t + 0.15 + i * 0.42; o.frequency.value = 988; o.type = 'triangle'; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(0.22, a + 0.01); g.gain.exponentialRampToValueAtTime(0.001, a + 0.38); o.connect(g).connect(this.master); o.start(a); o.stop(a + 0.4) } }
+  // Coche que persigue: motor diésel por detrás y claxon de dos tonos, según la distancia y el lado
+  foe(on, d, pan, rpm, gas, horn, inside) {
+    if (!this.ready || (!on && !this.fo)) return; const c = this.ctx, t = c.currentTime, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k)
+    if (!this.fo) { const g = (v) => { const q = c.createGain(); q.gain.value = v; return q }, o = (type, f, to) => { const q = c.createOscillator(); q.type = type; q.frequency.value = f; q.connect(to); q.start(); return q }, F = this.fo = { out: g(0), mix: g(1), eng: g(0.5), horn: g(0), lp: c.createBiquadFilter(), hp: c.createBiquadFilter(), pan: c.createStereoPanner() }; F.lp.type = 'lowpass'; F.hp.type = 'bandpass'; F.hp.frequency.value = 1150; F.hp.Q.value = 0.5; F.a = o('sawtooth', 30, F.eng); F.b = o('square', 60, F.eng); F.c = o('sawtooth', 415, F.horn); F.d = o('sawtooth', 523, F.horn); F.eng.connect(F.lp).connect(F.mix); F.horn.connect(F.hp).connect(F.mix); F.mix.connect(F.pan).connect(F.out).connect(this.master) }
+    const F = this.fo, h = rpm / 60; set(F.a.frequency, h); set(F.b.frequency, h * 2.01); set(F.lp.frequency, (240 + rpm * 0.12 + gas * 500) * (inside ? 0.5 : 1)); set(F.horn.gain, horn ? 0.55 : 0, 0.012); set(F.pan.pan, pan); set(F.out.gain, on ? (inside ? 0.2 : 0.34) / Math.max(1, d / 7) : 0)
+  }
   mute(v) { if (this.master) this.master.gain.setTargetAtTime(v ? 0 : this.vol, this.ctx.currentTime, 0.05) }
 }

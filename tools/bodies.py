@@ -203,6 +203,7 @@ def car(**k):
         R=[]
         if 'mirror' in d['black']:R.append(('gloss',lambda p,n:np.maximum(np.maximum(hw-.035-p[:,0],np.abs(p[:,2]-m[2])-.16),m[1]-.085-p[:,1])))
         if 'spoiler' in d['black']:R.append(('gloss',lambda p,n:np.maximum(np.maximum(sp[1]-.095-p[:,2],sp[0]-.055-p[:,1]),p[:,0]-sp[2]-.012)))
+        R+=[(nm,(lambda p,n,q=q:q(p,n))) for nm,q in d.get('fzones',[])]
         R.append(('win',s(arc(V['dlo'])) ));R.append(('wind',f(arc(sym(V['wind'])),.12)));R.append(('rwin',r(arc(sym(V['rwin'])),gz)))
         hz=V.get('hz',(-1.70,.74));tz=V.get('tz',(1.62,.90))
         R.append(('head',lambda p,n:np.maximum(poly(arc(V['head']),p[:,0],p[:,1]),.45*(p[:,2]-hz[0]+3.2*np.abs(p[:,1]-hz[1])))));R.append(('tail',lambda p,n:np.maximum(poly(arc(V['tail']),p[:,0],p[:,1]),.6*(tz[0]+1.1*np.abs(p[:,1]-tz[1])-p[:,2]))))
@@ -309,4 +310,4 @@ def foto(id=None,**k): # coche definido por trazos sobre fotos: zonas (recortes)
     return d
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'coches.py')).read())
 if __name__=='__main__':
-    for n in sys.argv[2:] or CARS:build(CARS[n],os.path.join(sys.argv[1],n+'.bin'))
+    for n in sys.argv[2:] or CARS:build(CARS[n],os.path.join(sys.argv[1],n+'.bin'),CARS[n].get('paso',.0145))
