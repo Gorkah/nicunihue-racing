@@ -3,7 +3,7 @@ import { Kit, hex, rng } from './util.js'
 
 // Coches aparcados: carrocerías por secciones, con cristales, faros, llantas y matrícula.
 // Cada sección: [z, techo o capó, cintura, medio ancho en cintura, medio ancho arriba]. El morro mira a −Z.
-const BODIES = [
+export const BODIES = [
   { L: 4.05, wb: [-1.27, 1.27], r: 0.31, low: 0.2, s: [[-2.02, 0.62, 0.55, 0.62, 0.5], [-1.9, 0.78, 0.66, 0.8, 0.7], [-1.25, 0.94, 0.83, 0.87, 0.76], [-0.92, 1.0, 0.9, 0.88, 0.76], [-0.28, 1.42, 0.92, 0.88, 0.62], [0.3, 1.47, 0.94, 0.88, 0.62], [1.2, 1.43, 0.97, 0.88, 0.61], [1.78, 1.02, 1.0, 0.85, 0.68], [1.98, 0.72, 0.7, 0.78, 0.66]] }, // utilitario
   { L: 4.55, wb: [-1.36, 1.34], r: 0.32, low: 0.19, s: [[-2.26, 0.6, 0.54, 0.62, 0.5], [-2.12, 0.75, 0.64, 0.82, 0.7], [-1.3, 0.92, 0.82, 0.9, 0.78], [-0.92, 0.98, 0.88, 0.9, 0.78], [-0.18, 1.4, 0.9, 0.9, 0.61], [0.45, 1.44, 0.92, 0.9, 0.61], [1.0, 1.38, 0.94, 0.9, 0.6], [1.68, 1.03, 0.96, 0.89, 0.74], [2.14, 0.98, 0.9, 0.84, 0.72], [2.26, 0.66, 0.64, 0.78, 0.66]] }, // berlina
   { L: 4.45, wb: [-1.33, 1.34], r: 0.36, low: 0.25, s: [[-2.2, 0.76, 0.68, 0.66, 0.54], [-2.08, 0.98, 0.84, 0.86, 0.74], [-1.3, 1.1, 0.99, 0.93, 0.82], [-0.95, 1.15, 1.04, 0.93, 0.82], [-0.32, 1.6, 1.06, 0.93, 0.68], [0.3, 1.66, 1.07, 0.93, 0.68], [1.5, 1.62, 1.1, 0.93, 0.67], [2.02, 1.12, 1.1, 0.9, 0.74], [2.18, 0.74, 0.72, 0.84, 0.7]] }, // SUV
@@ -11,7 +11,7 @@ const BODIES = [
 ]
 const DARK = hex(0x101417), RUB = hex(0x131313), RIM = hex(0x9a9ea1), GLASS = hex(0x0d1418), PLATE = hex(0xe9e9e2), RED = hex(0x7d0b0b), LAMP = hex(0xdfe5e8), TRIM = hex(0x1c1e20)
 
-function car(k, body, paint, seed) {
+export function car(k, body, paint, seed) {
   const { s, wb, r, low, van } = body, N = s.length, ring = []
   // perfil transversal: bajos, costado, cintura, techo; medio coche y simetría
   for (const [z, top, belt, w, wt] of s) ring.push([[0, low + 0.02, w * 0.8], [low + 0.12, 0, w * 0.965], [belt * 0.62 + 0.08, 0, w], [belt, 0, w * 0.985], [top - (top - belt > 0.2 ? 0.07 : 0.03), 0, wt + 0.02], [top, 0, wt * 0.78], [top + 0.015, 0, 0]].map(([y, y2, x], i) => [x, i ? y : y2, z]))
@@ -56,7 +56,7 @@ export function parkedCars(scene, parking, terrain, obs) {
     const id = Math.floor(x / 80) + ',' + Math.floor(z / 80); if (!cells.has(id)) cells.set(id, new Kit())
     const k = cells.get(id).at(x, y + 0.02, z, yaw + (r() - 0.5) * 0.05, -Math.atan(slope)), body = BODIES[pick < 0.46 ? 0 : pick < 0.66 ? 1 : pick < 0.92 ? 2 : 3]
     car(k, body, body.van && n % 3 ? tones[0] : tone, n)
-    obs.seg(x - dx * 1.3, z - dz * 1.3, x + dx * 1.3, z + dz * 1.3, y - 0.3, y + 1.4, { pad: 0.88, kind: 'wall', soft: 1 })
+    obs.box(x, z, dx, dz, 2.1, 0.88, y - 0.3, y + 1.4, { kind: 'wall', soft: 1 })
   }
   for (const k of cells.values()) k.done(scene)
 }

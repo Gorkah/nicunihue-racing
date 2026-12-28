@@ -26,3 +26,13 @@ Después de `tools/uab.py`, ejecuta `python3 tools/uab_detall.py CARPETA` con la
 Si vuelves a ejecutar `tools/uab.py`, ejecuta después `tools/uab_detall.py`. Los trenes, los puentes y las columnas se construyen en `src/world/campusDetail.js`, los coches aparcados en `src/world/campusCars.js` y las fachadas en `src/world/campusBuildings.js`.
 
 La posición de vías, puentes, escaleras y pistas procede de OpenStreetMap. Un campo de fútbol y una piscina se han desplazado 18 y 12 m porque el circuito dibujado pasaba por encima. Son recreaciones la forma exacta de los puentes, el dibujo de las fachadas, los trenes, las matrículas y los modelos de coches aparcados.
+
+## Gente y tráfico
+
+Después de `tools/uab_detall.py`, ejecuta `python3 tools/uab_vida.py CARPETA` con las mismas descargas. Tarda un par de segundos y genera `data/uab/vida.json`, con los recorridos a pie, los sitios donde hay gente parada, las colas ante las salidas cerradas y los autobuses estacionados.
+
+- `src/world/campusLife.js` coloca a la gente, los autobuses y las colas. Recorta una cola donde la calle tiene un escalón o demasiada pendiente.
+- `src/world/campusPeople.js` contiene el modelo de persona, sus animaciones y la forma en que se aparta del coche. Nadie es un obstáculo ni puede ser atropellado.
+- Los vehículos parados chocan con un contorno cerrado (`box` en `src/world/scenery.js`), también los aparcados.
+
+Los caminos y las calles proceden de OpenStreetMap. Las personas, las colas y la decoración de los autobuses son inventadas.

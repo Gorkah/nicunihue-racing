@@ -7,6 +7,8 @@ export class Obstacles {
   constructor() { this.m = new Map(); this.S = 16; this.none = { segs: [], circles: [] }; this.cache = '' }
   add(x, z, type, o) { const k = Math.floor(x / this.S) * 8192 + Math.floor(z / this.S); if (!this.m.has(k)) this.m.set(k, { segs: [], circles: [] }); const a = this.m.get(k)[type]; if (!a.includes(o)) a.push(o) }
   seg(ax, az, bx, bz, bot, top, o = {}) { const len = Math.hypot(bx - ax, bz - az); if (len < 0.05) return; const s = { ax, az, bx, bz, len, bot, top, pad: 0, mu: 0.4, ...o }; for (let t = 0; t <= len + 4; t += 4) { const f = Math.min(1, t / len); this.add(ax + (bx - ax) * f, az + (bz - az) * f, 'segs', s) } }
+  // vehículo parado: contorno cerrado, para que también choquen el morro y la zaga (x, z = centro; dx, dz = dirección)
+  box(x, z, dx, dz, L, W, bot, top, o = {}) { const c = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [x + dx * L * a - dz * W * b, z + dz * L * a + dx * W * b]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; this.seg(p[0], p[1], q[0], q[1], bot, top, o) }) }
   circle(x, z, r, top, o = {}) { const c = { x, z, r, top, mu: 0.5, ...o }; this.add(x, z, 'circles', c); return c }
   near(x, z) {
     const i = Math.floor(x / this.S - 0.5), j = Math.floor(z / this.S - 0.5), id = i + ',' + j; if (id === this.cache) return this.res; this.cache = id
