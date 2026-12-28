@@ -50,8 +50,8 @@ dialog table{width:100%;font-size:15px;border-collapse:collapse}dialog tr{border
 #stick{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:22px;width:176px;height:96px;background:#14181b80;border-radius:48px;touch-action:none}#stick i{position:absolute;left:52px;top:12px;width:72px;height:72px;border-radius:50%;background:#f4f2eccc}
 html.t #map{bottom:auto;top:128px;width:104px}html.t #dash{bottom:134px;width:196px}html.t #dmg{display:none}html.t #bufa{bottom:136px;left:16px;right:auto;transform:none}html.t #bufa kbd{display:none}
 @media(max-aspect-ratio:1/1){#cel{top:clamp(150px,23vw,236px)}#bufa{left:auto;right:var(--e);transform:none;bottom:calc(var(--e) + var(--dw)*.46 + 12px)}#menu{grid-template:"head" auto "gap" minmax(0,1fr) "card" auto "cars" auto "side" auto "foot" auto/minmax(0,1fr)}.opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}}
-@media(max-width:620px){#menu{gap:9px;overflow:auto}#menu h1{font-size:30px}#menu header{gap:13px}.km span{display:none}#cars{gap:5px;padding:0 4px;grid-template-columns:repeat(4,minmax(0,1fr))}#cars button{min-height:44px}#cars button b{font-size:13.5px}#cars button small{display:none}#cars button span{padding:4px 2px 4px 8px}#cars button i{width:7px}#setup{padding:11px 13px;gap:10px}.opts{gap:0 14px}.opts label{grid-template-columns:auto minmax(0,1fr);font-size:13px}.opts select{font-size:13.5px;padding:7px 1px}#cspec{gap:12px;margin-top:6px}#card p{display:none}.nt+.nt{display:none}#pz b{display:none}#pz{padding:0 13px}.two{grid-template-columns:1fr}#pause table{display:none}#clock{font-size:32px}#time{width:112px}html.t #bufa{bottom:246px;left:auto;right:12px;font-size:15px}#pads .r button:first-child{position:absolute;right:0;bottom:-0px;transform:translate(-201px,-114px);width:60px;height:54px;background:#14181bd0}}
-@media(max-height:560px){#menu{padding:8px 12px;gap:6px 14px}#menu h1{font-size:26px}.km{padding:3px 8px}.km span{display:none}#card p,#cspec{display:none}#card h2{font-size:24px}#bufm{margin-top:4px;padding:.3em .7em;font-size:14px}#cars button{min-height:38px}#cars button small{display:none}#cars button b{font-size:14px}#cars button span{padding:4px 4px 4px 9px}#setup{padding:8px 11px;gap:7px}.opts label{font-size:12.5px}.opts select{padding:4px 2px;font-size:14px}#start{font-size:20px}.go button{padding:.4em .5em}#menu footer{font-size:13px}dialog{padding:14px 20px}dialog h2{font-size:34px;margin-bottom:8px}dialog table{font-size:13px}dialog th{padding:2px 10px 2px 0}dialog .col{gap:5px}dialog .col button{padding:.4em .8em}html.t #map{top:104px;width:84px}html.t #dash{bottom:112px;width:170px}#pads .r button{height:84px;width:76px}#pads .r button:first-child{width:58px;height:58px}#note .nt{transform:scale(.8);transform-origin:top center;margin:0 -8px}html.t #bufa{bottom:124px}}
+@media(max-width:620px){#menu{gap:9px;overflow:auto}#menu h1{font-size:30px}#menu header{gap:13px}.km span{display:none}#cars{gap:5px;padding:0 4px;grid-template-columns:repeat(4,minmax(0,1fr))}#cars button{min-height:44px}#cars button b{font-size:13.5px}#cars button small{display:none}#cars button span{padding:4px 2px 4px 8px}#cars button i{width:7px}#setup{padding:11px 13px;gap:10px}.opts{gap:0 14px}.opts label{grid-template-columns:auto minmax(0,1fr);font-size:13px}.opts select{padding:7px 1px}#cspec{gap:12px;margin-top:6px}#card p{display:none}.nt+.nt{display:none}#pz b{display:none}#pz{padding:0 13px}.two{grid-template-columns:1fr}#pause table{display:none}#clock{font-size:32px}#time{width:112px}html.t #bufa{font-size:15px}}
+@media(max-height:560px){#menu{padding:8px 12px;gap:6px 14px}#menu h1{font-size:26px}.km{padding:3px 8px}.km span{display:none}#card p,#cspec{display:none}#card h2{font-size:24px}#bufm{margin-top:4px;padding:.3em .7em;font-size:14px}#cars button{min-height:38px}#cars button small{display:none}#cars button b{font-size:14px}#cars button span{padding:4px 4px 4px 9px}#setup{padding:8px 11px;gap:7px}.opts label{font-size:12.5px}.opts select{padding:4px 2px}#start{font-size:20px}.go button{padding:.4em .5em}#menu footer{font-size:13px}dialog{padding:14px 20px}dialog h2{font-size:34px;margin-bottom:8px}dialog table{font-size:13px}dialog th{padding:2px 10px 2px 0}dialog .col{gap:5px}dialog .col button{padding:.4em .8em}html.t #map{top:104px;width:84px}html.t #dash{bottom:112px;width:170px}#pads .r button{height:84px;width:76px}#pads .r button:first-child{width:58px;height:58px}#note .nt{transform:scale(.8);transform-origin:top center;margin:0 -8px}html.t #bufa{bottom:124px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .free #prog,.free #note{display:none}
 
@@ -72,3 +72,156 @@ html.t #pursuit{right:calc(var(--e) + 102px)}
 @media(max-width:670px){html.t #pursuit{top:calc(var(--e) + 142px);right:var(--e)}}
 @media(max-width:670px) and (max-height:480px){html.t #pursuit{top:var(--e);right:calc(var(--e) + 106px);width:96px}html.t #pursuit small{font-size:11px}}
 @media(max-width:720px) and (max-height:480px){html.t #hud:has(#pursuit:not([hidden])) .nt+.nt{display:none}}
+
+/* Safari: un segundo toque sigue siendo un clic. Mantener el zoom manual
+   en los menús y reservar los gestos simultáneos para conducir. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body,#menu,dialog,button,select,input,label,a,summary{touch-action:manipulation}
+#hud,#pads,#hud button,#pads button,#rev,#skip{touch-action:none}
+button,#stick,#view{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input[type=range]{touch-action:pan-y}
+:root{
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px)
+}
+#view,#menu,#hud,#load,#takedown{height:100dvh}
+dialog{
+  max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 20px);
+  max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 20px);
+  inset:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  overscroll-behavior:contain
+}
+@media(any-pointer:coarse),(max-height:620px){
+  #menu{
+    padding:max(8px,var(--safe-t)) max(12px,var(--safe-r)) max(8px,var(--safe-b)) max(12px,var(--safe-l));
+    overflow:auto;overscroll-behavior:contain;gap:8px 14px
+  }
+  #menu footer{gap:10px;font-size:13px}
+  #menu footer a{flex:none}
+  #setup{min-width:0;padding:10px;gap:8px}
+  .opts{gap:0 12px}
+  .opts label{grid-template-columns:auto minmax(0,1fr);gap:4px}
+  .opts select{
+    appearance:none;min-width:0;height:40px;padding:4px 15px 4px 0;text-overflow:ellipsis;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a9b2b6' stroke-width='2' fill='none'/%3E%3C/svg%3E") right center/10px 7px no-repeat
+  }
+  .opts select:hover{background-color:#ffffff12}
+  #menu .go button,#menu #openDaily,#pz,#pads .t button,#bufa,#bufm{min-height:44px}
+  #rev,#seat{padding:5px 3px}
+  #pause table{display:none}
+  #pause .two{grid-template-columns:minmax(0,1fr)}
+  #pause .ck{min-height:44px}
+  #pause button{min-height:44px}
+}
+@media(max-aspect-ratio:1/1) and (max-width:620px){
+  #menu{grid-template-rows:auto minmax(19dvh,1fr) auto auto auto auto}
+  #card h2{font-size:clamp(21px,6.1vw,28px)}
+  #cspec{justify-content:space-between}
+  #card:has(#bufm:not([hidden])) #cspec{display:none}
+  #cspec div{width:28vw}
+  #cspec dd{font-size:17px}
+  .opts label:first-child{grid-column:1/-1}
+  #start{font-size:22px;padding:12px}
+  #bufm{margin-top:5px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:700px){
+  #cspec{display:none}
+  .opts select{height:36px}
+}
+@media(max-aspect-ratio:1/1) and (max-width:360px){
+  .opts label:not(:first-child){display:flex;flex-direction:column;align-items:stretch;gap:0;padding-top:4px}
+  .opts select{text-align:left;text-align-last:left}
+}
+@media(max-aspect-ratio:1/1) and (max-height:620px){
+  #setup{grid-template-areas:"daily" "drive" "settings"}
+  #openDaily{grid-area:daily}
+  .go{grid-area:drive}
+  .opts{grid-area:settings}
+}
+@media(max-width:980px) and (any-pointer:coarse),(max-width:620px){
+  #cars{
+    position:relative;display:flex;min-height:48px;overflow-x:auto;overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;scroll-padding-inline:6px;padding:0 6px;gap:7px
+  }
+  #cars button{flex:none;min-height:48px;scroll-snap-align:start}
+  #cars button span{padding:6px 12px 6px 8px}
+  #cars button i{width:6px}
+  #cars button b{font-size:15px}
+  #cars button small{display:block;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:620px){
+  #menu{
+    grid-template-columns:minmax(0,1fr) clamp(224px,36vw,330px);
+    grid-template-areas:"head side" "gap side" "card side" "cars side" "foot side"
+  }
+  #setup{min-height:0;max-height:100%;grid-template-rows:auto minmax(0,1fr) auto}
+  .opts{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .opts label:first-child::before{content:"↕ ";color:var(--km);grid-column:1;grid-row:1}
+  .opts label:first-child{grid-template-columns:auto auto minmax(0,1fr)}
+  .opts select{height:36px}
+  #card p,#cspec{display:none}
+  #menu h1{font-size:clamp(21px,3.3vw,27px)}
+  #menu header{gap:12px}
+  #menu .km span{display:none}
+  #card h2{font-size:21px}
+  #menu footer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #menu footer a{margin-left:auto}
+  #pause .two{display:block}
+  #pause .col{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pause .col button{padding:5px 9px;font-size:16px}
+  #pause .ck input[type=range]{width:60px}
+}
+@media(orientation:landscape) and (max-width:680px){
+  #menu .km{display:none}
+  #menu #card h2{font-size:18px}
+  #menu #openDaily small{font-size:12px}
+  #menu footer span{display:none}
+}
+
+/* Márgenes de la isla, cámara frontal e indicador de inicio de iOS. */
+html.t #hud{
+  inset:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  height:calc(100dvh - var(--safe-t) - var(--safe-b))
+}
+html.t #pads .t{right:calc(var(--safe-r) + var(--e));top:calc(var(--safe-t) + var(--e) + 52px)}
+html.t #pads .r{right:calc(var(--safe-r) + 12px);bottom:calc(var(--safe-b) + 12px)}
+html.t #stick{left:calc(var(--safe-l) + 12px);bottom:calc(var(--safe-b) + 14px)}
+html.t #stick i{left:calc(50% - 36px);top:calc(50% - 36px);pointer-events:none}
+html.t #takedown{padding-inline:max(var(--e),var(--safe-l)) max(var(--e),var(--safe-r))}
+@media(max-width:620px){
+  html.t #stick{width:min(42vw,176px);height:88px}
+  html.t #pads .r{gap:7px}
+  html.t #pads .r button{width:min(21vw,82px);height:96px}
+  html.t #pads .r button:first-child{position:absolute;right:0;bottom:104px;transform:none;width:64px;height:56px}
+  html.t #dash{bottom:120px;right:84px;width:min(34vw,146px)}
+  html.t #hud:has(#bufa:not([hidden])) #dash{bottom:184px;right:12px}
+  html.t #bufa{bottom:126px;left:12px;right:auto;max-width:52vw;padding:4px 8px}
+}
+@media(orientation:landscape) and (max-height:480px){
+  html.t #pads .r button{width:min(11vw,76px);height:80px}
+  html.t #pads .r button:first-child{position:relative;bottom:auto;width:58px;height:58px}
+  html.t #stick{width:min(29vw,176px);height:82px}
+  html.t #dash{right:calc(50% - 70px);bottom:8px;width:140px}
+  html.t #bufa{bottom:105px;left:12px;max-width:30vw;font-size:14px;padding:4px 9px}
+  html.t #time{width:116px}
+  html.t #hud:has(#count:not(:empty)) #note{visibility:hidden}
+  #clock{font-size:28px}
+  #time small,#split,#dailyHud{font-size:12px}
+  html.t #map{top:92px;width:72px}
+  html.t #hud:has(#bufa:not([hidden])) #map{left:146px;top:8px}
+}
+@media(orientation:landscape) and (max-height:330px){
+  html.t #map{top:80px;width:62px}
+  html.t #dash{width:108px;right:calc(50% - 36px)}
+  html.t #hud:has(#bufa:not([hidden])) #map{display:none}
+  html.t #pads .t{gap:4px}
+}
+@media(orientation:landscape) and (max-width:660px) and (max-height:480px){
+  html.t #stick{width:min(27vw,154px)}
+  html.t #pads .r{gap:6px}
+  html.t #pads .r button{width:min(10vw,62px)}
+  html.t #pads .r button:first-child{width:50px}
+  html.t #dash{width:96px;right:calc(50% - 34px)}
+}

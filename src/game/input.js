@@ -12,3 +12,54 @@ export class Input {
   }
   rumble(a, ms = 80) { this.padObj?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, a), weakMagnitude: Math.min(1, a * 0.7) }) }
 }
+
+// Cada mando conserva su propio dedo. Al interrumpir un gesto, Safari puede
+// soltar la captura sin enviar pointerup (p. ej. al abrir el centro de control).
+export function bindTouch(touch, act) {
+  document.documentElement.classList.add('t')
+  touch.active = 1
+  const stick = document.getElementById('stick')
+  const knob = stick.firstElementChild
+  const held = new Map()
+  function steer(e) {
+    const { left, width, height } = stick.getBoundingClientRect()
+    const x = Math.max(-1, Math.min(1, (e.clientX - left) * 2 / width - 1))
+    touch.steer = Math.sign(x) * Math.pow(Math.abs(x), 1.5)
+    knob.style.transform = `translateX(${x * (width - height) / 2}px)`
+  }
+  function release(el) {
+    held.delete(el)
+    if (el === stick) {
+      touch.steer = 0
+      knob.style.transform = ''
+    } else touch[el.dataset.p] = 0
+  }
+  function clear() {
+    for (const el of held.keys()) release(el)
+  }
+  for (const el of [stick, ...document.querySelectorAll('[data-p]')]) {
+    el.onpointerdown = e => {
+      if (held.has(el)) return
+      el.setPointerCapture(e.pointerId)
+      held.set(el, e.pointerId)
+      if (el === stick) steer(e)
+      else touch[el.dataset.p] = 1
+    }
+    el.onpointerup = el.onpointercancel = el.onlostpointercapture = e => {
+      if (held.get(el) === e.pointerId) release(el)
+    }
+  }
+  stick.onpointermove = e => { if (held.get(stick) === e.pointerId) steer(e) }
+  for (const el of document.querySelectorAll('[data-a]')) el.onclick = () => act(el.dataset.a)
+  window.addEventListener('blur', clear)
+  window.addEventListener('pagehide', clear)
+  window.addEventListener('orientationchange', clear)
+  // Los gestos de dos dedos en la pista son volante + pedal. Los diálogos
+  // conservan el desplazamiento y la ampliación manual para leer.
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, e => {
+      if (document.body.classList.contains('race') && !document.querySelector('dialog[open]')) e.preventDefault()
+    }, { passive: false })
+  }
+  return clear
+}

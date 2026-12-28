@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nicunihue Racing — La Rabassada</title>
 <meta name="description" content="Rally por la carretera de l'Arrabassada, reconstruida con datos reales.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f3b81c'/><path d='M7 26c0-9 18-7 18-20' stroke='%23111' stroke-width='5' fill='none'/></svg>">
-<link rel="stylesheet" href="src/game/ui.css">
-<link rel="stylesheet" href="src/game/daily.css">
+<link rel="stylesheet" href="src/game/ui.css?v=touch1">
+<link rel="stylesheet" href="src/game/daily.css?v=touch1">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -42,7 +42,7 @@
     <p id="dailyCar"></p>
     <form id="dailyForm" hidden>
       <label for="dailyName">¿Cómo te llamas, piloto?</label>
-      <div><input id="dailyName" required minlength="2" maxlength="20" placeholder="Tu nombre" autocomplete="nickname"><button>Continuar</button></div>
+      <div><input id="dailyName" required minlength="2" maxlength="20" placeholder="Tu nombre" autocomplete="nickname" enterkeyhint="done"><button>Continuar</button></div>
     </form>
     <div id="dailyPace" hidden><b id="dailyPilot"></b><span id="dailyAttempts"></span></div>
     <div class="dailyHead"><h3>Clasificación diaria</h3><span id="dailyPosition"></span></div>
@@ -83,6 +83,6 @@
   <table><tr><th>Flechas / WASD</th><td>conducir</td></tr><tr><th>Espacio</th><td>freno de mano</td></tr><tr><th>Q / E</th><td>marchas</td></tr><tr><th>C</th><td>cámara</td></tr><tr><th>F</th><td>modo especial: Demonio de Tasmania (León), loro (Golf), bufada (A3), launch control (Battle Bus)</td></tr><tr><th>B</th><td>mirar atrás</td></tr><tr><th>R</th><td>recolocar (+5 s)</td></tr><tr><th>P / Esc</th><td>pausa y seguir</td></tr></table></div></dialog>
 <dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=touch1"></script>
 </body>
 </html>

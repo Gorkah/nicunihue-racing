@@ -13,9 +13,9 @@ import { rearView, sideMats } from './cars/cabin.js'
 import { Car, STEP } from './phys/car.js'
 import { CarAudio } from './audio/audio.js'
 import { Particles, Skids, Leaves, Drops } from './game/fx.js'
-import { Input } from './game/input.js'
+import { Input, bindTouch } from './game/input.js?v=touch1'
 import { paceNotes, say, CoDriver } from './game/notes.js'
-import { dailyMode } from './game/daily.js'
+import { dailyMode } from './game/daily.js?v=touch1'
 import { Hud, fmt } from './game/hud.js'
 import { Loro } from './game/loro.js'
 const $ = (i) => document.getElementById(i), V = (...a) => new T.Vector3(...a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t
@@ -45,7 +45,7 @@ if (campus) {
 } else if (opt.stage >= campusIndex) opt.stage = 0
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, traffic = null, state = 'load', scaleQ = 1, acc = 0, archs = []
 const cache = new Map()
-function size() { const q = [0.8, 1, 1.35][opt.gfx], w = innerWidth, h = innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
+function size() { const q = [0.8, 1, 1.35][opt.gfx], w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
 function weather() {
   const w = opt.wet; W.tex.wet.value = w; W.grip = w ? 0.72 : 1; const u = W.sky.uniforms, hz = w ? [0.55, 0.59, 0.63] : [0.62, 0.71, 0.82]; u.haze.value.setRGB(...hz); u.zen.value.setRGB(...(w ? [0.34, 0.39, 0.45] : [0.105, 0.235, 0.52])); u.gain.value = w ? 0.95 : 1.3; scene.fog.color.setRGB(...hz.map((v) => v * (w ? 0.95 : 1.2))); scene.fog.density = w ? 0.00052 : 0.00017; sun.intensity = w ? 0.9 : 3.4; hemi.intensity = (w ? 1.7 : 1.45) * (state === 'menu' ? 1.9 : 1); scene.environmentIntensity = w ? 0.8 : 0.9
 }
@@ -93,11 +93,11 @@ function menuUI() {
   for (const d of document.querySelectorAll('[data-d]')) d.onclick = () => { const a = d.dataset.d; $('pause').close(); $('end').close(); if (daily && a !== 'go') { audio.mute(false); toMenu(); daily.end(G,opt,false); return } if (a === 'go') resume(); if (a === 'again') start(); if (a === 'menu') toMenu(); if (a === 'fix') { G.c.repair(); dent(G.c); if (G.fault) { G.fault = false; hud.alarm(false); G.breakAt = Math.abs(G.prevS - G.stage.a) + breakIn() } G.m.def.update(G.c.lattice); G.pen += 20; hud.msg('Reparado +20 s'); resume() } }
   $('pause').addEventListener('cancel', (e) => { e.preventDefault(); $('pause').close(); resume() }); $('end').addEventListener('cancel', (e) => e.preventDefault())
 }
-function toMenu() { state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; $('pads').hidden = true; co.stop(); weather(); place(); best(); G.seat = false; $('seat').textContent = 'Ver interior' }
+function toMenu() { clearTouch(); state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; $('pads').hidden = true; co.stop(); weather(); place(); best(); G.seat = false; $('seat').textContent = 'Ver interior' }
 async function start() {
   audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; $('pads').hidden = !touch; document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); document.body.className = G.free ? 'race free' : 'race'; if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg('Explora el campus a tu aire', 3.5); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam)
 }
-function pause() { if (state !== 'race' && state !== 'count') return; G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
+function pause() { if (state !== 'race' && state !== 'count') return; clearTouch(); G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
 function resume() { audio.start(G.spec).catch(console.warn); state = G.back || 'race'; audio.mute(false); last = performance.now(); document.activeElement?.blur() }
 function finish() {
   if (daily) {
@@ -106,7 +106,7 @@ function finish() {
     toMenu()
     return
   }
-  state = 'end'; const t = G.t + G.pen, b = store.get(key()), rec = !b || t < b.t; if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`, ...(spm?.kills ? [`Patrullas derribadas: ${spm.kills}`] : [])].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
+  clearTouch(); state = 'end'; const t = G.t + G.pen, b = store.get(key()), rec = !b || t < b.t; if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`, ...(spm?.kills ? [`Patrullas derribadas: ${spm.kills}`] : [])].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
 // en exploración se vuelve a la calle más próxima, mirando hacia donde se iba
 function nearby() { const c = G.c, q = W.streets.nearest(c.p[0], c.p[2]), g = { n: [0, 1, 0] }, h = Math.atan2(c.R[2], c.R[8]), yaw = Math.cos(q.yaw - h) < 0 ? q.yaw + Math.PI : q.yaw, x = q.x + Math.cos(yaw) * 1.7, z = q.z - Math.sin(yaw) * 1.7; W.ground(x, z, g, 0); return { x, y: g.h, z, yaw, n: [...g.n] } }
 function recover(pen = 5) {
@@ -353,12 +353,21 @@ function makeRain() { const n = 2600, a = new Float32Array(n * 6), b = new Float
 // ---------- mandos ----------
 input.on.key = (k) => { if (state === 'race' || state === 'count') { if (k === 'KeyC') act('cam'); if (k === 'KeyF') act('bufa'); if (k === 'KeyE' || k === 'ShiftLeft') act('up'); if (k === 'KeyQ' || k === 'ControlLeft') act('down'); if (k === 'KeyR') act('reset'); if (k === 'KeyP' || k === 'Escape') act('pause') } else if (state === 'pause' && k === 'KeyP') act('pause') }
 const act = (input.on.act = (a) => { if (a === 'pause') return state === 'pause' ? ($('pause').close(), resume()) : pause(); if (state !== 'race' && state !== 'count') return; if (shot) { if (a === 'cam') endShot(); return } if (a === 'cam') setCam(CAMS[(CAMS.indexOf(camI.mode) + 1) % 4]); if (a === 'bufa' && mode()) bufada(!G.modeOn); if (a === 'up') G.c.shift(G.c.gear + 1); if (a === 'down') G.c.shift(G.c.gear - 1); if (a === 'reset' && state === 'race') recover() })
-const touch = matchMedia('(pointer:coarse)').matches; if (touch) { document.documentElement.classList.add('t'); input.touch.active = 1; const s = $('stick'), k = s.firstElementChild, mv = (e) => { const r = s.getBoundingClientRect(), x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); input.touch.steer = Math.sign(x) * Math.pow(Math.abs(x), 1.5); k.style.transform = `translateX(${x * 50}px)` }; s.onpointerdown = (e) => { s.setPointerCapture(e.pointerId); mv(e) }; s.onpointermove = (e) => e.buttons && mv(e); s.onpointerup = s.onpointercancel = () => { input.touch.steer = 0; k.style.transform = '' }; for (const b of document.querySelectorAll('[data-p]')) { b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); input.touch[b.dataset.p] = 1 }; b.onpointerup = b.onpointercancel = () => (input.touch[b.dataset.p] = 0) } for (const b of document.querySelectorAll('[data-a]')) b.onclick = () => act(b.dataset.a) }
-addEventListener('resize', size); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); last = performance.now() })
+const touch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0
+const clearTouch = touch ? bindTouch(input.touch, act) : () => {}
+// La barra de Safari cambia el área de dibujo aunque no se gire el teléfono.
+if ('ResizeObserver' in window) new ResizeObserver(size).observe(canvas)
+else addEventListener('resize', size)
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); last = performance.now() })
 // ---------- arranque ----------
 async function boot() {
   const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), campus); $('loadt').textContent = 'Preparando el coche…'
   env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); if (!daily) traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus && !daily) spm = await Squad.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
+  if (touch && !daily) {
+    const cars = $('cars')
+    const selected = cars.querySelector('[aria-checked=true]')
+    if (selected) cars.scrollLeft = selected.offsetLeft - (cars.clientWidth - selected.offsetWidth) / 2
+  }
   daily?.bind(start)
   if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get traffic() { return traffic }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ } }
 }

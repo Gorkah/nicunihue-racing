@@ -131,7 +131,9 @@ export async function dailyMode(stages, cars) {
   form.onsubmit = e => {
     e.preventDefault()
     submit(async()=>{
-      board = await send({action:'name',name:$('dailyName').value.trim()})
+      const name = $('dailyName')
+      name.blur()
+      board = await send({action:'name',name:name.value.trim()})
       notice.textContent=''
     })
   }

@@ -37,5 +37,18 @@
 #dailyNotice:not(:empty){font-weight:700;margin:12px 0}
 #dailyStart{width:100%;margin-top:14px;text-align:left;padding:.55em .75em;font-style:italic;font-size:22px;background:var(--km) repeating-linear-gradient(101deg,#0000 0 9px,#d99d0899 9px 18px) right/60px 100% no-repeat}
 #dailyHud{display:block;width:fit-content;padding:3px 7px;background:var(--pan);margin-top:4px;font-style:italic}
-@media(max-height:620px){#menu #openDaily{font-size:17px;padding:4px 8px}#daily h2{margin:8px 0;font-size:36px}.dailyRules{margin-top:8px}#setup{max-height:94vh;overflow-y:auto}}
+@media(max-height:620px){#menu #openDaily{font-size:17px;padding:4px 8px}#daily h2{margin:8px 0;font-size:36px}.dailyRules{margin-top:8px}}
 @media(max-width:420px){#daily td{font-size:14px;padding:6px 2px}#dailyStage{font-size:20px}#dailyClock{font-size:20px}#dailyPace{font-size:14px;overflow-wrap:anywhere}}
+@media(any-pointer:coarse){
+  #dailyName{font-size:16px;min-height:44px;user-select:text;-webkit-user-select:text}
+  #dailyForm button{min-height:44px}
+  #daily a{display:flex;align-items:center;min-height:44px}
+  #daily summary{line-height:44px}
+  #dailyPilot{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  #dailyForm div{display:grid;grid-template-columns:minmax(0,1fr)}
+  #dailyName{width:100%}
+  #daily h2{font-size:32px}
+  #dailyStart{font-size:18px;background-size:32px 100%}
+}
