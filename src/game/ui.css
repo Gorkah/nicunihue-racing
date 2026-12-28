@@ -58,17 +58,17 @@ html.t #map{bottom:auto;top:128px;width:104px}html.t #dash{bottom:134px;width:19
 
 /* Persecución en el Circuit UAB */
 #pursuit{position:absolute;top:calc(var(--e) + 56px);right:var(--e);width:clamp(150px,15vw,202px);padding:8px 12px;background:var(--pan);border-left:4px solid var(--km);text-shadow:none;font-weight:800}
-#pursuit>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+#pursuit .unit>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:16px}
 #pursuit b{color:var(--km);font-style:italic;font-size:20px;line-height:1}
 .armor{background:#ffffff30;height:6px;margin:6px 0}
-#armor{display:block;height:100%;background:var(--km);transform-origin:left;transition:transform .18s}
+#pursuit .armor i{display:block;height:100%;background:var(--km);transform-origin:left;transition:transform .18s}
 #pursuit small{display:block;line-height:1.2;font-size:14px}
 #takedown{position:fixed;inset:0;pointer-events:none;border-block:7vh solid #090b0d;display:flex;align-items:flex-end;justify-content:space-between;padding:var(--e);background:linear-gradient(transparent 65%,#06090caa);font-size:clamp(19px,3vw,52px);font-weight:900;font-style:italic;line-height:1}
 #takedown b{color:var(--ink);background:var(--km);display:inline-block;padding:.12em .26em;margin-right:.16em;transform:skewX(var(--sk))}
 #skip{font-size:15px;pointer-events:auto;background:var(--pan);white-space:nowrap}
 .cinematic #hud,.cinematic #pads{visibility:hidden}
 html.t #skip kbd{display:none}
-@media(max-height:560px),(max-width:560px){#pursuit{padding:5px 8px;top:calc(var(--e) + 50px);width:128px}#pursuit b,#pursuit>div:first-child{font-size:14px}#pursuit small{font-size:12px}.armor{margin:4px 0;height:4px}}
+@media(max-height:560px),(max-width:560px){#pursuit{padding:5px 8px;top:calc(var(--e) + 50px);width:128px}#pursuit b,#pursuit .unit>div:first-child{font-size:14px}#pursuit small{font-size:12px}.armor{margin:4px 0;height:4px}}
 html.t #pursuit{right:calc(var(--e) + 102px)}
 @media(max-width:670px){html.t #pursuit{top:calc(var(--e) + 142px);right:var(--e)}}
 @media(max-width:670px) and (max-height:480px){html.t #pursuit{top:var(--e);right:calc(var(--e) + 106px);width:96px}html.t #pursuit small{font-size:11px}}

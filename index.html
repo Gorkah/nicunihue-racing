@@ -22,7 +22,7 @@
       <label>Ayudas<select id="assist"><option value="0">Ninguna, solo ABS</option><option value="1" selected>Tracción</option><option value="2">Tracción y estabilidad</option></select></label>
       <label>Cambio<select id="gearbox"><option value="1">Automático</option><option value="0">Manual (Q / E)</option></select></label>
       <label>Asfalto<select id="wet"><option value="0">Seco</option><option value="1">Mojado</option></select></label>
-      <label id="traf">Tráfico<select id="traffic"><option value="1">Ligero</option><option value="0">Sin tráfico</option></select></label>
+      <label id="traf">Tráfico<select id="traffic"><option value="1">Con tráfico</option><option value="0">Sin tráfico</option></select></label>
       <label>Gráficos<select id="gfx"><option value="0">Rápidos</option><option value="1" selected>Altos</option><option value="2">Máximos</option></select></label>
     </div>
     <div class="go"><button id="start"><span>Salir al tramo</span></button><button id="rev" class="alt">Dar gas</button><button id="seat" class="alt">Ver interior</button></div>
@@ -39,15 +39,15 @@
   <div id="cel" hidden role="alert"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M22 4h18M31 4v8M14 12h28l6 7h6v-5h6v22h-6v-6h-5l-7 8H24l-7-7h-5v7H6V16h6v6h2z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/></svg><div><b>Avería motor</b><span>Otra vez. Acuda al taller</span></div></div>
   <button id="bufa" hidden aria-pressed="false"><b></b><kbd>F</kbd></button>
   <div id="pursuit" hidden>
-    <div><b>SPM</b><span id="gap"></span></div>
-    <div class="armor"><i id="armor"></i></div>
+    <div class="unit"><div><b>SPM</b><span></span></div><div class="armor"><i></i></div></div>
+    <div class="unit"><div><b>SPM</b><span></span></div><div class="armor"><i></i></div></div>
     <small id="escape"></small>
   </div>
   <div id="msg"></div>
   <div id="count"></div>
 </div>
 <div id="takedown" hidden>
-  <div><b>SPM</b> FUERA DE SERVICIO</div>
+  <div><b>SPM</b> <span id="down">FUERA DE SERVICIO</span></div>
   <button id="skip">Saltar <kbd>C</kbd></button>
 </div>
 <div id="pads" hidden><div id="stick"><i></i></div><div class="r"><button data-p="hand">Freno<br>mano</button><button data-p="brake">Freno</button><button data-p="gas">Gas</button></div><div class="t"><button data-a="cam">Cámara</button><button data-a="reset">Recolocar</button></div></div>

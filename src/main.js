@@ -6,7 +6,8 @@ import { Post } from './fx/post.js'
 import { LiveEnv } from './fx/reflect.js'
 import { CARS } from './cars/specs.js'
 import { createCar, pose as poseCar } from './cars/car.js'
-import { Patrol, ESCAPE_METRES, ESCAPE_SECONDS } from './game/patrol.js'
+import { ESCAPE_METRES, ESCAPE_SECONDS } from './game/patrol.js'
+import { Squad } from './game/squad.js'
 import { Traffic } from './game/traffic.js'
 import { rearView, sideMats } from './cars/cabin.js'
 import { Car, STEP } from './phys/car.js'
@@ -33,7 +34,6 @@ if (campus) {
   $('dir').options[0].text = 'Horario'
   $('dir').options[1].text = 'Antihorario'
 } else if (opt.stage >= campusIndex) opt.stage = 0
-$('traf').hidden = !campus
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, traffic = null, state = 'load', scaleQ = 1, acc = 0, archs = []
 const cache = new Map()
 function size() { const q = [0.8, 1, 1.35][opt.gfx], w = innerWidth, h = innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
@@ -46,7 +46,7 @@ async function setCar(id) {
 }
 const stage = () => { const [n, a, b] = STAGES[opt.stage], B = b < 0 ? W.way.L + b : b; return opt.dir > 0 ? { n, a, b: B } : { n, a: B, b: a } }
 function pose(s, dir) { const lane = dir * Math.max(0, W.way.at(s, 0, {}).hw * 0.45), p = W.way.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
-function place() { endShot(); $('pursuit').hidden = true; if (campus) W.mode(opt.stage - campusIndex); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(opt.stage - campusIndex, opt.dir, !!+opt.traffic); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); archs = campus ? (isFree() ? [] : [arch(W.way, 0, opt.stage === campusIndex ? 'CIRCUIT UAB · META' : STAGES[opt.stage][0].toUpperCase(), '#007750')]) : [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); if (spm) opt.stage === campusIndex ? spm.reset(opt.dir) : spm.off() }
+function place() { endShot(); $('pursuit').hidden = true; if (campus) W.mode(opt.stage - campusIndex); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(opt.stage - campusIndex, opt.dir, !!+opt.traffic, s.a); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); archs = campus ? (isFree() ? [] : [arch(W.way, 0, opt.stage === campusIndex ? 'CIRCUIT UAB · META' : STAGES[opt.stage][0].toUpperCase(), '#007750')]) : [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); spm?.reset(opt.dir, isFree()) }
 // ---------- menú ----------
 const power = (s) => s.hp || Math.round(Math.max(...s.torque.map(([r, t]) => (r * t) / 7023.5)))
 function paintUI() { const s = G.spec; $('bufm').hidden = !mode(); $('bufm').textContent = mode()?.name || ''; $('cname').textContent = s.name; $('cblurb').textContent = s.blurb; const hp = power(s), nm = Math.max(...s.torque.map((q) => q[1])); $('cspec').innerHTML = [['Potencia', hp + ' CV', hp / 520], ['Par', nm + ' Nm', nm / 660], ['Peso', s.mass + ' kg', s.mass / 2100]].map(([a, b, v]) => `<div><dt>${a}</dt><dd>${b}</dd><i style="--v:${Math.min(1, v).toFixed(2)}"></i></div>`).join(''); for (const b of $('cars').children) b.setAttribute('aria-checked', b.dataset.id === s.id); best() }
@@ -63,7 +63,7 @@ function lore(prog) {
   // solo el aviso: el coche sigue corriendo igual
   if (G.spec.id === 'giulietta' && !G.fault && prog > G.breakAt) { G.fault = true; hud.alarm(true); audio.chime(); co.speak('Avería de motor. Otra vez.', true) }
 }
-const key = () => `${campus ? 'uab2.' : ''}t.${opt.car}.${opt.stage}.${opt.dir}.${opt.wet}${campus && +opt.traffic ? '.t' : ''}${MODES[opt.car] && (state === 'menu' ? opt[MODES[opt.car].opt] : G?.bufaUsed) ? '.b' : ''}`
+const key = () => `${campus ? 'uab2.' : ''}t.${opt.car}.${opt.stage}.${opt.dir}.${opt.wet}${+opt.traffic ? '.t' : ''}${MODES[opt.car] && (state === 'menu' ? opt[MODES[opt.car].opt] : G?.bufaUsed) ? '.b' : ''}`
 function best() { const b = store.get(key()); if (isFree()) { $('best').textContent = 'Sin crono ni vallas: ve por donde quieras'; return } $('best').textContent = b ? `Mejor tiempo: ${fmt(b.t)}` : 'Sin tiempo registrado en este tramo' }
 function menuUI() {
   const L = { abarth: ['Abarth 595', '#50565c'], focus: ['Focus ST', '#050607'], giulietta: ['Giulietta', '#f2f2f0'], i30n: ['i30 N', '#7fb0ea'], a3: ['Audi A3', '#1d3570'], i20: ['i20 N Line', '#f2f2f0'], tesla: ['Model 3', '#f2f2f0'], espace: ['Battle Bus', '#f2f2f0'] }; $('cars').innerHTML = ''; for (const id in L) { const c = CARS.find((q) => q.id === id); if (!c) continue; const b = document.createElement('button'); b.dataset.id = id; b.setAttribute('role', 'radio'); b.innerHTML = `<i style="background:${L[id][1]}"></i><span><b>${L[id][0]}</b><small>${power(c)} CV</small></span>`; b.onclick = () => { audio.resume(); setCar(id) }; $('cars').append(b) }
@@ -88,7 +88,7 @@ async function start() {
 }
 function pause() { if (state !== 'race' && state !== 'count') return; G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
 function resume() { audio.start(G.spec).catch(console.warn); state = G.back || 'race'; audio.mute(false); last = performance.now(); document.activeElement?.blur() }
-function finish() { state = 'end'; const t = G.t + G.pen, b = store.get(key()), rec = !b || t < b.t; if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
+function finish() { state = 'end'; const t = G.t + G.pen, b = store.get(key()), rec = !b || t < b.t; if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`, ...(spm?.kills ? [`Patrullas derribadas: ${spm.kills}`] : [])].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
 // en exploración se vuelve a la calle más próxima, mirando hacia donde se iba
 function nearby() { const c = G.c, q = W.streets.nearest(c.p[0], c.p[2]), g = { n: [0, 1, 0] }, h = Math.atan2(c.R[2], c.R[8]), yaw = Math.cos(q.yaw - h) < 0 ? q.yaw + Math.PI : q.yaw, x = q.x + Math.cos(yaw) * 1.7, z = q.z - Math.sin(yaw) * 1.7; W.ground(x, z, g, 0); return { x, y: g.h, z, yaw, n: [...g.n] } }
 function recover(pen = 5) { const q = W.way.project(G.c.p[0], G.c.p[2], {}), s = clamp(campus ? G.prevS : q.d < 60 ? q.s : G.prevS, 12, W.way.L - 12), p = G.free ? nearby() : pose(s, opt.dir), g = (traffic?.clear(p.x, p.z), G.c.lattice), h = G.c.health; G.c.reset(p.x, p.y + 0.05, p.z, p.yaw, p.n); G.c.lattice = g; G.c.health = h; for (const w of G.c.wheels) if (w.broken) { w.broken = false; w.toe *= 0.4 } if (h.engine < 0.35) h.engine = 0.35; if (state === 'race' && !G.free) { G.pen += pen; hud.msg(`Recolocado +${pen} s`) } camI.snap = true; G.prevS = s; skids.last = [null, null, null, null] }
@@ -186,17 +186,22 @@ function roam(dt) {
   if (c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) recover()
   if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg('Pulsa R para volver a la calle'); G.flip = 0 } } else G.flip = 0
 }
-// La patrulla del campus: avisos, voz y sonido
+// Las patrullas del campus: avisos, voz y sonido
+const any = (l) => l[(Math.random() * l.length) | 0]
 const SPM = {
-  go: ['¡La SPM te persigue!', 'Ojo, tenemos detrás a la SPM.'],
-  hit: ['Patrulla derribada', '¡La patrulla ha quedado fuera!'],
-  crash: ['La SPM se ha estrellado', 'Se han estrellado.'],
-  lost: ['Has despistado a la SPM', 'Los hemos despistado.']
+  go: [['¡La SPM te persigue!', 'Ojo, tenemos detrás a la SPM.']],
+  ahead: [['¡La SPM te corta el paso!', 'Se nos cruza la SPM.'], ['¡SPM delante!', 'Tenemos a la SPM delante. ¡Apártala!']],
+  more: [['¡Otra patrulla!', 'Viene otra patrulla.'], ['¡Refuerzos de la SPM!', 'Han pedido refuerzos.']],
+  control: [['Control de la SPM', 'Ojo, control de la SPM.']],
+  hit: [['Patrulla derribada', '¡La patrulla ha quedado fuera!'], ['Patrulla derribada', '¡Fuera! Una menos.'], ['Patrulla derribada', '¡Buen golpe!']],
+  crash: [['La SPM se ha estrellado', 'Se han estrellado.']],
+  lost: [['Has despistado a la SPM', 'Los hemos despistado.']]
 }
 let shot = null
 const SHOT_TIME = 1.8
-function startShot() {
-  const c = spm.c, wheel = spm.rim?.q
+let shotAt = -99
+function startShot(u) {
+  const c = u.c, wheel = u.rim?.q; shotAt = performance.now() / 1000
   // Preferir el lado de la rueda, salvo si el arcén tapa el plano.
   const [x,y,z] = c.origin(), preferred = wheel?.sd || 1
   const clear = side => {
@@ -205,9 +210,9 @@ function startShot() {
       !q.gone && !q.brk && q.top > y + 1 && Math.hypot(q.x - px, q.z - pz) < q.r + 1)
   }
   const side = clear(preferred) || !clear(-preferred) ? preferred : -preferred
-  shot = { time: 0, acc: 0, side, front: wheel?.f ? -1 : 1, yaw: Math.atan2(c.R[2], c.R[8]) }
+  shot = { u, time: 0, acc: 0, side, front: wheel?.f ? -1 : 1, yaw: Math.atan2(c.R[2], c.R[8]) }
   document.body.classList.add('cinematic')
-  $('takedown').hidden = false
+  $('takedown').hidden = false; $('down').textContent = spm.kills > 1 ? 'DERRIBADA × ' + spm.kills : 'FUERA DE SERVICIO'
   hud.msg('')
 }
 function endShot() {
@@ -218,7 +223,7 @@ function endShot() {
 }
 $('skip').onclick = endShot
 function shotCamera() {
-  const [x,y,z] = spm.c.origin(), { side, front, yaw, time } = shot
+  const [x,y,z] = shot.u.c.origin(), { side, front, yaw, time } = shot
   const t = time / SHOT_TIME, a = yaw + side * (Math.PI / 2 - front * (0.32 + t * 0.55))
   const r = (5.3 + t * 1.1) * Math.max(1, 1.35 / cam.aspect)
   cam.position.set(x + Math.sin(a) * r, y + 1.18 + t * 1.05, z + Math.cos(a) * r)
@@ -232,34 +237,30 @@ function playShot(dt) {
   if (shot.time >= SHOT_TIME) { endShot(); camera(0); render(0); return }
   const slow = dt * (0.18 + 0.28 * (shot.time / SHOT_TIME) ** 2)
   shot.acc += slow
-  while (shot.acc >= STEP) { spm.c.step(STEP); shot.acc -= STEP }
-  spm.update(slow, G.c, true); spm.sync()
-  spm.effects(parts, slow); parts.update(slow, spm.c.origin()[1])
+  while (shot.acc >= STEP) { shot.u.c.step(STEP); shot.acc -= STEP }
+  shot.u.update(slow, G.c, true); shot.u.sync(cam.position)
+  shot.u.effects(parts, slow); parts.update(slow, shot.u.c.origin()[1])
   shotCamera(); render(slow)
 }
+const rows = [...$('pursuit').querySelectorAll('.unit')].map((e) => ({ e, gap: e.querySelector('span'), bar: e.querySelector('i') }))
 function chase(dt) {
-  if (!spm || spm.state === 'off') { hud.foe = null; return }
-  spm.update(dt, G.c, state === 'race'); spm.sync()
-  const chasing = state === 'race' && spm.state === 'chase'
-  hud.foe = chasing ? spm.c.p : null
-  $('pursuit').hidden = !chasing
-  if (chasing) {
-    $('gap').textContent = spm.gap < -7 ? 'Delante' : spm.gap < 0 ? 'Al lado' : Math.floor(spm.gap) + ' m'
-    $('armor').style.transform = 'scaleX(' + spm.integrity / 100 + ')'
-    $('armor').style.background = spm.integrity < 35 ? 'var(--red)' : ''
-    $('escape').textContent = spm.escape > 0
-      ? 'Escapando · ' + (ESCAPE_SECONDS - spm.escape).toFixed(1).replace('.', ',') + ' s'
-      : 'Sácale ' + ESCAPE_METRES + ' m durante ' + ESCAPE_SECONDS + ' s'
-  }
-  for (const e of spm.ev) {
+  if (!spm) return
+  spm.update(dt, G.c, state === 'race'); spm.sync(cam.position)
+  const l = state === 'race' ? spm.chasing : []
+  hud.foes = l.map((u) => u.c.p); $('pursuit').hidden = !l.length
+  rows.forEach((r, i) => { const u = l[i]; r.e.hidden = !u; if (!u) return; r.gap.textContent = u.gap < -7 ? 'Delante' : u.gap < 0 ? 'Al lado' : Math.floor(u.gap) + ' m'; r.bar.style.transform = `scaleX(${u.integrity / 100})`; r.bar.style.background = u.integrity < 35 ? 'var(--red)' : '' })
+  if (l.length) { const far = Math.max(...l.map((u) => u.escape)); $('escape').textContent = far > 0 ? 'Escapando · ' + (ESCAPE_SECONDS - far).toFixed(1).replace('.', ',') + ' s' : spm.kills ? `Derribadas: ${spm.kills}` : `Derríbala o sácale ${ESCAPE_METRES} m` }
+  for (const { e, u } of spm.ev) {
     if (state !== 'race') continue
-    if ((e === 'hit' || e === 'crash') && spm.dist < 40) startShot()
-    else hud.msg(SPM[e][0], 2.2)
-    co.speak(SPM[e][1])
-    if (e === 'crash') (G.c.hits ||= []).push([Math.max(1.5, 9 - spm.dist * 0.12), 0, 0, 0, 'car'])
+    // la toma lenta, solo de vez en cuando: si no, corta el ritmo
+    const [text, voice] = any(SPM[e === 'go' ? (l.length > 1 ? 'more' : u.ahead < -4 ? 'ahead' : 'go') : e])
+    if ((e === 'hit' || e === 'crash') && u.dist < 40 && !shot && performance.now() / 1000 - shotAt > 25) startShot(u)
+    else hud.msg(e === 'hit' && spm.streak > 1 ? `¡${spm.streak} patrullas seguidas!` : text, 2.2)
+    co.speak(voice)
+    if (e === 'crash' || (e === 'hit' && u.dist > 4.6)) (G.c.hits ||= []).push([Math.max(1.5, 9 - u.dist * 0.12), 0, 0, 0, 'car'])
   }
   spm.ev.length = 0
-  tmp.set(...spm.c.p).sub(cam.position); audio.foe(state === 'race' && spm.live > 0, tmp.length(), clamp(tmp.normalize().dot(tmp2.set(1, 0, 0).applyQuaternion(cam.quaternion)), -1, 1) * 0.7, spm.c.rpm, spm.c.throttle, spm.state === 'chase' && spm.horn > 0, camI.mode === 'in')
+  const u = spm.lead; tmp.set(...u.c.p).sub(cam.position); audio.foe(state === 'race' && u.live > 0 && u.state !== 'off', tmp.length(), clamp(tmp.normalize().dot(tmp2.set(1, 0, 0).applyQuaternion(cam.quaternion)), -1, 1) * 0.7, u.c.rpm, u.c.throttle, l.some((q) => q.horn > 0), camI.mode === 'in')
 }
 let last = performance.now(), fpsA = 16, slow = 0
 function frame(now) { requestAnimationFrame(frame); tick(now) }
@@ -287,7 +288,7 @@ function mirror() { // retrovisor interior, a mitad de cadencia
 const qb = new T.Quaternion().setFromEuler(new T.Euler(-0.03, Math.PI, 0, 'YXZ'))
 let vt = 0, easy = 0, upWait = 15
 function render(dt) {
-  const o = (shot ? spm.c : G.c).origin(), f = tmp.set(0, 0, -1).applyQuaternion(cam.quaternion); const cx = o[0] + f.x * 52, cz = o[2] + f.z * 52, S = 190 / sun.shadow.mapSize.x; sun.target.position.set(cx, o[1], cz); lm.lookAt(W.sunDir, zero, up); lmi.copy(lm).invert(); const p = sun.target.position.applyMatrix4(lmi); p.x = Math.round(p.x / S) * S; p.y = Math.round(p.y / S) * S; p.applyMatrix4(lm); sun.position.copy(p).addScaledVector(W.sunDir, 220); sun.target.updateMatrixWorld()
+  const o = (shot ? shot.u.c : G.c).origin(), f = tmp.set(0, 0, -1).applyQuaternion(cam.quaternion); const cx = o[0] + f.x * 52, cz = o[2] + f.z * 52, S = 190 / sun.shadow.mapSize.x; sun.target.position.set(cx, o[1], cz); lm.lookAt(W.sunDir, zero, up); lmi.copy(lm).invert(); const p = sun.target.position.applyMatrix4(lmi); p.x = Math.round(p.x / S) * S; p.y = Math.round(p.y / S) * S; p.applyMatrix4(lm); sun.position.copy(p).addScaledVector(W.sunDir, 220); sun.target.updateMatrixWorld()
   W.sky.uniforms.time.value += dt; vt += dt; W.tick?.(dt, cam.position, state === 'menu' ? null : G.c); W.cull(cam.position); W.veg.skip = state === 'menu' ? o : null; W.veg.update(cam.position, vt, W.road.project(cam.position.x, cam.position.z, pv).s, V(0, 0, -1).applyQuaternion(cam.quaternion), camI.mode === 'in' || state === 'menu'); if (rain) rain.update(dt)
   if (shot) G.m.root.visible = false
   else { mirror(); live() }
@@ -308,7 +309,7 @@ addEventListener('resize', size); document.addEventListener('visibilitychange', 
 // ---------- arranque ----------
 async function boot() {
   const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), campus); $('loadt').textContent = 'Preparando el coche…'
-  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); if (campus) traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus) spm = await Patrol.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
+  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus) spm = await Squad.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
   if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get traffic() { return traffic }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ } }
 }
 boot().then(() => requestAnimationFrame(frame)).catch((e) => { console.error(e); $('loadt').textContent = 'No se ha podido iniciar: ' + e.message + '. Prueba con Chrome, Edge o Safari actualizados.' })

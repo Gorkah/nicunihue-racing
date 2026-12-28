@@ -8,7 +8,7 @@ Rally para navegador en la carretera de la Rabassada (BP-1417), de Barcelona a S
 
 Selecciona Circuit UAB en Tramo o abre [el campus de Bellaterra](./?map=uab). Una vuelta de 4,6 km en sentido horario o antihorario, con tres parciales. Las vallas cierran las salidas ajenas al circuito en diez rotondas. La de Can Domènech se recorre dos veces.
 
-El campus tiene además cuatro recorridos cerrados (Font del Carme, 1,9 km; Vila Universitària, 1,0 km; Volta de Bellaterra, 1,7 km; Gran Volta UAB, 4,5 km) y Exploración libre, sin crono ni vallas interiores. Por todos circula tráfico ligero y algún autobús que sale de la parada; se quita con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte.
+El campus tiene además cuatro recorridos cerrados (Font del Carme, 1,9 km; Vila Universitària, 1,0 km; Volta de Bellaterra, 1,7 km; Gran Volta UAB, 4,5 km) y Exploración libre, sin crono ni vallas interiores. En los dos mapas circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte.
 
 El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. [Datos y elaboración](tools/uab-data.md).
 
@@ -49,7 +49,7 @@ También funciona con mando (gatillos, palanca izquierda) y con pantalla táctil
 - **Tesla Model 3**: eléctrico, una marcha, par inmediato y retención al levantar el pie.
 - **i30 N**: va soltando billetes. **Abarth**: va soltando muelles.
 - **Focus ST**: sale con el lado izquierdo abollado; «Reparar» lo deja igual de abollado.
-- **SPM** (Circuit UAB): al pasar por delante del Eureka, el coche de seguridad del campus sale detrás de ti. Si te toca, el que se rompe es el suyo.
+- **SPM** (UAB): las patrullas del campus aparecen en sitios distintos cada vez: aparcadas, de ronda o en un control. Te persiguen, se te ponen al lado y te cortan el paso. Ciérrales la puerta contra una farola o embístelas para derribarlas.
 
 ## Qué es real y qué es aproximado
 

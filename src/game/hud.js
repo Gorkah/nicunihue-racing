@@ -32,7 +32,7 @@ export class Hud {
   }
   track(c) {
     const m = this.m, p = this.pj(c.p[0], c.p[2]), st = this.pj(...['x', 'z'].map((a) => this.W.way[a][Math.round(this.s.b / 2)])); m.clearRect(0, 0, 300, 300); m.lineJoin = 'round'; m.strokeStyle = '#0009'; m.lineWidth = 11; m.stroke(this.path); m.strokeStyle = '#f4f2ec'; m.lineWidth = 5; m.stroke(this.path); m.fillStyle = '#d3261c'; m.fillRect(st[0] - 7, st[1] - 7, 14, 14); m.fillStyle = '#f3b81c'; m.strokeStyle = '#111'; m.lineWidth = 3; m.beginPath(); m.arc(p[0], p[1], 10, 0, 7); m.fill(); m.stroke()
-    if (this.foe) { const q = this.pj(this.foe[0], this.foe[2]); m.fillStyle = performance.now() % 400 < 200 ? '#ff8a12' : '#f4f2ec'; m.beginPath(); m.arc(q[0], q[1], 8, 0, 7); m.fill(); m.stroke() }
+    for (const f of this.foes || []) { const q = this.pj(f[0], f[2]); m.fillStyle = performance.now() % 400 < 200 ? '#ff8a12' : '#f4f2ec'; m.beginPath(); m.arc(q[0], q[1], 8, 0, 7); m.fill(); m.stroke() }
   }
   follow(c) {
     const m = this.m, k = 0.36; m.clearRect(0, 0, 300, 300); m.save(); m.beginPath(); m.arc(150, 150, 148, 0, 7); m.clip(); m.translate(150, 150); m.scale(k, k); m.translate(-c.p[0], -c.p[2]); m.lineJoin = m.lineCap = 'round'; m.strokeStyle = '#0009'; m.lineWidth = 11 / k; m.stroke(this.map); m.strokeStyle = '#f4f2ec'; m.lineWidth = 5 / k; m.stroke(this.map); m.restore()

@@ -45,16 +45,27 @@ Después de `tools/uab_vida.py`, ejecuta `python3 tools/uab_carrers.py CARPETA`,
 
 ## Tráfico en movimiento
 
-`src/game/traffic.js` mueve hasta diez coches (uno cada 430 m) y dos autobuses. Van a 30-40 km/h por su carril, frenan en las curvas y ante lo que tengan delante, y se arriman si viene la patrulla. El reparto es siempre el mismo en cada recorrido. Al recibir un golpe pasan a ser un cuerpo suelto que resbala, se abolla y se queda con las luces de avería; vuelven a circular cuando el jugador está a más de 260 m. El autobús pone el intermitente cuando te acercas, sale al carril y para en la siguiente parada.
+`src/game/traffic.js` mueve los coches y los autobuses. En el campus van a 30-40 km/h por su carril, frenan en las curvas y ante lo que tengan delante, y se arriman si viene la patrulla. Al recibir un golpe pasan a ser un cuerpo suelto que resbala, se abolla y se queda con las luces de avería; vuelven a circular cuando el jugador está a más de 260 m. El autobús pone el intermitente cuando te acercas, sale al carril y para en la siguiente parada.
 
 Los coches son los del juego, simplificados en `assets/cars/transit.bin` a 12.000 triángulos. Para rehacerlo: genera las carrocerías con `paso` 0,042, ejecuta `cuina()` de `tools/cuina.js` en un servidor que las sirva y acepte POST en `/save`, y reduce el resultado con `node tools/simplifica.mjs ENTRADA assets/cars/transit.bin`.
 
-Pruebas en la consola con `tools/pruebas.js`: `vueltas('i20', { traf: true })` da una vuelta sin dibujar a cada recorrido y `choque('i20', 100, { dir: -1 })` mide un golpe contra el tráfico.
+El reparto es aleatorio en cada salida (cuántos, cuáles, dónde, sentido y velocidad) y vale también para La Rabassada, con sus paradas reales. Hay hasta 14 coches y 4 autobuses; en recorridos largos se colocan en los 2,2 km de delante, y los que quedan atrás vuelven a salir más adelante, siempre a más de 420 m, fuera de la vista. Los coches se arriman cuando te acercas deprisa, adelantan a los autobuses parados si no viene nadie y, tras un golpe, siguen con las luces de avería si han quedado rectos.
 
-## La patrulla de la SPM
+`atasco({ modo: 0, seed: 1 })` simula cuatro minutos de tráfico solo y devuelve los que se quedan parados o se montan uno encima de otro. Pruebas en la consola con `tools/pruebas.js`: `vueltas('i20', { traf: true })` da una vuelta sin dibujar a cada recorrido y `choque('i20', 100, { dir: -1 })` mide un golpe contra el tráfico.
 
-`src/game/patrol.js` aparca el coche de seguridad en el metro 1.140, delante del Eureka, en los dos sentidos. Cuando lo pasas, te persigue. En las curvas y en las frenadas va a rebufo; solo intenta el toque en recta y con tu coche estable. Al primer contacto su coche se rompe (morro hundido, una rueda fuera, humo) y el tuyo recibe como mucho 0,75 m/s, sin abolladuras. Si se estrella sola o pasan 50 s, se acaba.
+## Las patrullas de la SPM
+
+`src/game/squad.js` reparte hasta tres patrullas en sitios aleatorios, distintos en cada salida, y las vuelve a colocar más adelante cuando las derribas, las despistas o las pasas de largo. Los puestos quedan en recta, lejos de glorietas y paradas, separados al menos 520 m y a más de 300 m de la meta. Persiguen dos a la vez como mucho. Cada una aparece de una de estas formas:
+
+- `acera`: aparcada; arranca cuando la pasas.
+- `salida`: aparcada; al verte llegar sale y se te pone delante.
+- `control`: cruzada en tu carril con las luces puestas. El juego avisa antes.
+- `ronda`: circulando a 40 km/h; cuando la alcanzas te corta el paso.
+
+`src/game/patrol.js` es una patrulla. En la persecución elige maniobra: seguirte (`zaga`), tocarte por detrás (`topar`), emparejarse y embestirte de lado (`lado`), adelantarte (`pasar`), estorbar por delante (`tapar`) o apartarse (`ceder`). Solo ataca en recta y con tu coche estable, y su golpe te mueve como mucho 2,6 m/s. Un golpe lateral tuyo le quita resistencia y la descoloca un segundo; si en los cuatro siguientes choca contra algo, el derribo es tuyo. También se la derriba de una vez embistiendo el control a más de 60 km/h.
+
+En exploración libre hay dos. Solo te persiguen si pasas cerca a más de 45 km/h, y siguen tu rastro por cualquier calle (`Trail`).
 
 El coche es un Nissan Qashqai J11: `CARS['spm']` en `tools/coches.py`, `PATROL` en `src/cars/specs.js` y el vinilo en `src/cars/hatch.js`. Se genera con `python3 tools/bodies.py assets/cars spm`. El logotipo sigue la foto del usuario; los textos pequeños de la puerta no se leían y son inventados.
 
-Para probarlo desde la consola, `caza('abarth', { dir: 1, push: 0.8 })` de `tools/pruebas.js` corre la persecución sin dibujar, y con `con: false` repite el tramo sin patrulla.
+`node tools/test-spm.mjs` comprueba los golpes, los puestos y el rastro. En la consola, `manada('i30n', { seed: 3 })` de `tools/pruebas.js` corre un recorrido entero con todas las patrullas sin dibujar, `duelo('i30n', { lado: -1 })` mide un cierre de puerta y `caza('abarth', { dir: 1, push: 0.8 })` de `tools/pruebas.js` corre la persecución sin dibujar, y con `con: false` repite el tramo sin patrulla.

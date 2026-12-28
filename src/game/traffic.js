@@ -1,10 +1,11 @@
-// Tráfico ligero del campus: unos diez coches a paso tranquilo y autobuses que salen de la parada.
+// Tráfico de los dos mapas: coches a paso tranquilo y autobuses que salen de la parada, repartidos al azar en cada salida.
+// Los que quedan atrás vuelven a aparecer más adelante, siempre fuera de la vista.
 // Circulan sobre el eje del recorrido; al recibir un golpe pasan a ser un cuerpo suelto que resbala, se para y pone las luces de avería.
 import * as T from '../../lib/three.module.js'
 import { pbr } from '../world/util.js'
 import { bus } from '../world/campusBus.js'
 const { min, max, abs, hypot, atan2, sqrt, round, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mod = (s, L) => ((s % L) + L) % L, ang = (a) => atan2(Math.sin(a), Math.cos(a))
-const COLORS = [0xe9eae8, 0x9ea3a6, 0x1a1c1f, 0x233a63, 0x8c1b19, 0xc4c7c8, 0x4a5054, 0x6d7f5a, 0xf0f0ee, 0x2d5f8f], SEEN = 420, DAMP = 1.6
+const COLORS = [0xe9eae8, 0x9ea3a6, 0x1a1c1f, 0x233a63, 0x8c1b19, 0xc4c7c8, 0x4a5054, 0x6d7f5a, 0xf0f0ee, 0x2d5f8f], SEEN = 420, DAMP = 1.6, CARS = 14, BUSES = 4, VIEW = 2200, HIDE = 450
 const BUS = { id: 'bus', dim: [2.55, 3.02, 12], wb: 5.92, mass: 11500, front: -3.2 }
 
 async function models(url) {
@@ -35,7 +36,7 @@ class Unit {
   step(dt, W) {
     if (this.jx || this.jz) {
       const dv = hypot(this.jx, this.jz) / this.m; if (!this.loose) { this.dv = (this.dv || 0) + dv; if (this.dv > 0.35) { this.loose = true; this.rest = 0; this.hurt = 1; this.vx += (this.jx / dv / this.m) * (this.dv - dv); this.vz += (this.jz / dv / this.m) * (this.dv - dv) } }
-      if (this.loose) { this.vx += this.jx / this.m; this.vz += this.jz / this.m; this.w = clamp(this.w + this.jw / this.I, -5, 5); this.rest = 0 } this.jx = this.jz = this.jw = 0
+      if (this.loose) { this.vx += this.jx / this.m; this.vz += this.jz / this.m; this.w = clamp(this.w + this.jw / this.I, -5, 5); if (dv > 0.04) this.rest = 0 } this.jx = this.jz = this.jw = 0
     }
     if (this.loose) { // frenado a fondo: agarre a lo largo y de lado, y la guiñada se apaga sola
       const b = this.box, a = this.vx * b.fx + this.vz * b.fz, u = this.vz * b.fx - this.vx * b.fz, sp = hypot(a, u), k = sp > 0.02 ? max(0, sp - 6.4 * (W.grip || 1) * dt) / sp : 0; this.vx *= k; this.vz *= k; this.w *= max(0, 1 - (sp > 1 ? DAMP : 6) * dt); this.v = a * k; if (sp < 0.05 && abs(this.w) < 0.05) { this.rest += dt; this.vx = this.vz = this.w = 0 }
@@ -57,71 +58,109 @@ class Unit {
 export class Traffic {
   static async create(scene, W) { const t = new Traffic(scene, W); t.models = await models('assets/cars/transit.bin'); t.build(); return t }
   constructor(scene, W) {
-    this.scene = scene; this.W = W; this.list = []; this.off = false; this.time = 0; this.ev = []; const near = W.obstacles, out = { segs: null, circles: null, boxes: [] }
+    this.campus = !!W.streets; this.scene = scene; this.W = W; this.list = []; this.off = false; this.time = 0; this.ev = []; const near = W.obstacles, out = { segs: null, circles: null, boxes: [] }
     this.fixed = near; W.traffic = this
     // los vehículos cercanos se suman a los obstáculos fijos
     W.obstacles = (x, z) => { const o = near(x, z); let any = false; for (const c of this.list) if (c.on && abs(c.x - x) + abs(c.z - z) < c.spec.dim[2] / 2 + 7) { if (!any) { any = true; out.segs = o.segs; out.circles = o.circles; out.boxes.length = 0; out.boxes.push(...o.boxes) } out.boxes.push(c.box) } return any ? out : o }
   }
   build() {
     const mesh = (g, m, to, sh = true) => { const o = new T.Mesh(g, m); o.castShadow = sh; o.receiveShadow = sh; to.add(o); return o }, lights = (c, L, R) => { c.L = mesh(L, amber, c.g, false); c.R = mesh(R, amber, c.g, false); c.L.visible = c.R.visible = false }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < CARS; i++) {
       const M = this.models[i % this.models.length], c = new Unit({ ...M, mass: 1250 }), [paint, rest, brake, wheel] = M.g; c.g = new T.Group(); c.g.visible = false; c.g.rotation.order = 'YXZ'
-      c.skin = [mesh(paint, new T.MeshPhysicalMaterial({ color: COLORS[i], metalness: i % 3 ? 0.35 : 0, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05 }), c.g), mesh(rest, pbr(), c.g)]; c.stop = mesh(brake, pbr(), c.g, false); c.clean = [paint, rest]
+      c.skin = [mesh(paint, new T.MeshPhysicalMaterial({ color: COLORS[i % COLORS.length], metalness: i % 3 ? 0.35 : 0, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05 }), c.g), mesh(rest, pbr(), c.g)]; c.stop = mesh(brake, pbr(), c.g, false); c.clean = [paint, rest]
       c.wheels = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => { const h = new T.Group(), q = mesh(wheel, pbr(), h); h.position.set((sx * M.track[sz < 0 ? 0 : 1]) / 2, M.r, (sz * M.wb) / 2); h.rotation.order = 'YXZ'; if (sx < 0) q.rotation.y = PI; h.front = sz < 0; c.g.add(h); return h })
       M.bl ||= [-1, 1].map((s) => blinker([paint, rest], s, M.dim[0], M.dim[2])); lights(c, ...M.bl); this.scene.add(c.g); this.list.push(c)
     }
-    for (let i = 0; i < 2; i++) {
-      const c = new Unit(BUS); c.bus = true; c.g = new T.Group(); c.g.visible = false; c.g.rotation.order = 'YXZ'; bus(c.g, new T.Matrix4()); const x = c.g.children[1]; this.axles ||= axles(x.geometry); x.geometry = this.axles.body
+    for (let i = 0; i < BUSES; i++) {
+      const c = new Unit(BUS); c.bus = true; c.g = new T.Group(); c.g.visible = false; c.g.rotation.order = 'YXZ'; bus(c.g, new T.Matrix4(), this.campus ? '' : 'LA RABASSADA'); const x = c.g.children[1]; this.axles ||= axles(x.geometry); x.geometry = this.axles.body
       c.wheels = this.axles.wheels.map((g, k) => { const h = new T.Group(); h.position.set(0, 0.5, k ? 2.72 : -3.2); mesh(g, pbr(), h); c.g.add(h); return h }); const side = (s) => { const l = []; for (const [x, y, z, a, b, d] of [[1.11, 0.77, -6.03, 0.17, 0.26, 0.05], [1.272, 0.72, -4.1, 0.03, 0.05, 0.13], [1.272, 0.72, 1.75, 0.03, 0.05, 0.13], [1.07, 1.12, 5.985, 0.14, 0.14, 0.04]]) { const q = new T.BoxGeometry(a, b, d); q.translate(x * s, y, z); l.push(q) } return merge(l) }
       this.axles.bl ||= [side(-1), side(1)]; lights(c, ...this.axles.bl); this.scene.add(c.g); this.list.push(c)
     }
   }
   // paradas de autobús que toca un recorrido, en el sentido real de la marcha
   stopsOn(R) {
-    const M = this.W.road, l = []; for (const q of this.W.stops) { const p = M.at(q.s, 0, {}), o = R === M ? { s: q.s, d: 0, tx: p.tx, tz: p.tz } : R.project(p.x, p.z, {}); if (o.d < 3) l.push({ s: o.s, n: q.n, dir: o.tx * p.tx + o.tz * p.tz > 0 ? 1 : -1, busy: BUSY.has(q.n) }) } return l
+    const M = this.W.road, l = []; for (const q of this.W.stops) { const p = M.at(q.s, 0, {}), o = R === M ? { s: q.s, d: 0, tx: p.tx, tz: p.tz } : R.project(p.x, p.z, {}); if (o.d < 3) l.push({ s: o.s, n: q.n, dir: (o.tx * p.tx + o.tz * p.tz > 0 ? 1 : -1) * (q.dir || 1), busy: BUSY.has(q.n) }) } return l
   }
-  // reparte los coches: siempre igual para cada recorrido, para que los tiempos sean comparables
-  reset(mode, dir, on = true) {
-    const { W } = this, S = W.streets, free = mode === S.free, ways = free ? [W.road, ...S.routes] : [W.way]; this.time = 0; this.ev.length = 0; this.mode = mode; this.dir = dir; this.free = free; let k = mode * 977 + (dir > 0 ? 13 : 7) + 1; const r = () => ((k = (k * 16807) % 2147483647) / 2147483647); r(); r()
-    const cars = this.list.filter((c) => !c.bus), n = free ? 10 : clamp(round(W.way.L / 430), 3, 10)
-    cars.forEach((c, i) => {
-      this.heal(c); c.on = on && !this.off && i < n; c.g.visible = false; if (!c.on) return; const R = (c.R0 = free ? ways[i < 4 ? 0 : 1 + ((i - 4) % (ways.length - 1))] : W.way), L = R.L, f = free ? (i < 4 ? i / 4 : (i - 4) / 6) : i / n
-      // seis de cada diez van en el sentido del jugador; la salida queda despejada
-      c.dir = free ? (i % 2 ? 1 : -1) : (i * 7) % 10 < 6 ? dir : -dir; const at = 130 + (f + (r() * 0.5) / n) * (L - 240); c.s = mod(free || dir > 0 ? at : -at, L); c.cruise = 8.2 + r() * 3.4; c.v = c.cruise * 0.8; c.off0 = (r() - 0.5) * 0.3; c.u = c.u1 = this.lane(c); this.pin(c)
-    })
-    this.list.filter((c) => c.bus).forEach((c, i) => {
-      this.heal(c); c.on = false; c.g.visible = false; const R = (c.R0 = free ? W.road : W.way), l = this.stopsOn(R), f = l.filter((q) => !q.busy); if (!on || this.off || !f.length || (i && f.length < 2)) return
-      c.stops = l; const q = f[i ? (f.length >> 1) : 0]; c.on = true; c.dir = q.dir; c.s = q.s; c.stopAt = q; c.phase = 'wait'; c.t = 0; c.v = 0; c.cruise = 9.5; c.off0 = 0; c.u = c.u1 = this.kerb(c); this.pin(c)
-    })
+  // reparte los vehículos al azar. `from`: metro de la salida. Cada vez cambian cuántos, cuáles, dónde, en qué sentido y a qué velocidad
+  reset(mode, dir, on = true, from = dir > 0 ? 0 : this.W.way.L) {
+    const { W } = this, S = W.streets, free = !!S && mode === S.free, R = W.way, L = R.L; this.time = 0; this.ev.length = 0; this.mode = mode; this.dir = dir; this.free = free; this.ways = free ? [W.road, ...S.routes] : [R]; this.stops = new Map(this.ways.map((q) => [q, this.stopsOn(q)])); this.on = on && !this.off
+    // en recorridos largos se reparte lo que hay por delante y se va reponiendo; en los cortos, toda la vuelta
+    this.span = free ? 0 : L > 2600 ? min(VIEW, L / 2 - 60) : 0; const len = this.span || L - 200, mix = (l) => l.map((q) => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), cars = mix(this.list.filter((c) => !c.bus)), buses = this.list.filter((c) => c.bus)
+    for (const c of this.list) c.lost = false; const n = free ? cars.length : clamp(round(len / (this.campus ? 185 : 215) + J() * 2), 4, cars.length), m = free ? 4 : clamp(round(len / 620), 1, buses.length); for (const c of this.list) { this.heal(c); c.on = false; c.g.visible = false; c.R0 = R }; if (!this.on) return
+    buses.slice(0, m).forEach((c, i) => { this.temper(c); if (free) { this.scatter(c, from, 90); return } const a = 200 + (i / m) * (len - 100), l = this.stops.get(R).filter((q) => { const p = this.along(q.s - from); return !q.busy && p > a - 60 && p < a + (len / m) * 1.1 && !buses.some((b) => b.on && b.stopAt === q) }); if (l.length && Math.random() < 0.8) this.halt(c, l[(Math.random() * l.length) | 0]); else { c.dir = Math.random() < 0.6 ? dir : -dir; c.s = from + dir * (a + Math.random() * 200); this.ride(c) } })
+    cars.slice(0, n).forEach((c, i) => { c.skin[0].material.color.setHex(COLORS[(Math.random() * COLORS.length) | 0]); this.temper(c); if (free) { this.scatter(c, from, 60); return } c.dir = Math.random() < 0.58 ? dir : -dir; for (let k = 0; k < 6; k++) { c.s = from + dir * (130 + ((i + Math.random() * 0.8) / n) * (len - 60)); this.enter(c); if (this.free1(c)) return } c.on = false; c.lost = true })
+    this.look = 0
   }
-  heal(c) { c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
+  // carácter de cada conductor
+  temper(c) { const fast = this.campus ? 0 : 3; c.cruise = c.bus ? 9.5 + fast * 0.7 : 7.6 + fast + Math.random() ** 1.4 * 5.4; c.off0 = c.bus ? 0 : J() * 0.4 }
+  along(x) { x *= this.dir; if (!this.campus) return x; const L = this.W.way.L; x = mod(x, L); return x > L / 2 ? x - L : x }
+  // entra ya en marcha en su carril
+  enter(c) { const L = c.R0.L; c.s = this.campus ? mod(c.s, L) : clamp(c.s, 30, L - 30); c.on = true; c.v = c.cruise * 0.8; c.u = c.u1 = this.lane(c); this.pin(c) }
+  ride(c) { c.stops = this.stops.get(c.R0) || []; c.phase = 'go'; c.t = 9; this.enter(c); c.stopAt = this.next(c) }
+  halt(c, q) { c.stops = this.stops.get(c.R0) || []; c.on = true; c.dir = q.dir; c.s = q.s; c.stopAt = q; c.phase = 'wait'; c.t = 0; c.v = 0; c.u = c.u1 = this.kerb(c); this.pin(c) }
+  free1(c) { return !this.list.some((q) => q !== c && q.on && hypot(q.x - c.x, q.z - c.z) < (q.bus || c.bus ? 26 : 16)) }
+  // lo cambia de sitio por delante del jugador, sin que se vea aparecer
+  move(c, ps, o, foes) {
+    const R = this.W.way, L = R.L, was = [c.s, c.dir, c.R0]; this.heal(c); this.temper(c); c.R0 = R
+    for (let i = 0; i < 12; i++) {
+      const l = c.bus && Math.random() < 0.7 ? this.stops.get(R).filter((q) => { const p = this.along(q.s - ps); return !q.busy && p > HIDE && p < this.span + 200 && !this.list.some((b) => b !== c && b.on && b.bus && b.stopAt === q) }) : []
+      if (l.length) this.halt(c, l[(Math.random() * l.length) | 0]); else { const s = ps + this.dir * (HIDE + 60 + Math.random() * (this.span - HIDE)); if (!this.campus && (s < 40 || s > L - 40)) continue; c.s = s; c.dir = Math.random() < 0.5 ? this.dir : -this.dir; c.bus ? this.ride(c) : this.enter(c) }
+      if (hypot(c.x - o[0], c.z - o[2]) > SEEN && this.free1(c) && !foes.some((q) => hypot(q.c.p[0] - c.x, q.c.p[2] - c.z) < 25)) return true
+    }
+    if (this.campus) { [c.s, c.dir, c.R0] = was; c.bus ? this.ride(c) : this.enter(c) } else c.on = false; c.g.visible = false; return false
+  }
+  // exploración: en cualquier calle, entre `near` y 620 m del jugador (o del metro de salida)
+  scatter(c, o, near = HIDE) {
+    if (!Array.isArray(o)) { const p = this.W.road.at(o, 0, {}); o = [p.x, 0, p.z] }
+    for (let i = 0; i < 25; i++) { c.R0 = this.ways[(Math.random() * this.ways.length) | 0]; const s = Math.random() * c.R0.L, p = c.R0.at(s, 0, tmp), d = hypot(p.x - o[0], p.z - o[2]); if (d < near || d > 620) continue; c.s = s; c.dir = Math.random() < 0.5 ? 1 : -1; c.bus ? this.ride(c) : this.enter(c); if (this.free1(c)) return true } c.on = false; c.g.visible = false; return false
+  }
+  // repone cada poco los que ya han quedado atrás
+  renew(o, foes) {
+    if (!this.on || this.time < (this.look || 0)) return; this.look = this.time + 0.4; const R = this.W.way; if (this.free) { for (const c of this.list) if (!c.on || (hypot(c.x - o[0], c.z - o[2]) > 700 && !(c.loose && c.rest < 6))) { this.heal(c); this.temper(c); this.scatter(c, o) } return }
+    if (!this.span) return; R.project(o[0], o[2], pr); if (pr.d > 40) return; const ps = pr.s
+    for (const c of this.list) { if (!c.on) { if (c.lost) c.lost = !this.move(c, ps, o, foes); continue } const a = this.along(c.s - ps), end = !this.campus && (c.s < 75 || c.s > R.L - 75) && c.v < 0.2, d = hypot(c.x - o[0], c.z - o[2]); if ((d > SEEN - 40 && (a < -260 || a > this.span + 260)) || (end && d > 120)) c.lost = !this.move(c, ps, o, foes) }
+  }
+  heal(c) { c.oy = 0; c.lame = 0; c.over = null; c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
   hw(c) { return c.R0.at(c.s, 0, tmp).hw }
   lane(c) { const h = this.hw(c); return c.dir * (min(h * 0.5, 2.3) + (c.off0 || 0)) }
   kerb(c) { return c.dir * (this.hw(c) - 1.42) }
-  // coloca un vehículo sobre su carril a partir de los dos ejes
-  pin(c) { const R = c.R0, h = c.spec.wb / 2, a = R.at(mod(c.s + c.dir * h, R.L), c.u, A), b = R.at(mod(c.s - c.dir * h, R.L), c.u - (c.du || 0) * c.spec.wb, B); c.x = (a.x + b.x) / 2; c.z = (a.z + b.z) / 2; const y = atan2(b.x - a.x, b.z - a.z); c.turn = ang(y - c.yaw); c.yaw = y; if (c.bus) { c.x += Math.sin(y) * 0.24; c.z += Math.cos(y) * 0.24 } c.frame() }
+  // coloca un vehículo sobre su carril a partir de los dos ejes. px, pz, py: dónde quedó, para medir su velocidad
+  // (x, z ya las ha movido la física en los coches cercanos)
+  pin(c) { const R = c.R0, h = c.spec.wb / 2, a = R.at(mod(c.s + c.dir * h, R.L), c.u, A), b = R.at(mod(c.s - c.dir * h, R.L), c.u - (c.du || 0) * c.spec.wb, B); c.x = (a.x + b.x) / 2; c.z = (a.z + b.z) / 2; const y = atan2(b.x - a.x, b.z - a.z); c.turn = ang(y - c.yaw); c.yaw = y; if (c.bus) { c.x += Math.sin(y) * 0.24; c.z += Math.cos(y) * 0.24 } if (c.oy) { c.x += c.ox; c.z += c.oz; c.yaw = y + c.oy } c.px = c.x; c.pz = c.z; c.py = c.yaw; c.frame() }
   // un paso de física, solo para lo que el jugador puede tocar
   step(dt) { for (const c of this.list) if (c.on && (c.near || c.loose)) c.step(dt, this.W) }
   // decide velocidad y carril una vez por fotograma. `others`: coches con física propia (jugador y patrulla)
   update(dt, player, foe, seen) {
-    this.time += dt; const oth = [player]; if (foe && foe.state !== 'off') oth.push(foe.c)
+    this.time += dt; const oth = [player]; const foes = foe ? (foe.units || [foe]).filter((q) => q.state !== 'off' && (q.live > 0 || q.dist < 400)) : [], hunt = foes.filter((q) => q.state === 'chase'); for (const q of foes) oth.push(q.c); this.renew(player.origin(), foes)
     for (const c of this.list) {
-      if (!c.on) continue; const R = c.R0, o = player.origin(), gone = hypot(o[0] - c.x, o[2] - c.z); c.dist = gone; c.near = gone < 40 || (foe?.near && hypot(foe.c.p[0] - c.x, foe.c.p[2] - c.z) < 30); c.t = (c.t || 0) + dt
+      if (!c.on) continue; const R = c.R0, o = player.origin(), gone = hypot(o[0] - c.x, o[2] - c.z); c.dist = gone; c.near = gone < 40 || foes.some((q) => q.near && hypot(q.c.p[0] - c.x, q.c.p[2] - c.z) < 30); c.t = (c.t || 0) + dt
       if (c.loose) {
         c.bump(this.fixed(c.x, c.z)); if (c.hp && c.hv > 2.5) this.dent(c); c.hp = null; c.hv = 0; c.stopOn = true; c.blink = c.rest > 0.4 || hypot(c.vx, c.vz) < 3 ? 3 : 0
+        if (c.rest > 3.2) { const X = o[0] - c.x, Z = o[2] - c.z, l = c.spec.dim[2] / 2; if (gone > l + 3.4 || X * c.box.fx + Z * c.box.fz < -l - 1.6) this.recover(c) }
         if (gone > 260 && c.rest > 6) { R.project(c.x, c.z, pr); const s = pr.s, bus = c.bus; this.heal(c); c.s = s; c.u = this.lane(c); if (bus) { c.phase = 'go'; c.stopAt = this.next(c) } this.pin(c) }
         this.show(c, dt, seen); continue
       }
-      c.dv = max(0, (c.dv || 0) - dt * 0.3); c.hp = null; c.hv = 0
+      c.dv = max(0, (c.dv || 0) - dt * 0.3); c.hp = null; c.hv = 0; if (c.oy) { const k = min(1, dt * c.v * 0.35); c.ox -= c.ox * k; c.oz -= c.oz * k; c.oy -= c.oy * k; if (abs(c.oy) < 0.004) c.oy = 0 }
       let want = c.cruise; const i0 = c.s / 2; for (let k = 0; k < 14; k++) { const q = abs(R.curv[mod(round(i0 + c.dir * k), R.n - 1)]); want = min(want, sqrt((c.bus ? 1.5 : 2.1) / max(q, 1e-3) + 2 * 1.6 * max(0, k * 2 - 4))) }
       if (c.bus) want = min(want, this.drive(c, dt, player)); else c.u1 = this.lane(c)
+      // te ve venir: de cara o por detrás, se arrima a su derecha para dejarte hueco
+      { const X = o[0] - c.x, Z = o[2] - c.z, a = X * c.box.fx + Z * c.box.fz, u = Z * c.box.fx - X * c.box.fz, close = (player.v[0] * c.box.fx + player.v[2] * c.box.fz - c.v) * (a > 0 ? -1 : 1); c.shy = close > 5 && abs(u) < 4 && abs(a) < 12 + close * 2.6 && !(c.bus && c.phase !== 'go'); if (c.shy) { c.u1 = c.dir * (this.hw(c) - c.spec.dim[0] / 2 - 0.12); if (a > 0 && abs(u) < 2.4) want = min(want, c.cruise * 0.55) } }
+      if (!this.campus && (c.dir > 0 ? R.L - c.s : c.s) < 45) want = 0
+      // autobús parado en la parada: lo adelanta si no viene nadie de cara ni estás tú cerca
+      if (!c.bus) {
+        const past = (q) => mod((c.s - q.s) * c.dir + 60, R.L) - 60, V = c.over; if (V && (!V.on || V.R0 !== R || V.v > 2 || past(V) > 15 || past(V) < -55)) c.over = null
+        if (!c.over) { const q = this.list.find((q) => q.on && q.bus && q.R0 === R && !q.loose && q.dir === c.dir && q.phase === 'wait' && past(q) < -17 && past(q) > -36 && this.hw(q) + abs(q.u) - q.spec.dim[0] / 2 - c.spec.dim[0] > 0.7); if (q && gone > 75 && !this.list.some((k) => k !== c && k.on && k.R0 === R && ((k.dir !== c.dir && past(k) < 8 && mod((k.s - c.s) * c.dir, R.L) < 85) || k.over === q))) c.over = q }
+        if (c.over) { c.u1 = c.over.u - c.dir * (c.over.spec.dim[0] / 2 + c.spec.dim[0] / 2 + 0.5); want = min(want, abs(c.u - c.u1) > 0.6 && past(c.over) < 0 ? 3 : 5.5); if (past(c.over) > 10.5) c.u1 = this.lane(c) }
+      }
       // hueco por delante: otros vehículos y los coches con física
       const fx = c.box.fx, fz = c.box.fz, half = c.spec.dim[2] / 2, ahead = (x, z, l, vx, vz, W) => { const X = x - c.x, Z = z - c.z, a = X * fx + Z * fz, u = abs(Z * fx - X * fz); if (a < 0 || a > 34 || u > (c.spec.dim[0] + W) / 2 + 0.25 + a * 0.012) return; const g = a - half - l / 2, w = vx * fx + vz * fz; want = min(want, max(0, w > 0 ? w + (g - 5) * 0.5 : (g - 5 + w * 1.2) * 0.45)) }
-      for (const q of this.list) if (q.on && q !== c) ahead(q.x, q.z, q.spec.dim[2], q.vx, q.vz, q.spec.dim[0]); for (const q of oth) { const p = q.origin(); ahead(p[0], p[2], q.spec.dim[2], q.v[0], q.v[2], q.spec.dim[0]) }
+      for (const q of this.list) if (q.on && q !== c) if (q.R0 === R && !q.loose) { // por la misma calle se mide a lo largo de ella, que en las curvas no es lo mismo que en línea recta
+        const a = mod((q.s - c.s) * c.dir, R.L); if (a > 40 || q === c.over || abs(q.u - c.u) > (c.spec.dim[0] + q.spec.dim[0]) / 2 + 0.15) continue; const g = a - half - q.spec.dim[2] / 2; want = min(want, max(0, q.dir === c.dir ? q.v + (g - (q.bus && q.phase === 'wait' ? 10 : 5)) * 0.5 : (g - 5) * 0.4)) } else ahead(q.x, q.z, q.spec.dim[2], q.vx, q.vz, q.spec.dim[0]); for (const q of oth) { const p = q.origin(); ahead(p[0], p[2], q.spec.dim[2], q.v[0], q.v[2], q.spec.dim[0]) }
       // con la patrulla detrás a toda prisa, se arrima
-      if (foe?.state === 'chase' && !c.bus) { const p = foe.c.origin(); if (hypot(p[0] - c.x, p[2] - c.z) < 60) { c.u1 = c.dir * (this.hw(c) - 0.95); want = min(want, 5); c.blink = 1 } else c.blink = 0 } else if (!c.bus) c.blink = 0
+      if (hunt.length && !c.bus) { if (hunt.some((q) => hypot(q.c.p[0] - c.x, q.c.p[2] - c.z) < 60)) { c.u1 = c.dir * (this.hw(c) - 0.95); want = min(want, 5); c.blink = 1 } else c.blink = 0 } else if (!c.bus) c.blink = 0
+      if (c.lame > 0) { c.lame -= dt; c.blink = 3; want = min(want, 5) }
       const e = want - c.v; c.stopOn = e < -0.6 || (want < 0.3 && c.v < 0.5); c.v = max(0, c.v + clamp(e * 1.4, -5.5, c.bus ? 1.5 : 1.9) * dt); if (want < 0.05 && c.v < 0.08) c.v = 0
-      const rate = c.v * (c.bus ? 0.2 : 0.14), du = clamp((c.u1 - c.u) * 0.7, -rate, rate); c.ur = (c.ur || 0) + (du - (c.ur || 0)) * min(1, dt * 3); c.u += c.ur * dt; c.du = (c.v > 0.3 ? c.ur / c.v : 0) * 1; c.s = mod(c.s + c.dir * c.v * dt, R.L); const x = c.x, z = c.z, y = c.yaw; this.pin(c)
+      const rate = c.v * (c.over ? 0.36 : c.shy ? 0.26 : c.bus ? 0.2 : 0.14), du = clamp((c.u1 - c.u) * (c.shy || c.over ? 2 : 0.7), -rate, rate); c.ur = (c.ur || 0) + (du - (c.ur || 0)) * min(1, dt * 3); c.u += c.ur * dt; c.du = (c.v > 0.3 ? c.ur / c.v : 0) * 1; c.s = mod(c.s + c.dir * c.v * dt, R.L); const x = c.px, z = c.pz, y = c.py; this.pin(c)
       if (dt > 0) { c.vx = (c.x - x) / dt; c.vz = (c.z - z) / dt; c.w = ang(c.yaw - y) / dt; if (hypot(c.vx, c.vz) > 25) c.vx = c.vz = c.w = 0 } this.show(c, dt, seen)
     }
   }
@@ -129,11 +168,16 @@ export class Traffic {
   // El autobús: espera en la parada, avisa con el intermitente cuando se acerca alguien, sale al carril y para en la siguiente
   drive(c, dt, player) {
     const L = c.R0.L, o = player.origin(), X = o[0] - c.x, Z = o[2] - c.z, a = X * c.box.fx + Z * c.box.fz, u = Z * c.box.fx - X * c.box.fz, d = hypot(X, Z), va = player.v[0] * c.box.fx + player.v[2] * c.box.fz, came = a < 0 ? -a - 6 : 0, eta = va > 1 ? came / va : 99
-    if (c.phase === 'wait') { c.u1 = this.kerb(c); c.blink = 0; if (c.t > 1 && ((came > 0 && came < 170 && eta < 5.4) || (a > 0 && d < 90 && c.t > 6))) { c.phase = 'sign'; c.t = 0 } return 0 }
-    if (c.phase === 'sign') { c.blink = -1; c.u1 = this.kerb(c); if (c.t > 1.5 && !(abs(u) < 7 && a < 9 && a > -10 - max(0, va) * 0.75)) { c.phase = 'go'; c.t = 0; c.stopAt = this.next(c); this.ev.push(c) } return 0 }
+    if (c.phase === 'wait') { c.u1 = this.kerb(c); c.blink = 0; if (c.t > 1 && ((came > 0 && came < 170 && eta < 5.4) || (a > 0 && d < 90 && c.t > 6) || (d > 90 && c.t > 14))) { c.phase = 'sign'; c.t = 0 } return 0 }
+    if (c.phase === 'sign') { c.blink = -1; c.u1 = this.kerb(c); if (c.t > 1.5 && !this.list.some((k) => k.over === c) && !(abs(u) < 7 && a < 9 && a > -14 - max(0, va) * 2)) { c.phase = 'go'; c.t = 0; c.stopAt = this.next(c); this.ev.push(c) } return 0 }
     const left = c.stopAt ? mod((c.stopAt.s - c.s) * c.dir, L) : 1e9
     if (c.phase === 'go') { c.u1 = this.lane(c); c.blink = c.t < 4.5 ? -1 : 0; if (left < 55 && c.t > 8) { c.phase = 'in'; c.t = 0 } return c.cruise }
     c.blink = 1; c.u1 = left < 34 || left > L - 20 ? this.kerb(c) : this.lane(c); if (left > L - 20 || (left < 0.6 && c.v < 0.4)) { c.phase = 'wait'; c.t = -5; return 0 } return sqrt(2 * 1.3 * max(0, left - 0.3))
+  }
+  // tras un golpe, si ha quedado más o menos recto y dentro de la calzada, arranca y vuelve a su carril con las luces de avería
+  recover(c) {
+    const R = c.R0; R.project(c.x, c.z, pr); const u = pr.u, w = this.hw(c) - c.spec.dim[0] / 2, y = atan2(-pr.tx * c.dir, -pr.tz * c.dir), oy = ang(c.yaw - y); if (pr.d > w + 1.6 || abs(oy) > 0.95) return
+    const x = c.x, z = c.z; c.loose = false; c.dv = 0; c.vx = c.vz = c.w = c.v = 0; c.ur = c.du = 0; c.oy = 0; c.s = pr.s; c.u = c.u1 = clamp(u, -w, w); this.pin(c); c.ox = x - c.x; c.oz = z - c.z; c.oy = oy || 0.005; this.pin(c); c.lame = 9; if (c.bus) { c.phase = 'go'; c.t = 0; c.stopAt = this.next(c) }
   }
   // hunde la chapa donde ha recibido
   dent(c) {
@@ -152,12 +196,15 @@ export class Traffic {
   clear(x, z) { for (const c of this.list) if (c.on && hypot(c.x - x, c.z - z) < (c.bus ? 16 : 13)) { const bus = c.bus, was = c.stopAt; this.heal(c); c.s = mod(c.s + 45, c.R0.L); if (bus) { c.phase = 'go'; c.t = 0; c.stopAt = was } c.u = this.lane(c); this.pin(c) } }
   // carril libre para quien persigue o prueba: el más parecido al pedido por el que no estorba nadie. `limit` es la velocidad si no hay hueco
   dodge(R, s, dir, lat, v) {
-    const l = []; this.limit = 1e9; for (const c of this.list) { if (!c.on) continue; R.project(c.x, c.z, pr); if (pr.d > 6) continue; const gap = mod((pr.s - s) * dir, R.L), vc = (c.vx * pr.tx + c.vz * pr.tz) * dir, near = gap > R.L - 7; if (gap < 10 + max(0, v - vc) * 2.8 || near) l.push({ u: pr.u, w: (c.spec.dim[0] + 1.85) / 2 + 0.35, g: near ? 0 : gap, vc }) }
+    const l = [], far = []; this.limit = 1e9; for (const c of this.list) { if (!c.on) continue; R.project(c.x, c.z, pr); if (pr.d > 6) continue; const h = c.spec.dim[2] / 2 - 2, x = mod((pr.s - s) * dir + 9 + h, R.L) - 9 - h, gap = max(0, x - h), vc = (c.vx * pr.tx + c.vz * pr.tz) * dir, q = { u: pr.u, w: (c.spec.dim[0] + 1.85) / 2 + 0.35, g: x < h + 7 ? 0 : gap, vc }; if (gap < 12 + max(0, v - vc) * 3.4) l.push(q); else if (vc < -1 && gap < 190) far.push(q) }
     if (!l.length) return lat; const h = R.at(s, 0, tmp).hw - 0.95; let best = 1e9, out = lat; for (let u = -h; u <= h; u += 0.25) { let k = abs(u - lat) * 0.4; for (const q of l) k += max(0, q.w - abs(q.u - u)) * (6 + 200 / (q.g + 5)); if (k < best) { best = k; out = u } }
-    for (const q of l) if (abs(q.u - out) < q.w - 0.4) this.limit = min(this.limit, max(0, q.vc + (q.g - 9) * 0.7)); return out
+    // si adelantar no da tiempo antes de que llegue el de cara, espera detrás
+    for (const q of l) if (q.vc >= -1 && q.g > 4 && abs(q.u - lat) < q.w) { const t = (q.g + 14) / max(3, v - q.vc); if (far.concat(l).some((o) => o.vc < -1 && abs(o.u - out) < o.w && o.g < (v - o.vc) * t)) { out = lat; break } }
+    // sin hueco, frena para quedarse detrás; con el hueco justo, pasa despacio
+    for (const q of l) { const free = abs(q.u - out) - q.w, vc = max(0, q.vc); if (free < -0.3) this.limit = min(this.limit, sqrt(vc * vc + 2 * (q.vc < 0 ? 3 : 5) * max(0, q.g - 9))); else if (free < 0.1 && q.g < 45) this.limit = min(this.limit, max(17, vc + 6)) } return out
   }
 }
-const A = {}, B = {}, tmp = {}, pr = {}, gr = { n: [0, 1, 0] }, BUSY = new Set(['Escola d’Enginyeria', 'Medicina', 'Serragalliners', 'Filosofia i Lletres', 'Parc de Bombers'])
+const J = () => Math.random() - 0.5, A = {}, B = {}, tmp = {}, pr = {}, gr = { n: [0, 1, 0] }, BUSY = new Set(['Escola d’Enginyeria', 'Medicina', 'Serragalliners', 'Filosofia i Lletres', 'Parc de Bombers'])
 // separa las ruedas del autobús para que giren
 function axles(g) {
   const p = g.attributes.position, ix = g.index.array, sets = [[], [], []], zs = [-3.2, 2.72]; for (let i = 0; i < ix.length; i += 3) { let k = 2; for (let j = 0; j < 2; j++) if ([0, 1, 2].every((q) => { const v = ix[i + q]; return abs(p.getX(v)) > 0.9 && hypot(p.getY(v) - 0.5, p.getZ(v) - zs[j]) < 0.495 })) k = j; sets[k].push(ix[i], ix[i + 1], ix[i + 2]) }

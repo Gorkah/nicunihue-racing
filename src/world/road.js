@@ -25,13 +25,13 @@ export class Road {
     this.solid = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.max(0, i - 11); j < Math.min(n, i + 11); j++) m = Math.max(m, Math.abs(this.curv[j])); this.solid[i] = m > 1 / 100 || i < 60 ? 1 : 0 }
     this.cross = [0, 0, 0, 0]
   }
-  // proyecta sobre el eje: índice con fracción y desplazamiento lateral (derecha +)
-  project(x, z, o = {}) {
+  // proyecta sobre el eje: índice con fracción y desplazamiento lateral (derecha +). `from`: índice anterior, para no saltar a otro ramal
+  project(x, z, o = {}, from = -1) {
     const cx = Math.floor((x - X0) / this.cs), cz = Math.floor((z - Z0) / this.cs)
     let i = cx < 0 || cz < 0 || cx >= this.cw || cz >= this.ch ? -1 : this.grid[cx + cz * this.cw]
-    if (i < 0) { o.d = 1e9; o.i = 0; o.f = 0; o.u = 1e9; return o }
+    if (i < 0) { o.d = 1e9; o.i = 0; o.f = 0; o.u = 1e9; return o }; const keep = from > 3 && from < this.n - 4 && (this.x[from] - x) ** 2 + (this.z[from] - z) ** 2 < 400; if (keep) i = from
     const D = (k) => (this.x[k] - x) ** 2 + (this.z[k] - z) ** 2; let d = D(i)
-    const candidates = this.branches?.get(cx + cz * this.cw)
+    const candidates = !keep && this.branches?.get(cx + cz * this.cw)
     if (candidates) {
       for (const j of candidates) {
         const distance = D(j)

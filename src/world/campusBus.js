@@ -83,7 +83,7 @@ function back(b) {
 }
 
 let shared
-function parts() {
+function parts(dest) {
   if (shared) return shared
   let seed = 77; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
   const gm = document.createElement('canvas'); gm.width = AW / Q; gm.height = AH / Q; const m = gm.getContext('2d')
@@ -134,9 +134,9 @@ function parts() {
   const pod = (z0, z1, w, h, col) => { const a = [[-w, 0], [-w * 0.94, h * 0.75], [-w * 0.8, h], [w * 0.8, h], [w * 0.94, h * 0.75], [w, 0]], y = 2.99, t = 0.18; for (let i = 0; i < 5; i++) { const [x0, y0] = a[i], [x1, y1] = a[i + 1]; k.face([x0, y + y0, z1 - t * (y0 / h)], [x1, y + y1, z1 - t * (y1 / h)], [x1, y + y1, z0 + t * (y1 / h)], [x0, y + y0, z0 + t * (y0 / h)], col, 0.35) } for (const [z, s] of [[z0, 1], [z1, -1]]) { const f = (i) => [a[i][0], y + a[i][1], z + s * t * (a[i][1] / h)]; for (const q of [[0, 1, 4, 5], [1, 2, 3, 4]]) { const v = q.map(f); s > 0 ? k.face(v[3], v[2], v[1], v[0], col, 0.35) : k.face(v[0], v[1], v[2], v[3], col, 0.35) } } }
   pod(-4.7, -1.6, 0.92, 0.17, O); pod(-1.2, 2.1, 0.8, 0.1, O); pod(2.4, 3.65, 1.02, 0.24, W); pod(3.75, 5.45, 1.0, 0.22, RD)
   // rótulo luminoso de puntos
-  const led = canvas(1024, 168, (c) => { c.fillStyle = '#060606'; c.fillRect(0, 0, 1024, 168); c.fillStyle = '#ff9a1a'; c.font = 'bold 150px Arial'; c.textBaseline = 'middle'; c.fillText('L3', 24, 90, 200); c.font = 'bold 76px Arial'; c.textAlign = 'center'; c.fillText('DIRECCIÓ', 620, 46, 560); c.fillText('UAB', 620, 126); c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.75)'; for (let i = 0; i < 1024; i += 8) c.fillRect(i, 0, 2, 168); for (let i = 0; i < 168; i += 8) c.fillRect(0, i, 1024, 2); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#060606'; c.fillRect(0, 0, 1024, 168) }), sign = new T.PlaneGeometry(1.86, 0.3); sign.rotateX(-0.27); sign.rotateY(Math.PI); sign.translate(0, 2.655, -5.70)
+  const led = canvas(1024, 168, (c) => { c.fillStyle = '#060606'; c.fillRect(0, 0, 1024, 168); c.fillStyle = '#ff9a1a'; c.font = 'bold 150px Arial'; c.textBaseline = 'middle'; if (dest) { c.textAlign = 'center'; c.font = 'bold 120px Arial'; c.fillText(dest, 512, 90, 960) } else { c.fillText('L3', 24, 90, 200); c.font = 'bold 76px Arial'; c.textAlign = 'center'; c.fillText('DIRECCIÓ', 620, 46, 560); c.fillText('UAB', 620, 126) } c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.75)'; for (let i = 0; i < 1024; i += 8) c.fillRect(i, 0, 2, 168); for (let i = 0; i < 168; i += 8) c.fillRect(0, i, 1024, 2); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#060606'; c.fillRect(0, 0, 1024, 168) }), sign = new T.PlaneGeometry(1.86, 0.3); sign.rotateX(-0.27); sign.rotateY(Math.PI); sign.translate(0, 2.655, -5.70)
   const extra = k.mesh(pbr(), new T.Group()).geometry
   return (shared = { list: [[body, new T.MeshStandardMaterial({ map, roughnessMap: rough, metalnessMap: rough, roughness: 1, metalness: 1, alphaTest: 0.5 })], [extra, pbr()], [sign, new T.MeshBasicMaterial({ map: led })]] })
 }
 // Coloca un autobús con la matriz dada; todos comparten geometría y materiales.
-export function bus(scene, m) { parts().list.forEach(([g, mat], i) => { const o = new T.Mesh(g, mat); o.applyMatrix4(m); o.castShadow = i < 2; o.receiveShadow = i < 2; scene.add(o) }) }
+export function bus(scene, m, dest) { parts(dest).list.forEach(([g, mat], i) => { const o = new T.Mesh(g, mat); o.applyMatrix4(m); o.castShadow = i < 2; o.receiveShadow = i < 2; scene.add(o) }) }
