@@ -4,6 +4,10 @@
 
 Rally para navegador en la carretera de la Rabassada (BP-1417), de Barcelona a Sant Cugat. Son 11,3 km reconstruidos con datos reales. No necesita compilación.
 
+## Circuit UAB
+
+Selecciona Circuit UAB en Tramo o abre [el campus de Bellaterra](./?map=uab). Una vuelta de 4,6 km en sentido horario o antihorario, con tres parciales. Las vallas cierran las salidas ajenas al circuito en diez rotondas. La de Can Domènech se recorre dos veces. El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. [Datos y elaboración](tools/uab-data.md).
+
 ## Jugar en local
 
     python3 -m http.server 8224

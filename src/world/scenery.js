@@ -31,7 +31,7 @@ vec2 pc=vec2(floor(st/23.),step(0.,u));float pr=h2(pc);if(pr>.90){float pl=fract
 float ck=abs(ns(w*1.7+3.*ns(w*.6))-.5);c*=1.-.34*(1.-smoothstep(.0,.009,ck))*smoothstep(.58,.75,ns(w*.05+9.));
 float edge=smoothstep(hw-.55,hw+.05,a+.35*(ns(w*1.3)-.5));c=mix(c,vec3(.21,.17,.12)*(.6+.8*g*.5),edge*.72);
 float wear=smoothstep(.12,.50,ns(w*2.6)*.55+.5*g*.42+.12);
-${minor ? '' : `float e=ln(a-(hw-.42),.055);float cen=vR.w>.5?(hw>4.6?ln(a-.13,.05):ln(u,.06)):ln(u,.055)*step(fract(st/9.),.39);lineK=max(e,cen)*wear;c=mix(c,vec3(.62,.61,.57),lineK*.92);`}
+${minor ? '' : `float e=ln(a-(hw-.42),.055);float cen=vR.w>.5?(hw>4.6?ln(a-.13,.05):ln(u,.06)):ln(u,.055)*step(fract(st/9.),.39);lineK=max(e,cen)*wear*step(-.5,solid);c=mix(c,vec3(.62,.61,.57),lineK*.92);`}
 diffuseColor.rgb=mix(c,c*.42,wet);}`)
       .replace('#include <normal_fragment_maps>', `{vec2 w=wQ.xz;vec3 b=texture2D(normalMap,w*.42).xyz*2.-1.;float k=(1.-smoothstep(12.,70.,length(vViewPosition)))*(1.-.6*lineK)*normalScale.x;vec3 N=inverseTransformDirection(normal,viewMatrix);normal=normalize((viewMatrix*vec4(N+vec3(b.x,0.,-b.y)*k,0.)).xyz);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness-.12*lineK,.16+.3*ns(wQ.xz*.7),wet);')
@@ -50,8 +50,8 @@ export function buildRoad(scene, road, terrain, tex, roads) {
     const R = [], S = [[], []], b = Math.min(road.n - 1, a + C)
     for (let i = a; i <= b; i++) {
       const s = i * 2, hw = road.w[i] / 2, row = []
-      for (const f of [-1, -0.5, 0, 0.5, 1]) { road.at(s, f * hw * 0.9999, o); row.push([o.x, o.y, o.z, f * hw, s, hw, road.solid[i]]) } R.push(row)
-      for (let q = 0; q < 2; q++) { const sg = q ? 1 : -1, l = [0, 1.2, 2.2, 3.2, 4.1].map((e, j) => { road.at(s, sg * (hw + e - (j ? 0 : 0.03)), o); let y = o.y - (j ? 0 : 0.012); if (j === 4) y = Math.min(terrain.raw(o.x, o.z), y) - 0.35; else if (j > 1) y += 0.02; return [o.x, y, o.z, sg * (hw + e), s, hw, 0] }); S[q].push(sg > 0 ? l : l.reverse()) }
+      for (const f of [-1, -0.5, 0, 0.5, 1]) { road.at(s, f * hw * 0.9999, o); row.push([o.x, o.y, o.z, f * hw, s, hw, road.flags[i] & 16 ? -1 : road.solid[i]]) } R.push(row)
+      for (let q = 0; q < 2; q++) { const sg = q ? 1 : -1, l = [0, 1.2, 2.2, 3.2, 4.1].map((e, j) => { road.at(s, sg * (hw + e - (j ? 0 : 0.03)), o); let y = o.y - (j ? 0 : 0.012); if (j === 4) y = Math.min(terrain.raw(o.x, o.z), y) - 0.35; else if (j > 1) y += 0.02; if (j && road.ringAt(o.x, o.z, 1)) y -= 0.36; return [o.x, y, o.z, sg * (hw + e), s, hw, 0] }); S[q].push(sg > 0 ? l : l.reverse()) }
     }
     ribbon(scene, R, asp); for (const q of S) ribbon(scene, q, sho)
   }
@@ -62,7 +62,7 @@ export function buildRoad(scene, road, terrain, tex, roads) {
     for (let i = 0; i < n; i++) {
       const x = c[i * 2], z = c[i * 2 + 1], p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1); let tx = c[q * 2] - c[p * 2], tz = c[q * 2 + 1] - c[p * 2 + 1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l
       if (i && Math.hypot(x - c[i * 2 - 2], z - c[i * 2 - 1]) > 9) flush()
-      road.project(x, z, pr); const inside = pr.d < road.lerp(road.w, pr.i, pr.f) / 2 - 0.6; if (inside) { flush(); continue }
+      road.project(x, z, pr); const inside = pr.d < road.lerp(road.w, pr.i, pr.f) / 2 - 0.6; if (inside || road.ringAt(x,z,1) || (road.junctions && pr.d < 5 + w/2)) { flush(); continue }
       const row = [], hw = w / 2, m = terrain.height(x, z); for (const f of [-1, -0.4, 0.4, 1]) { const X = x - tz * f * hw, Z = z + tx * f * hw; row.push([X, Math.max(terrain.height(X, Z), m - 0.4) + 0.05, Z, f * hw, i * 4, hw, 0]) } rows.push(row)
     } flush()
   }
@@ -147,7 +147,7 @@ export function buildObjects(scene, W, road, terrain, obs) {
   const wL = warn(true), wR = warn(false); wL.alphaTest = wR.alphaTest = 0.5
   let i = 20; while (i < road.n - 20) {
     if (Math.abs(road.curv[i]) < 1 / 46) { i++; continue } const a = i, sg = Math.sign(road.curv[i]); while (i < road.n - 20 && road.curv[i] * sg > 1 / 60) i++
-    const out = -sg; for (let k = a - 3; k <= i + 3; k += 4) { if (k < 0 || road.flags[k] & (out < 0 ? 4 : 8)) continue; const q = up(k * 2, out, 1.3); for (const dir of [1, -1]) { const m = plate(chev, q.x + q.tx * dir * -0.03, q.y + 1.15, q.z + q.tz * dir * -0.03, face(q, dir), 0.62, 0.62); if (sg * dir < 0) m.rotation.z = Math.PI; m.updateMatrix() } G.box(M4(q.x, q.y + 0.45, q.z), 0.07, 1.4, 0.05, POST) }
+    const out = -sg; for (let k = a - 3; k <= i + 3; k += 4) { if (k < 0 || k >= road.n || road.ringAt(road.x[k], road.z[k], 18) || road.flags[k] & (out < 0 ? 4 : 8)) continue; const q = up(k * 2, out, 1.3); for (const dir of [1, -1]) { const m = plate(chev, q.x + q.tx * dir * -0.03, q.y + 1.15, q.z + q.tz * dir * -0.03, face(q, dir), 0.62, 0.62); if (sg * dir < 0) m.rotation.z = Math.PI; m.updateMatrix() } G.box(M4(q.x, q.y + 0.45, q.z), 0.07, 1.4, 0.05, POST) }
     if (i - a > 9) for (const [k, dir] of [[a - 45, 1], [i + 45, -1]]) if (k > 5 && k < road.n - 5 && !(road.flags[k] & (dir > 0 ? 8 : 4)) && Math.abs(road.curv[k]) < 0.012) { const q = up(k * 2, dir, 1.3); pole(q.x, q.y, q.z, 2.5); plate(sg * dir > 0 ? wR : wL, q.x, q.y + 2.25, q.z, face(q, dir), 0.8, 0.72) }
     i += 4
   }

@@ -72,7 +72,7 @@ export class Vegetation {
       const x = (this.x[i] = X0 + dv.getUint16(o, true) / 10), z = (this.z[i] = Z0 + dv.getUint16(o + 2, true) / 10), k = dv.getUint8(o + 5); this.h[i] = (dv.getUint8(o + 4) / 8) * (k === 2 ? 0.9 : 1.04)
       // junto a la carretera la copa se recorta para que no invada el carril a la altura del coche
       terrain.road.project(x, z, near); this.d[i] = near.d; if (near.d < 12) this.h[i] = Math.min(this.h[i], Math.max(1.6, (near.d - 2.3) / [0.36, 0.44, 0.6, 0.36][k]))
-      this.y[i] = terrain.raw(x, z) - 0.05; this.k[i] = k * VAR + Math.floor(r() * VAR); this.rot[i] = r() * 6.28
+      this.y[i] = terrain.road.ringAt(x,z) ? terrain.height(x,z)+0.23 : terrain.raw(x, z)-0.05; this.k[i] = k * VAR + Math.floor(r() * VAR); this.rot[i] = r() * 6.28
       // el tono sale de la ortofoto, contenido al rango de la especie
       c.setRGB(dv.getUint8(o + 6) / 255, dv.getUint8(o + 7) / 255, dv.getUint8(o + 8) / 255, T.SRGBColorSpace).getHSL(hsl); const l = Math.max(0.05, Math.min(0.2, hsl.l)), t = 0.8 + 3.1 * l + r() * 0.22, w = (r() - 0.5) * 0.16
       const b = [[0.80, 0.85, 0.62], [0.56, 0.62, 0.46], [0.74, 0.73, 0.54], [0.86, 0.90, 0.54]][k]; this.col.set([b[0] * t * (1 + w), b[1] * t, b[2] * t * (1 - w)], i * 3)
@@ -106,15 +106,15 @@ export class Vegetation {
     this.terrain = terrain; const g = new T.BufferGeometry(), p = [], n = [], uv = [], ix = []
     for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3, c = Math.cos(a) / 2, s = Math.sin(a) / 2, b = k * 4; p.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s); for (let j = 0; j < 4; j++) n.push(0, 1, 0); uv.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3) }
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix)
-    this.tuft = tex.map((t, i) => { const m = i ? new T.InstancedMesh(this.lod[2 * VAR + i].geometry, [this.tw ||= new T.MeshLambertMaterial({ map: this.lod[0].material[0].map, vertexColors: true }), this.tl ||= leafMat(this.maps[2], {}, 1)], 3600) : new T.InstancedMesh(g, leafMat(t, { vertexColors: false, alphaTest: 0.3 }, 1), 3600); m.castShadow = i > 0; m.customDepthMaterial = i ? this.lod[2 * VAR].customDepthMaterial : undefined; m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(10800), 3); this.scene.add(m); return m }); this.gb = -99
+    const cap = this.cap = terrain.road.branches ? 9000 : 3600; this.tuft = tex.map((t, i) => { const m = i ? new T.InstancedMesh(this.lod[2 * VAR + i].geometry, [this.tw ||= new T.MeshLambertMaterial({ map: this.lod[0].material[0].map, vertexColors: true }), this.tl ||= leafMat(this.maps[2], {}, 1)], cap) : new T.InstancedMesh(g, leafMat(t, { vertexColors: false, alphaTest: 0.3 }, 1), cap); m.castShadow = i > 0; m.customDepthMaterial = i ? this.lod[2 * VAR].customDepthMaterial : undefined; m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); this.scene.add(m); return m }); this.gb = -99
   }
   tufts(s) {
     const b = Math.floor(s / 12); if (b === this.gb) return; this.gb = b; const R = this.terrain.road, M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), P = V(), S = V(), o = {}, cnt = [0, 0, 0]
     for (let k = b - 6; k < b + 13; k++) { if (k < 0 || k * 12 > R.L) continue; const r = rng(k * 991 + 17)
-      for (let j = 0; j < 150; j++) {
-        const sd = r() < 0.5 ? -1 : 1, u = r(), t = r() < 0.86 ? 0 : r() < 0.7 ? 1 : 2, a = r(), h0 = r(), rot = r(), sh = r(); R.at((k + a) * 12, 0, o); const lat = sd * (o.hw + (t ? 1.5 : 0.35) + u * u * 9); R.at((k + a) * 12, lat, o); const fl = R.flags[o.i]; if (fl & (sd < 0 ? 4 : 8)) continue
-        const x = o.x, z = o.z, y = this.terrain.height(x, z, 5); if (this.terrain.pr[5].d < o.hw + 0.25) continue; if (cnt[t] >= 3600) continue
-        const h = t ? 0.35 + h0 * 0.95 : (0.14 + h0 * h0 * 0.5); P.set(x, y - 0.04, z); S.set(h * (t ? 1.05 : 1.5), h, h * (t ? 1.05 : 1.5)); q.setFromEuler(e.set(0, rot * 6.3, 0)); M.compose(P, q, S); const m = this.tuft[t]; m.setMatrixAt(cnt[t], M); const v = 0.8 + sh * 0.5; m.instanceColor.setXYZ(cnt[t], v * (t ? 0.7 : 1.3), v * (t ? 0.7 : 1.12), v * (t ? 0.5 : 0.62)); cnt[t]++
+      for (let j = 0; j < (R.branches ? 560 : 150); j++) {
+        const sd = r() < 0.5 ? -1 : 1, u = r(), t = r() < (R.branches ? 0.955 : 0.86) ? 0 : r() < 0.7 ? 1 : 2, a = r(), h0 = r(), rot = r(), sh = r(); R.at((k + a) * 12, 0, o); const lat = sd * (o.hw + (R.branches ? 2.4 + u ** 1.35 * 15 : (t ? 1.5 : 0.35) + u * u * 9)); R.at((k + a) * 12, lat, o); const fl = R.flags[o.i]; if (fl & (sd < 0 ? 4 : 8)) continue
+        const x = o.x, z = o.z, y = this.terrain.height(x, z, 5); if (R.ringAt(x,z,2.2) || this.terrain.pr[5].d < o.hw + (R.branches ? 2.8 : 0.25) || (this.terrain.paved && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].some(([a, b]) => this.terrain.paved(x + a, z + b)))) continue; if (cnt[t] >= this.cap) continue
+        const h = t ? 0.35 + h0 * 0.95 : (0.14 + h0 * h0 * 0.5) * (R.branches ? 1.15 : 1); P.set(x, y - 0.04, z); S.set(h * (t ? 1.05 : 1.5), h, h * (t ? 1.05 : 1.5)); q.setFromEuler(e.set(0, rot * 6.3, 0)); M.compose(P, q, S); const m = this.tuft[t]; m.setMatrixAt(cnt[t], M); const v = 0.8 + sh * 0.5; const dry = !t && R.branches ? 1.75 + rot * 0.5 : 1; m.instanceColor.setXYZ(cnt[t], v * (t ? 0.7 : 1.3) * dry, v * (t ? 0.7 : 1.12) * dry * (dry > 1 ? 0.95 : 1), v * (t ? 0.5 : 0.62) * dry); cnt[t]++
       } }
     this.tuft.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true })
   }

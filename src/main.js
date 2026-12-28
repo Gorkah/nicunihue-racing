@@ -15,11 +15,21 @@ import { paceNotes, say, CoDriver } from './game/notes.js'
 import { Hud, fmt } from './game/hud.js'
 const $ = (i) => document.getElementById(i), V = (...a) => new T.Vector3(...a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('palms2.' + k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('palms2.' + k, JSON.stringify(v)) } catch { } } }
-const STAGES = [['Completo', 40, -70], ['Subida al collado', 40, 5650], ['Collado a Sant Cugat', 5650, -70], ['Curvas de la Rabassada', 2500, 5400]]
+const campus = new URLSearchParams(location.search).get('map') === 'uab'
+const STAGES = [['La Rabassada', 40, -70], ['Subida al collado', 40, 5650], ['Collado a Sant Cugat', 5650, -70], ['Curvas de la Rabassada', 2500, 5400], ['Circuit UAB', 2, -2]]
 const CAMS = ['chase', 'in', 'hood', 'far']
 const canvas = $('view'), renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.NoToneMapping
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.1, 21000), post = new Post(renderer), input = new Input(), audio = new CarAudio(), co = new CoDriver()
 const opt = { car: 'abarth', stage: 0, dir: 1, assist: 1, gearbox: 1, wet: 0, gfx: 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, ...store.get('opt', {}) }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
+const campusIndex = STAGES.length - 1
+if (campus) {
+  opt.stage = campusIndex
+  document.title = 'Nicunihue Racing — Circuit UAB'
+  document.querySelector('.km b').textContent = 'UAB'
+  document.querySelector('.km span').textContent = 'Campus de Bellaterra'
+  $('dir').options[0].text = 'Horario'
+  $('dir').options[1].text = 'Antihorario'
+} else if (opt.stage === campusIndex) opt.stage = 0
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, state = 'load', scaleQ = 1, acc = 0, archs = []
 const cache = new Map()
 function size() { const q = [0.8, 1, 1.35][opt.gfx], w = innerWidth, h = innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
@@ -32,7 +42,7 @@ async function setCar(id) {
 }
 const stage = () => { const [n, a, b] = STAGES[opt.stage], B = b < 0 ? W.road.L + b : b; return opt.dir > 0 ? { n, a, b: B } : { n, a: B, b: a } }
 function pose(s, dir) { const lane = dir * Math.max(0, W.road.at(s, 0, {}).hw * 0.45), p = W.road.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
-function place() { const s = stage(), p = pose(s.a, opt.dir), c = G.c; c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.prevS = s.a; for (const a of archs) scene.remove(a); archs = [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))) }
+function place() { const s = stage(), p = pose(s.a, opt.dir), c = G.c; c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); archs = campus ? [arch(W.road, 0, "CIRCUIT UAB · META", "#007750")] : [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))) }
 // ---------- menú ----------
 const power = (s) => s.hp || Math.round(Math.max(...s.torque.map(([r, t]) => (r * t) / 7023.5)))
 function paintUI() { const s = G.spec; $('bufm').hidden = !mode(); $('bufm').textContent = mode()?.name || ''; $('cname').textContent = s.name; $('cblurb').textContent = s.blurb; const hp = power(s), nm = Math.max(...s.torque.map((q) => q[1])); $('cspec').innerHTML = [['Potencia', hp + ' CV', hp / 520], ['Par', nm + ' Nm', nm / 660], ['Peso', s.mass + ' kg', s.mass / 2100]].map(([a, b, v]) => `<div><dt>${a}</dt><dd>${b}</dd><i style="--v:${Math.min(1, v).toFixed(2)}"></i></div>`).join(''); for (const b of $('cars').children) b.setAttribute('aria-checked', b.dataset.id === s.id); best() }
@@ -49,12 +59,20 @@ function lore(prog) {
   // solo el aviso: el coche sigue corriendo igual
   if (G.spec.id === 'giulietta' && !G.fault && prog > G.breakAt) { G.fault = true; hud.alarm(true); audio.chime(); co.speak('Avería de motor. Otra vez.', true) }
 }
-const key = () => `t.${opt.car}.${opt.stage}.${opt.dir}.${opt.wet}${MODES[opt.car] && (state === 'menu' ? opt[MODES[opt.car].opt] : G?.bufaUsed) ? '.b' : ''}`
+const key = () => `${campus ? 'uab2.' : ''}t.${opt.car}.${opt.stage}.${opt.dir}.${opt.wet}${MODES[opt.car] && (state === 'menu' ? opt[MODES[opt.car].opt] : G?.bufaUsed) ? '.b' : ''}`
 function best() { const b = store.get(key()); $('best').textContent = b ? `Mejor tiempo: ${fmt(b.t)}` : 'Sin tiempo registrado en este tramo' }
 function menuUI() {
   const L = { abarth: ['Abarth 595', '#50565c'], focus: ['Focus ST', '#050607'], giulietta: ['Giulietta', '#f2f2f0'], i30n: ['i30 N', '#7fb0ea'], a3: ['Audi A3', '#1d3570'], i20: ['i20 N Line', '#f2f2f0'], tesla: ['Model 3', '#f2f2f0'], espace: ['Battle Bus', '#f2f2f0'] }; $('cars').innerHTML = ''; for (const id in L) { const c = CARS.find((q) => q.id === id); if (!c) continue; const b = document.createElement('button'); b.dataset.id = id; b.setAttribute('role', 'radio'); b.innerHTML = `<i style="background:${L[id][1]}"></i><span><b>${L[id][0]}</b><small>${power(c)} CV</small></span>`; b.onclick = () => { audio.resume(); setCar(id) }; $('cars').append(b) }
-  $('stage').innerHTML = STAGES.map(([n, a, b], i) => `<option value="${i}">${n} · ${(((b < 0 ? W.road.L + b : b) - a) / 1000).toFixed(1).replace('.', ',')} km</option>`).join('')
-  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; store.set('opt', opt); if (k === 'gfx') size(); if (k === 'wet') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
+  const length = i => (i === campusIndex) === campus ? W.road.L : i === campusIndex ? 4576 : 11386
+  $('stage').innerHTML = STAGES.map(([n, a, b], i) => `<option value="${i}">${n} · ${(((b < 0 ? length(i) + b : b) - a) / 1000).toFixed(1).replace('.', ',')} km</option>`).join('')
+  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; store.set('opt', opt); if (k === 'stage' && (opt.stage === campusIndex) !== campus) {
+    const url = new URL(location.href)
+    if (campus) url.searchParams.delete('map')
+    else url.searchParams.set('map', 'uab')
+    location.assign(url)
+    return
+  }
+  if (k === 'gfx') size(); if (k === 'wet') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
   $('start').onclick = () => start(); $('bufm').onclick = () => { const k = mode()?.opt; if (!k) return; opt[k] = !opt[k]; store.set('opt', opt); bufada(opt[k]); hud.msg(''); best() }; $('pz').onclick = () => { act('pause'); $('pz').blur() }; $('bufa').onclick = () => { act('bufa'); $('bufa').blur() }; const r = $('rev'); r.onpointerdown = () => { G.revOn = 1; audio.start(G.spec).catch(console.warn) }; r.onpointerup = r.onpointercancel = r.onpointerleave = () => (G.revOn = 0); r.onkeydown = (e) => { if (e.code === 'Space' && !e.repeat) { audio.start(G.spec).catch(console.warn); G.revOn = 1 } }; r.onkeyup = () => (G.revOn = 0); $('seat').onclick = () => { G.seat = !G.seat; $('seat').textContent = G.seat ? 'Ver exterior' : 'Ver interior' }
   $('codriver').checked = opt.codriver; $('codriver').onchange = () => { co.on = opt.codriver = $('codriver').checked; store.set('opt', opt) }; $('vol').value = opt.vol; $('vol').oninput = () => { audio.vol = opt.vol = +$('vol').value; store.set('opt', opt) }; co.on = opt.codriver; audio.vol = opt.vol
   for (const d of document.querySelectorAll('[data-d]')) d.onclick = () => { const a = d.dataset.d; $('pause').close(); $('end').close(); if (a === 'go') resume(); if (a === 'again') start(); if (a === 'menu') toMenu(); if (a === 'fix') { G.c.repair(); dent(G.c); if (G.fault) { G.fault = false; hud.alarm(false); G.breakAt = Math.abs(G.prevS - G.stage.a) + breakIn() } G.m.def.update(G.c.lattice); G.pen += 20; hud.msg('Reparado +20 s'); resume() } }
@@ -67,7 +85,7 @@ async function start() {
 function pause() { if (state !== 'race' && state !== 'count') return; G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
 function resume() { audio.start(G.spec).catch(console.warn); state = G.back || 'race'; audio.mute(false); last = performance.now(); document.activeElement?.blur() }
 function finish() { state = 'end'; const t = G.t + G.pen, b = store.get(key()), rec = !b || t < b.t; if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
-function recover(pen = 5) { const q = W.road.project(G.c.p[0], G.c.p[2], {}), s = clamp(q.d < 60 ? q.s : G.prevS, 12, W.road.L - 12), p = pose(s, opt.dir), g = G.c.lattice, h = G.c.health; G.c.reset(p.x, p.y + 0.05, p.z, p.yaw, p.n); G.c.lattice = g; G.c.health = h; for (const w of G.c.wheels) if (w.broken) { w.broken = false; w.toe *= 0.4 } if (h.engine < 0.35) h.engine = 0.35; if (state === 'race') { G.pen += pen; hud.msg(`Recolocado +${pen} s`) } camI.snap = true; G.prevS = s; skids.last = [null, null, null, null] }
+function recover(pen = 5) { const q = W.road.project(G.c.p[0], G.c.p[2], {}), s = clamp(campus ? G.prevS : q.d < 60 ? q.s : G.prevS, 12, W.road.L - 12), p = pose(s, opt.dir), g = G.c.lattice, h = G.c.health; G.c.reset(p.x, p.y + 0.05, p.z, p.yaw, p.n); G.c.lattice = g; G.c.health = h; for (const w of G.c.wheels) if (w.broken) { w.broken = false; w.toe *= 0.4 } if (h.engine < 0.35) h.engine = 0.35; if (state === 'race') { G.pen += pen; hud.msg(`Recolocado +${pen} s`) } camI.snap = true; G.prevS = s; skids.last = [null, null, null, null] }
 // ---------- cámara ----------
 const camI = { p: V(), l: V(), snap: true, mode: 'chase', yaw: 0, h: V(), look: 0, sh: 0 }
 function setCam(m) { camI.mode = opt.cam = m; camI.snap = true; store.set('opt', opt); document.body.classList.toggle('in', m === 'in') }
@@ -133,10 +151,22 @@ function effects(dt) {
 // ---------- carrera ----------
 const pr = {}
 function race(dt) {
-  const c = G.c, s = G.stage, d = opt.dir; W.road.project(c.p[0], c.p[2], pr); const prog = (pr.s - s.a) * d, L = Math.abs(s.b - s.a)
+  const c = G.c, s = G.stage, d = opt.dir; W.road.project(c.p[0], c.p[2], pr)
+  if (campus && Math.abs(G.prevS - s.b) < 12 && Math.abs(pr.s - s.a) < 12) pr.s = s.b
+  const prog = (pr.s - s.a) * d, L = Math.abs(s.b - s.a)
   if (state === 'count') { G.cd -= dt; const n = Math.ceil(G.cd); if (n !== G.cdn && n <= 3 && n >= 0) { G.cdn = n; if (n > 0) { hud.count(String(n)); co.speak(['', 'uno', 'dos', 'tres'][n]) } else { hud.count('¡Ya!', 1); co.speak('¡Ya!', true); c.frozen = c.revving = false; state = 'race' } } c.revving = true }
   if (c.lcEv) { if (c.lcEv === 'arm') hud.msg(state === 'count' ? 'Launch control: aguanta el gas' : 'Launch control: suelta el freno'); else { hud.msg('¡Caballito!'); camI.sh = Math.max(camI.sh, 0.04); input.rumble(0.8, 500) } c.lcEv = null }
-  if (state !== 'race') return; G.t += dt; if (pr.d < 40) G.prevS = pr.s; G.top = Math.max(G.top, c.speed * 3.6)
+  if (state !== 'race') return; G.t += dt; if (campus) {
+    // Impide que dar marcha atrás por la línea o cortar la horquilla cuente como vuelta.
+    if (pr.d > 16 || Math.abs(pr.s - G.prevS) > 24) {
+      pr.s = G.prevS
+      G.offTrack += dt
+      if (G.offTrack > 0.8) { G.offTrack = 0; recover() }
+      return
+    }
+    G.offTrack = 0
+  }
+  if (pr.d < 40) G.prevS = pr.s; G.top = Math.max(G.top, c.speed * 3.6)
   lore(prog); const sp = Math.max(9, c.speed); while (G.ni < G.notes.length && (G.notes[G.ni].e - pr.s) * d < -2) G.ni++; for (let j = Math.max(G.ni, G.spoken + 1); j < Math.min(G.notes.length, G.ni + 3); j++) { const q = G.notes[j], dist = (q.s - pr.s) * d; if (dist < 28 + sp * 3.1 && dist > -5) { co.speak(say(q)); G.spoken = j } }
   G.sp.forEach((x, i) => { if (G.splits.length === i && (pr.s - x) * d > 0) { const t = G.t + G.pen; G.splits.push(t); hud.split(t, G.best?.sp?.[i]) } }); if (prog >= L && pr.d < 14) finish()
   const wv = (c.v[0] * pr.tx + c.v[2] * pr.tz) * d; G.wrong = wv < -4 && c.gear > 0 ? G.wrong + dt : 0; if (G.wrong > 1.6) hud.msg('Vas en sentido contrario'); if (pr.d > 45 || c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) { if ((G.out = (G.out || 0) + dt) > 1) { recover(); G.out = 0 } } else G.out = 0
@@ -167,7 +197,7 @@ const qb = new T.Quaternion().setFromEuler(new T.Euler(-0.03, Math.PI, 0, 'YXZ')
 let vt = 0, easy = 0, upWait = 15
 function render(dt) {
   const o = G.c.origin(), f = tmp.set(0, 0, -1).applyQuaternion(cam.quaternion); const cx = o[0] + f.x * 52, cz = o[2] + f.z * 52, S = 190 / sun.shadow.mapSize.x; sun.target.position.set(cx, o[1], cz); lm.lookAt(W.sunDir, zero, up); lmi.copy(lm).invert(); const p = sun.target.position.applyMatrix4(lmi); p.x = Math.round(p.x / S) * S; p.y = Math.round(p.y / S) * S; p.applyMatrix4(lm); sun.position.copy(p).addScaledVector(W.sunDir, 220); sun.target.updateMatrixWorld()
-  W.sky.uniforms.time.value += dt; vt += dt; W.cull(cam.position); W.veg.skip = state === 'menu' ? o : null; W.veg.update(cam.position, vt, W.road.project(cam.position.x, cam.position.z, pv).s, V(0, 0, -1).applyQuaternion(cam.quaternion), camI.mode === 'in' || state === 'menu'); if (rain) rain.update(dt); mirror(); live()
+  W.sky.uniforms.time.value += dt; vt += dt; W.tick?.(dt, cam.position); W.cull(cam.position); W.veg.skip = state === 'menu' ? o : null; W.veg.update(cam.position, vt, W.road.project(cam.position.x, cam.position.z, pv).s, V(0, 0, -1).applyQuaternion(cam.quaternion), camI.mode === 'in' || state === 'menu'); if (rain) rain.update(dt); mirror(); live()
   const menu = state === 'menu' && !G.seat; post.fx.ao = opt.gfx ? 1 : 0; post.render(scene, cam, dt, state === 'menu' ? 0 : opt.gfx ? 0.55 : 0, { sun: W.sunDir, wet: opt.wet, haze: scene.fog.color, dof: menu && opt.gfx ? 1 : 0, fd: cam.position.distanceTo(tmp.set(...o)) + G.spec.dim[2] * 0.42, expo: 1 + (camI.mode === 'in' && state !== 'menu' ? 0.16 : 0), car: G.m.root.matrixWorld, box: [G.spec.dim[0] / 2 + 0.16, G.spec.dim[1] + 0.12, G.spec.dim[2] / 2 + 0.02] })
 }
 // Reflejos en vivo
@@ -183,7 +213,7 @@ const touch = matchMedia('(pointer:coarse)').matches; if (touch) { document.docu
 addEventListener('resize', size); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); last = performance.now() })
 // ---------- arranque ----------
 async function boot() {
-  const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86)); $('loadt').textContent = 'Preparando el coche…'
+  const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), campus); $('loadt').textContent = 'Preparando el coche…'
   env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
   if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ } }
 }

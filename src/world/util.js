@@ -17,3 +17,49 @@ export class Geo {
   mesh(mat, scene) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2)); g.setIndex(this.i); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene?.add(m); return m }
 }
 export const hex = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b] }
+
+// Geometría por colores en la que uv guarda (rugosidad, metal) de cada cara: un solo material para objetos con piezas distintas
+let _pbr
+export function pbr(T_ = T) {
+  if (_pbr) return _pbr
+  const m = _pbr = new T_.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: T_.DoubleSide })
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec2 vRM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=uv;')
+    s.fragmentShader = 'varying vec2 vRM;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;')
+  }
+  m.customProgramCacheKey = () => 'pbr'
+  return m
+}
+const RM = (r, m) => [r, m, r, m, r, m, r, m]
+// Acumulador para pbr(): b.box(x,y,z,ancho,alto,fondo,color,rugosidad,metal) en el sistema local de b.at(...)
+export class Kit extends Geo {
+  constructor() { super(); this.m = new T.Matrix4(); this.t = new T.Matrix4() }
+  at(x, y, z, yaw = 0, pitch = 0) { this.m.makeRotationFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')).setPosition(x, y, z); return this }
+  pt(x, y, z) { const v = new T.Vector3(x, y, z).applyMatrix4(this.m); return [v.x, v.y, v.z] }
+  face(a, b, c, d, col, r = 0.8, m = 0) { this.quad(this.pt(...a), this.pt(...b), this.pt(...c), this.pt(...d), col, RM(r, m)) }
+  bx(x, y, z, w, h, d, col, r = 0.8, m = 0, ry = 0, rx = 0, rz = 0) {
+    const k = this.uv.length; this.t.makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z).premultiply(this.m); this.box(this.t, w, h, d, col)
+    for (let i = k; i < this.uv.length; i += 2) { this.uv[i] = r; this.uv[i + 1] = m }
+  }
+  // tubo entre dos puntos locales
+  rod(a, b, rad, col, r = 0.5, m = 0.6, n = 6, r2 = rad) {
+    const A = new T.Vector3(...this.pt(...a)), B = new T.Vector3(...this.pt(...b)), d = B.clone().sub(A).normalize(), u = (Math.abs(d.y) > 0.9 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0)).cross(d).normalize(), v = d.clone().cross(u), k = this.p.length / 3
+    for (let i = 0; i <= n; i++) { const t = (i / n) * 6.28319, x = u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t)); for (const [P, R] of [[A, rad], [B, r2]]) { this.p.push(P.x + x.x * R, P.y + x.y * R, P.z + x.z * R); this.n.push(x.x, x.y, x.z); this.c.push(...col); this.uv.push(r, m) } if (i) { const q = k + i * 2; this.i.push(q - 2, q - 1, q + 1, q - 2, q + 1, q) } }
+  }
+  disc(c, axis, rad, col, r = 0.6, m = 0, n = 12) { // axis: 'x' o 'y'
+    const k = this.p.length / 3, N = new T.Vector3(axis === 'y' ? 0 : c[3] || 1, axis === 'y' ? 1 : 0, 0).transformDirection(this.m); const put = (p) => { this.p.push(...this.pt(...p)); this.n.push(N.x, N.y, N.z); this.c.push(...col); this.uv.push(r, m) }
+    put(c.slice(0, 3)); for (let i = 0; i <= n; i++) { const t = (i / n) * 6.28319, a = Math.cos(t) * rad, b = Math.sin(t) * rad; put(axis === 'y' ? [c[0] + a, c[1], c[2] + b] : [c[0], c[1] + a, c[2] + b]); if (i) this.i.push(k, k + i, k + i + 1) }
+  }
+  done(scene) { return this.i.length ? this.mesh(pbr(), scene) : null }
+}
+
+// Ruido de valor en textura: el filtro bilineal hace la interpolación que en el shader costaría cuatro hashes por muestra
+let _nz
+export function noise(shader) {
+  if (!_nz) { const r = rng(4242), d = new Uint8Array(65536); for (let i = 0; i < d.length; i++) d[i] = r() * 256; _nz = new T.DataTexture(d, 256, 256, T.RedFormat); _nz.wrapS = _nz.wrapT = T.RepeatWrapping; _nz.minFilter = _nz.magFilter = T.LinearFilter; _nz.needsUpdate = true }
+  shader.uniforms.nzT = { value: _nz }
+}
+export const NOISE = `uniform sampler2D nzT;
+float hh(vec2 p){return textureLod(nzT,(floor(p)+.5)/256.,0.).r;}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(nzT,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}
+`
