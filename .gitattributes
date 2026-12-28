@@ -1,0 +1,7 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+*.bin binary
+*.hdr binary
+*.webp binary
+*.jpg binary
+*.png binary

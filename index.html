@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Nicunihue Racing — La Rabassada</title>
+<meta name="description" content="Rally por la carretera de l'Arrabassada, reconstruida con datos reales.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f3b81c'/><path d='M7 26c0-9 18-7 18-20' stroke='%23111' stroke-width='5' fill='none'/></svg>">
+<link rel="stylesheet" href="src/game/ui.css">
+</head>
+<body class="loading">
+<canvas id="view" aria-label="Juego de rally"></canvas>
+<div id="load"><h1>Nicunihue <em>Racing</em></h1><p id="loadt">Cargando la montaña…</p><div class="bar"><i id="loadb"></i></div></div>
+<main id="menu" hidden>
+  <header><p class="km"><b>BP-1417</b><span>Barcelona – Sant Cugat</span></p><h1>Nicunihue <em>Racing</em></h1></header>
+  <section id="card" class="spec"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><button id="bufm" hidden aria-pressed="false"></button></section>
+  <section id="cars" role="radiogroup" aria-label="Coche"></section>
+  <section id="setup">
+    <div class="opts">
+      <label>Tramo<select id="stage"></select></label>
+      <label>Sentido<select id="dir"><option value="1">Barcelona → Sant Cugat</option><option value="-1">Sant Cugat → Barcelona</option></select></label>
+      <label>Ayudas<select id="assist"><option value="0">Ninguna, solo ABS</option><option value="1" selected>Control de tracción</option><option value="2">Tracción y estabilidad</option></select></label>
+      <label>Cambio<select id="gearbox"><option value="1">Automático</option><option value="0">Manual (Q / E)</option></select></label>
+      <label>Asfalto<select id="wet"><option value="0">Seco</option><option value="1">Mojado</option></select></label>
+      <label>Gráficos<select id="gfx"><option value="0">Rápidos</option><option value="1" selected>Altos</option><option value="2">Máximos</option></select></label>
+    </div>
+    <div class="go"><button id="start"><span>Salir al tramo</span></button><button id="rev" class="alt">Dar gas</button><button id="seat" class="alt">Ver interior</button></div>
+  </section>
+  <footer><span id="best"></span><a href="credits.html">Créditos y datos</a></footer>
+</main>
+<div id="hud" hidden>
+  <div id="time"><b id="clock">0:00,0</b><span id="split"></span><div id="prog"><i></i></div><small id="kms"></small></div>
+  <div id="note"></div>
+  <button id="pz" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4.5v16H4zM11.5 2H16v16h-4.5z" fill="currentColor"/></svg><b>Pausa</b><kbd>P</kbd></button>
+  <div id="place"></div>
+  <canvas id="map" width="300" height="300"></canvas>
+  <div id="dash"><svg id="dmg" viewBox="0 0 60 110" aria-label="Daños"><path id="db" d="M14 14Q30 2 46 14L50 40V92Q30 106 10 92V40Z"/><rect x="2" y="16" width="9" height="20" rx="3"/><rect x="49" y="16" width="9" height="20" rx="3"/><rect x="2" y="74" width="9" height="20" rx="3"/><rect x="49" y="74" width="9" height="20" rx="3"/></svg><canvas id="rev-c" width="760" height="330"></canvas></div>
+  <div id="cel" hidden role="alert"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M22 4h18M31 4v8M14 12h28l6 7h6v-5h6v22h-6v-6h-5l-7 8H24l-7-7h-5v7H6V16h6v6h2z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/></svg><div><b>Avería motor</b><span>Otra vez. Acuda al taller</span></div></div>
+  <button id="bufa" hidden aria-pressed="false"><b></b><kbd>F</kbd></button>
+  <div id="msg"></div>
+  <div id="count"></div>
+</div>
+<div id="pads" hidden><div id="stick"><i></i></div><div class="r"><button data-p="hand">Freno<br>mano</button><button data-p="brake">Freno</button><button data-p="gas">Gas</button></div><div class="t"><button data-a="cam">Cámara</button><button data-a="reset">Recolocar</button></div></div>
+<dialog id="pause"><header><h2>Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Repetir tramo</button><button data-d="fix">Reparar (+20 s)</button><button data-d="menu">Volver al garaje</button>
+  <label class="ck"><input type="checkbox" id="codriver" checked> Copiloto</label><label class="ck">Volumen <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label></div>
+  <table><tr><th>Flechas / WASD</th><td>conducir</td></tr><tr><th>Espacio</th><td>freno de mano</td></tr><tr><th>Q / E</th><td>marchas</td></tr><tr><th>C</th><td>cámara</td></tr><tr><th>F</th><td>bufada (A3), launch control (Battle Bus)</td></tr><tr><th>B</th><td>mirar atrás</td></tr><tr><th>R</th><td>recolocar (+5 s)</td></tr><tr><th>P / Esc</th><td>pausa y seguir</td></tr></table></div></dialog>
+<dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
+<noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

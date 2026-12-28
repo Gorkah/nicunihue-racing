@@ -1,0 +1,49 @@
+# Nicunihue Racing
+
+**Jugar: https://gorkah.github.io/nicunihue-racing/**
+
+Rally para navegador en la carretera de la Rabassada (BP-1417), de Barcelona a Sant Cugat. Son 11,3 km reconstruidos con datos reales. No necesita compilación.
+
+## Jugar en local
+
+    python3 -m http.server 8224
+
+Abre http://localhost:8224/ con Chrome, Edge o Safari (WebGL 2). Para GitHub Pages, publica la raíz de la rama.
+
+| Mando | Acción |
+| --- | --- |
+| Flechas o WASD | conducir |
+| Espacio | freno de mano |
+| Q / E | bajar y subir marcha |
+| C | cámara: persecución, interior, capó y lejana |
+| F | modo bufada (Audi A3) o launch control (Battle Bus) |
+| B | mirar atrás |
+| R | recolocar en la carretera (+5 s) |
+| P o Esc | pausa |
+
+También funciona con mando (gatillos, palanca izquierda) y con pantalla táctil.
+
+## Estructura
+
+- `src/phys`: física a 600 Hz. Suspensión, neumáticos, motor con turbo, diferencial, ABS y carrocería deformable (`lattice.js`).
+- `src/world`: carretera, terreno, vegetación y edificios a partir de `data/`.
+- `src/cars`: especificaciones (`specs.js`), carrocerías e interiores.
+- `src/audio`: reproductor de ciclos de motor, petardeos y efectos grabados (`synth.js`) y mezcla interior/exterior (`audio.js`). Los bancos de `assets/audio` salen de grabaciones reales con `tools/motor.py` (motores) y `tools/efectos.py` (derrapes, grava, rodadura, chapa, cristal, muelle y motor eléctrico); `node tools/oye.mjs abarth salida.wav` genera una prueba.
+- `src/fx`: postproceso (`post.js`: GTAO, sombras de contacto, reflejos en mojado, rayos de sol, bruma, resplandor, ACES) y reflejos en vivo de la carrocería (`reflect.js`).
+- `src/game`: entrada, notas del copiloto, marcador, partículas.
+- `tools`: generación de datos y pruebas. `node tools/flat.mjs` mide aceleración y frenada; `node tools/crash.mjs`, los choques; `node tools/salida.mjs`, el caballito de la Battle Bus. `tools/pruebas.js` avanza el juego desde la consola sin depender de la animación. `python tools/bodies.py assets/cars focus` genera una carrocería a partir de `tools/coches.py` (perfiles, zonas y líneas trazadas sobre fotos) y `tools/camaras.json` (cámaras de esas fotos); `tools/visor.html?car=focus&v=g0,g3` la muestra.
+
+## Personalidad de los coches
+
+- **Giulietta**: entre 400 m y 1 km después de salir salta el aviso de avería de motor en pantalla y en el cuadro. Es solo el aviso: el coche corre igual. «Reparar» en la pausa lo apaga hasta la siguiente vez.
+- **Audi A3 2.0 TDI de 2004**: con F, o desde el garaje, entra en modo bufada: humo negro, silbido de turbo y muchísimo empuje. Sus tiempos se guardan aparte.
+- **Battle Bus** (Renault Espace de 2010): con el launch control puesto, mantén el gas durante la cuenta atrás y sale haciendo un caballito. En carrera, para, pisa freno y gas a la vez y suelta el freno. Su V6 biturbo de 420 CV es inventado. Los tiempos con launch control se guardan aparte.
+- **Tesla Model 3**: eléctrico, una marcha, par inmediato y retención al levantar el pie.
+- **i30 N**: va soltando billetes. **Abarth**: va soltando muelles.
+- **Focus ST**: sale con el lado izquierdo abollado; «Reparar» lo deja igual de abollado.
+
+## Qué es real y qué es aproximado
+
+El trazado, el relieve, la posición de los árboles y los edificios, los quitamiedos y las señales salen de datos del IGN y OpenStreetMap. Las fachadas, el peralte fino y las especies vegetales son aproximados. Las prestaciones se han ajustado a cifras de catálogo, no a telemetría.
+
+Fuentes y licencias en [credits.html](credits.html).

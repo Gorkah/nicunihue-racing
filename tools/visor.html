@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><base href="../"><title>Visor de coches</title><style>body{margin:0;background:#888}canvas{display:block;width:100vw;height:100vh}</style><canvas id=c></canvas>
+<script type=module>
+// Banco de modelado: ?car=i30n&v=side,front,rear,q1,q2,top
+import * as T from '../lib/three.module.js'
+import { RGBELoader } from '../lib/RGBELoader.js'
+import { createCar } from '../src/cars/car.js'
+import { CARS } from '../src/cars/specs.js'
+import { Car } from '../src/phys/car.js'
+history.replaceState(0, '', location.href); const q = new URLSearchParams(location.search), base = document.createElement('base'); void base
+const r = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.8; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap
+const s = new T.Scene(), h = await new RGBELoader().loadAsync('assets/sky.hdr'); h.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); s.environment = pm.fromEquirectangular(h).texture; s.background = new T.Color(0x9aa3ab)
+const sun = new T.DirectionalLight(0xfff0dc, 3); sun.position.set(-6, 9, -5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); sun.shadow.normalBias = .02; s.add(sun)
+const fl = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x55585a, roughness: .9 })); fl.receiveShadow = true; s.add(fl)
+let m; const V = { g0: [-5.6, 1.25, -6.4, 0, .62, 0, 30], g1: [5.6, 1.25, -6.4, 0, .62, 0, 30], g2: [-4.6, 1.4, 5.4, 0, .62, 0, 32], g3: [4.6, 1.4, 5.4, 0, .62, 0, 32], z1: [1.8, 1.3, 4.2, .1, .75, 1.8, 24], z2: [2.2, 1.6, -3.6, .3, 1.05, -.8, 24], z3: [1.6, .9, -4.6, .2, .6, -2, 24], side: [-14, .72, .0, 0, .72, 0, 20], sideR: [14, .72, 0, 0, .72, 0, 20], front: [0, .8, -14, 0, .72, 0, 10], rear: [0, .8, 14, 0, .72, 0, 10], q1: [-4.4, 1.25, -6.2, 0, .68, 0, 25], q2: [4.4, 1.6, 6.0, 0, .68, 0, 26], top: [0, 14, .01, 0, 0, 0, 20], nose: [-1.9, 1, -3.9, -.35, .62, -1.6, 38], tail: [1.9, 1.2, 3.9, .3, .75, 1.5, 38], wheel: [-2.8, .5, -1.9, -.7, .4, -1.3, 34], in: null, low: [-3.6, .5, -4.6, 0, .6, -.3, 40] }
+async function show(id, vs) { if (m?.id !== id) { if (m) s.remove(m.root); m = await createCar(CARS.find((x) => x.id === id)); m.id = id; s.add(m.root); m.root.traverse((o) => (o.frustumCulled = false)); for (const l of m.lights.drl || []) l.emissiveIntensity = Math.max(l.emissiveIntensity, 1.6) }
+  const L = vs.split(','), n = L.length, cols = n > 1 ? 2 : 1, rows = Math.ceil(n / cols), W = innerWidth, H = innerHeight; r.setScissorTest(true); L.forEach((k, i) => { const w = W / cols, hh = H / rows, x = (i % cols) * w, y = H - (Math.floor(i / cols) + 1) * hh, v = V[k] || JSON.parse(k), cam = new T.PerspectiveCamera(v[6], w / hh, .05, 100); cam.position.set(...v); cam.lookAt(v[3], v[4], v[5]); if (k === 'side' || k === 'top') { cam.fov = 2 * Math.atan((4.7 / 2 / (w / hh)) / 14) * 57.3; cam.updateProjectionMatrix() } r.setViewport(x, y, w, hh); r.setScissor(x, y, w, hh); m.root.updateMatrixWorld(true); r.render(s, cam) }); return m.root.children.length }
+window.show = show; window.V = V; window.T = T; window.get = () => m; document.title = 'visor ' + await show(q.get('car') || 'i30n', q.get('v') || 'q1,q2,side,front')
+</script>

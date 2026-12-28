@@ -1,0 +1,29 @@
+import * as T from '../../lib/three.module.js'
+import { RGBELoader } from '../../lib/RGBELoader.js'
+import { Road, X0, Z0 } from './road.js'
+import { Terrain } from './terrain.js'
+import { Vegetation } from './vegetation.js'
+import { Obstacles, buildRoad, buildRails, buildWalls, buildBuildings, buildObjects, buildLandmarks } from './scenery.js'
+import { V } from './util.js'
+import { skyDome } from './sky.js'
+const bin = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer() }
+export async function createWorld(scene, renderer, progress, quality) {
+  let done = 0; const tick = (p) => p.then((v) => (progress(++done / 26), v)), tl = new T.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+  const tex = (u, srgb = true, rep = true) => tick(tl.loadAsync(u)).then((t) => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; return t })
+  const A = 'assets/', D = 'data/', [rb, gb, nb, fb, tb, W, o0, o1, o2, o3, far, floor, floorN, rock, rockN, asphalt, asphaltN, g0, g1, g2, hdr] = await Promise.all([...['road.bin', 'terrain.bin', 'near.bin', 'far.bin', 'trees.bin'].map((f) => tick(bin(D + f))), tick(fetch(D + 'world.json').then((r) => r.json())), ...['00', '10', '01', '11'].map((k) => tex(`${D}orto_${k}.webp`, true, false)), tex(D + 'orto_far.webp', true, false), tex(A + 'forest_floorDiffuse.jpg'), tex(A + 'forest_floornor_gl.jpg', false), tex(A + 'rock_face_03Diffuse.jpg'), tex(A + 'rock_face_03nor_gl.jpg', false), tex(A + 'asphalt_02Diffuse.jpg'), tex(A + 'asphalt_02nor_gl.jpg', false), tex(A + 'grass_medium_01.webp', true, false), tex(A + 'shrub_04.webp', true, false), tex(A + 'shrub_02.webp', true, false), tick(new RGBELoader().loadAsync(A + 'sky.hdr'))])
+  const t = { orto: [o0, o1, o2, o3], far, floor, floorN, rock, rockN, asphalt, asphaltN, wet: { value: 0 } }
+  hdr.mapping = T.EquirectangularReflectionMapping; scene.background = hdr; scene.backgroundRotation.y = scene.environmentRotation.y = 0; scene.environment = hdr
+  // posición real del sol dentro del cielo HDR
+  const d = hdr.image.data, w = hdr.image.width, h = hdr.image.height; let best = 0, bi = 0; for (let i = 0; i < w * h * 0.5; i++) { const v = d[i * 4]; if (v > best) { best = v; bi = i } }
+  const u = ((bi % w) + 0.5) / w, vv = (Math.floor(bi / w) + 0.5) / h, th = vv * Math.PI, sunDir = V(Math.sin(th) * Math.cos((u - 0.5) * 2 * Math.PI), Math.cos(th), Math.sin(th) * Math.sin((u - 0.5) * 2 * Math.PI))
+  const sky = skyDome(scene, sunDir)
+  const road = new Road(rb), terrain = new Terrain(gb, nb, fb, road), obs = new Obstacles(), step = () => new Promise((r) => setTimeout(r))
+  terrain.build(scene, t); progress(0.84); await step(); buildRoad(scene, road, terrain, t, W.roads); progress(0.88); await step(); buildRails(scene, road, obs, t); buildWalls(scene, W.walls, terrain, obs, t); buildBuildings(scene, W.buildings, terrain, obs, road); progress(0.92); await step(); const { lamps } = buildObjects(scene, W, road, terrain, obs); buildLandmarks(scene, terrain)
+  const veg = new Vegetation(tb, terrain, scene, renderer, [g0, g1, g2]); progress(0.98)
+  for (let i = 0; i < veg.n; i++) { const k = Math.floor(veg.k[i] / 3); if (k === 2 && veg.h[i] < 3.4) continue; if (veg.d[i] < 34) obs.circle(veg.x[i], veg.z[i], 0.09 + veg.h[i] * 0.013, veg.y[i] + veg.h[i], { kind: 'tree', soft: k === 2 ? 0.25 : 1.3 }) }
+  const seen = new Set(), stops = W.objects.filter((q) => q[0] === 'bus' && q[5] && !seen.has(q[5]) && seen.add(q[5])).map((q) => ({ s: q[3], n: q[5] }))
+  // Recorte por distancia: el detalle pequeño lejano no se ve pero costaba más de la mitad de los triángulos; los reflejos solo usan lo cercano
+  const parts = scene.children.filter((m) => m.isMesh && !m.isInstancedMesh && !m.geometry.isInstancedBufferGeometry && m.frustumCulled).map((m) => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); const b = m.geometry.boundingSphere; return { m, c: b.center.clone().applyMatrix4(m.matrixWorld), r: b.radius } }).filter((q) => q.r < 400), last = V(1e9, 0, 0), dim = []
+  const cull = (p) => { if (last.distanceToSquared(p) < 400) return; last.copy(p); dim.length = 0; for (const q of parts) { const d = q.c.distanceTo(p) - q.r; q.m.visible = d < (q.r < 60 ? 850 : 1500); if (q.m.visible && d > 260) dim.push(q.m) } }
+  return { cull, dim, sky, stops, road, terrain, veg, obs, tex: t, sunDir, lamps, scene, ground: (x, z, g, s) => terrain.ground(x, z, g, s), obstacles: (x, z) => obs.near(x, z), grip: 1 }
+}
