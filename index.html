@@ -37,8 +37,17 @@
   <div id="dash"><svg id="dmg" viewBox="0 0 60 110" aria-label="Daños"><path id="db" d="M14 14Q30 2 46 14L50 40V92Q30 106 10 92V40Z"/><rect x="2" y="16" width="9" height="20" rx="3"/><rect x="49" y="16" width="9" height="20" rx="3"/><rect x="2" y="74" width="9" height="20" rx="3"/><rect x="49" y="74" width="9" height="20" rx="3"/></svg><canvas id="rev-c" width="760" height="330"></canvas></div>
   <div id="cel" hidden role="alert"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M22 4h18M31 4v8M14 12h28l6 7h6v-5h6v22h-6v-6h-5l-7 8H24l-7-7h-5v7H6V16h6v6h2z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/></svg><div><b>Avería motor</b><span>Otra vez. Acuda al taller</span></div></div>
   <button id="bufa" hidden aria-pressed="false"><b></b><kbd>F</kbd></button>
+  <div id="pursuit" hidden>
+    <div><b>SPM</b><span id="gap"></span></div>
+    <div class="armor"><i id="armor"></i></div>
+    <small id="escape"></small>
+  </div>
   <div id="msg"></div>
   <div id="count"></div>
+</div>
+<div id="takedown" hidden>
+  <div><b>SPM</b> FUERA DE SERVICIO</div>
+  <button id="skip">Saltar <kbd>C</kbd></button>
 </div>
 <div id="pads" hidden><div id="stick"><i></i></div><div class="r"><button data-p="hand">Freno<br>mano</button><button data-p="brake">Freno</button><button data-p="gas">Gas</button></div><div class="t"><button data-a="cam">Cámara</button><button data-a="reset">Recolocar</button></div></div>
 <dialog id="pause"><header><h2>Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Repetir tramo</button><button data-d="fix">Reparar (+20 s)</button><button data-d="menu">Volver al garaje</button>
