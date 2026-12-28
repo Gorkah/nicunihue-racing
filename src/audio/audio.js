@@ -2,11 +2,51 @@
 const BANKS = ['abarth', 'i30n', 'focus', 'giulietta', 'a3', 'i20', 'espace']
 export class CarAudio {
   constructor() { this.vol = 0.8; this.ready = false }
+  resume() {
+    const c = this.ctx
+    if (c && (c.state === 'suspended' || c.state === 'interrupted')) c.resume().catch(e => console.warn('Audio suspendido:', e))
+  }
   async start(spec) {
-    this.boot ||= (async () => { const c = (this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' })); await c.audioWorklet.addModule('src/audio/synth.js'); this.build() })(); this.want = spec; await this.boot; if (this.want !== spec) return // varios coches seguidos: solo cuenta el último
-    if (this.ctx.state !== 'running') this.ctx.resume(); if (this.spec === spec) return; this.spec = spec; this.node?.disconnect()
-    const c = this.ctx, n = (this.node = new AudioWorkletNode(c, 'motor', { numberOfInputs: 0, outputChannelCount: [5], processorOptions: { ...spec.sound, top: spec.limit, ev: !!spec.ev } })), s = c.createChannelSplitter(5); n.connect(s); s.connect(this.ex, 0); s.connect(this.en, 1); s.connect(this.ty, 2); s.connect(this.wi, 3); s.connect(this.im, 4); this.ready = true
-    n.port.onmessage = (e) => { if (e.data.bad) return console.warn('Audio no válido:', e.data.bad); this.flame = Math.max(this.flame || 0, e.data) }; this.load('efx', n, 'efx'); if (BANKS.includes(spec.id)) this.load(spec.id, n, 'bank')
+    this.want = spec
+    if (!this.boot) {
+      const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' })
+      this.boot = (async () => {
+        try { await c.audioWorklet.addModule('src/audio/synth.js') }
+        catch {
+          await new Promise(resolve => setTimeout(resolve, 300))
+          await c.audioWorklet.addModule('src/audio/synth.js?retry=1')
+        }
+        this.build()
+      })().catch(e => {
+        this.boot = this.ctx = null
+        c.close().catch(() => {})
+        throw e
+      })
+    }
+    this.resume() // dentro del gesto del usuario, antes de esperar a la red
+    await this.boot
+    if (this.want !== spec) return
+    if (this.spec === spec && this.ready) return this.samples(spec, this.node)
+    if (this.node) {
+      this.node.port.postMessage({ stop: true })
+      this.node.disconnect()
+      this.node.port.close()
+      this.splitter.disconnect()
+    }
+    this.ready = false
+    const c = this.ctx, n = (this.node = new AudioWorkletNode(c, 'motor', { numberOfInputs: 0, outputChannelCount: [5], processorOptions: { ...spec.sound, top: spec.limit, ev: !!spec.ev } })), s = this.splitter = c.createChannelSplitter(5); this.spec = spec; n.connect(s); s.connect(this.ex, 0); s.connect(this.en, 1); s.connect(this.ty, 2); s.connect(this.wi, 3); s.connect(this.im, 4); this.ready = true
+    n.port.onmessage = (e) => { if (e.data.bad) return console.warn('Audio no válido:', e.data.bad); this.flame = Math.max(this.flame || 0, e.data) }; this.samples(spec, n)
+    n.onprocessorerror = () => {
+      if (this.node !== n) return
+      this.ready = false
+      if (this.lastRestart && performance.now() - this.lastRestart < 3000) return
+      this.lastRestart = performance.now()
+      this.start(spec).catch(console.warn)
+    }
+  }
+  samples(spec, node) {
+    this.load('efx', node, 'efx')
+    if (BANKS.includes(spec.id)) this.load(spec.id, node, 'bank')
   }
   build() {
     const c = this.ctx, g = (v = 1) => { const q = c.createGain(); q.gain.value = v; return q }, f = (type, fr, q = 0.7, gain = 0) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; b.gain.value = gain; return b }
@@ -16,7 +56,35 @@ export class CarAudio {
     const n = c.sampleRate * 1.5, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate; l += ((Math.random() * 2 - 1) - l) * (0.45 * Math.exp(-t * 2) + 0.04); d[i] = l * (Math.exp(-t * 5.2) * 0.6 + (Math.abs(t - 0.19 - k * 0.03) < 0.015 ? 0.6 : 0) + (Math.abs(t - 0.43) < 0.03 ? 0.3 : 0)) } } this.rev = c.createConvolver(); this.rev.buffer = ir; this.revG = g(0.3); this.exG.connect(this.rev); this.imG.connect(this.rev); this.rev.connect(this.revG).connect(this.master)
   }
   async load(id, node, as) { // grabaciones reales: ciclos de motor (tools/motor.py) y efectos (tools/efectos.py)
-    const M = (this.banks ||= {}); try { M[id] ||= await (async () => { const r = await fetch(`assets/audio/${id}.bin`); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), q = new Int16Array(b, 4 + n), f = new Float32Array(q.length); for (let i = 0; i < f.length; i++) f[i] = q[i] / 32768; return { ...h, pcm: f } })(); if (this.node === node) node.port.postMessage({ [as]: M[id] }) } catch (e) { console.warn('Falta una grabación:', id, e) }
+    const cache = this.banks ||= new Map()
+    const requested = node.requested ||= new Set()
+    if (requested.has(id)) return
+    requested.add(id)
+    for (let attempt = 0; attempt < 3 && node === this.node; attempt++) {
+      if (!cache.has(id)) cache.set(id, this.readBank(id).catch(e => { cache.delete(id); throw e }))
+      try {
+        const bank = await cache.get(id)
+        if (node === this.node) node.port.postMessage({ [as]: bank })
+        return
+      } catch (e) {
+        if (attempt === 2) console.warn('Falta una grabación:', id, e)
+        else await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)))
+      }
+    }
+    requested.delete(id)
+  }
+  async readBank(id) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 15000)
+    try {
+      const r = await fetch(`assets/audio/${id}.bin`, { signal: controller.signal })
+      if (!r.ok) throw new Error(r.status)
+      const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true)
+      const h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))
+      const q = new Int16Array(b, 4 + n), pcm = new Float32Array(q.length)
+      for (let i = 0; i < q.length; i++) pcm[i] = q[i] / 32768
+      return { ...h, pcm }
+    } finally { clearTimeout(timer) }
   }
   update(car, view, dist, pan, on = 1) {
     if (!this.ready) return; const c = this.ctx, t = c.currentTime, set = (p, v, k = 0.05) => p.setTargetAtTime(v, t, k), W = car.wheels, inside = view === 'in', sl = W.map((w) => { const e = Math.max(0, w.sig - 0.82), sp = Math.min(1, w.slip / 3.2); return w.hit && w.surf === 0 ? Math.min(1, e * 0.85) * sp * Math.min(1.25, w.fz / 4200) : 0 }), gr = W.reduce((a, w) => a + (w.hit && w.surf ? 0.18 + w.surf * 0.07 : 0), 0)
