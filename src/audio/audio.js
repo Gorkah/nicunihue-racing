@@ -46,7 +46,9 @@ export class CarAudio {
   }
   // Piezas de los modos especiales: se calculan en segundo plano al elegir el coche que las usa
   prepare(ids) {
-    const P = this.pieces ||= {}, sr = this.ctx.sampleRate, save = ({ id, ch }) => { const b = this.ctx.createBuffer(ch.length, ch[0].length, sr); ch.forEach((c, i) => b.copyToChannel(c, i)); P[id] = b; const q = this.late; if (q?.id === id) { this.late = null; if (performance.now() - q.t < 2500) this.shot(id, q.g, q.rate) } }; ids = ids.filter((id) => !(id in P)); if (!ids.length) return; for (const id of ids) P[id] = null
+    const P = this.pieces ||= {}, sr = this.ctx.sampleRate, save = ({ id, ch, b }) => { if (!b) { b = this.ctx.createBuffer(ch.length, ch[0].length, sr); ch.forEach((c, i) => b.copyToChannel(c, i)) } P[id] = b; const q = this.late; if (q?.id === id) { this.late = null; if (performance.now() - q.t < 2500) this.shot(id, q.g, q.rate) } }; ids = ids.filter((id) => !(id in P))
+    if (ids.includes('polvora')) { P.polvora = null; ids = ids.filter((id) => id !== 'polvora'); fetch('assets/audio/polvora.mp3').then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() }).then((b) => this.ctx.decodeAudioData(b)).then((b) => save({ id: 'polvora', b })).catch((e) => { delete P.polvora; console.warn('Sin grito:', e) }) } // nota de voz real (tools/grito.py)
+    if (!ids.length) return; for (const id of ids) P[id] = null
     const here = () => import('./juerga.js').then((m) => ids.forEach((id) => P[id] || save({ id, ch: m.PIEZAS[id](sr) }))).catch((e) => console.warn('Sin sonidos del modo:', e))
     try { const w = new Worker(new URL('./juerga.js', import.meta.url), { type: 'module' }); let n = 0; w.onmessage = (e) => { save(e.data); if (++n === ids.length) w.terminate() }; w.onerror = () => { w.terminate(); here() }; ids.forEach((id) => w.postMessage({ id, sr })) } catch { here() }
   }

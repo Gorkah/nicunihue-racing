@@ -12,7 +12,5 @@ export function say(q) { const d = q.right ? 'derecha' : 'izquierda'; let t = q.
 export class CoDriver {
   constructor() { this.on = true; this.q = [] ; const v = () => { const a = speechSynthesis.getVoices().filter((x) => /^es/i.test(x.lang)); this.voice = a.find((x) => x.lang === 'es-ES' && /m[oó]nica|jorge|marisol/i.test(x.name)) || a.find((x) => x.lang === 'es-ES') || a[0] }; if (window.speechSynthesis) { v(); speechSynthesis.addEventListener?.('voiceschanged', v) } }
   speak(t, urgent) { if (!this.on || !window.speechSynthesis || !this.voice) return; if (urgent || speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = this.voice; u.lang = this.voice.lang; u.rate = 1.32; u.volume = 0.95; speechSynthesis.speak(u) }
-  // gritos de los modos especiales: suenan aunque el copiloto esté callado
-  shout(t, pitch = 1, rate = 1) { if (!window.speechSynthesis || !this.voice) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = this.voice; u.lang = this.voice.lang; u.pitch = pitch; u.rate = rate; u.volume = 1; speechSynthesis.speak(u) }
   stop() { window.speechSynthesis?.cancel() }
 }

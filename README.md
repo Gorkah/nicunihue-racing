@@ -58,7 +58,7 @@ Hay diez coches. El León FR (1.8 TSI, 180 CV) es «La Cápsula» y el Golf GTI 
 
 ## Qué es real y qué es aproximado
 
-La música, el grito y el graznido de los modos especiales están sintetizados en `src/audio/juerga.js`: no hay canciones ni grabaciones de nadie. La abolladura y el daño mecánico están rebajados a propósito, más o menos a la mitad de lo que saldría.
+El «¡Pólvora!» es una nota de voz real, recortada y limpiada con `tools/grito.py`. El hard techno y el graznido están sintetizados en `src/audio/juerga.js`: no hay canciones de nadie. La abolladura y el daño mecánico están rebajados a propósito, más o menos a la mitad de lo que saldría.
 
 El trazado, el relieve, la posición de los árboles y los edificios, los quitamiedos y las señales salen de datos del IGN y OpenStreetMap. Las fachadas, el peralte fino y las especies vegetales son aproximados. Las prestaciones se han ajustado a cifras de catálogo, no a telemetría.
 

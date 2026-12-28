@@ -1,4 +1,4 @@
-// Sonidos de los modos especiales, sintetizados aquí mismo: el hard techno y el grito del Demonio de Tasmania y el graznido del loro.
+// Sonidos de los modos especiales, sintetizados aquí mismo: el hard techno del Demonio de Tasmania y el graznido del loro.
 // Funciona como módulo normal (pruebas en Node) y como worker, para no parar el juego mientras los calcula.
 const TAU = Math.PI * 2, { sin, exp, tanh, max, min, abs, floor, PI } = Math
 export const BPM = 156
@@ -57,17 +57,11 @@ function sala(x, sr, m = 0.3) { // cola corta de reverberación
   const D = [0.0297, 0.0371, 0.0411, 0.0437].map((d) => new Float32Array(Math.round(d * sr))), I = [0, 0, 0, 0], n = x.length + Math.round(sr * 0.7), o = new Float32Array(n); let pk = 0
   for (let i = 0; i < n; i++) { const a = x[i] || 0; let r = 0; for (let k = 0; k < 4; k++) { const d = D[k], v = d[I[k]]; d[I[k]] = a + v * 0.78; I[k] = (I[k] + 1) % d.length; r += v } o[i] = a + r * 0.25 * m; pk = max(pk, abs(o[i])) } for (let i = 0; i < n; i++) o[i] /= pk; return o
 }
-// «¡PÓÓÓLVORAAA!» a tres voces: la humana, la del demonio una octava abajo y otra pegada que ensucia
-export function polvora(sr = 44100, K = { t: 0.56, b: 0.6, d: 0.9, s: 0.2 }) {
-  const P = [[0, 500, 900, 2500, 0, 0, 200], [0.05, 500, 900, 2500, 0, 0, 230], [0.056, 480, 850, 2400, 0, 1.6, 240], [0.085, 540, 900, 2500, 0.5, 0.35, 260], [0.13, 640, 980, 2550, 1.15, 0.12, 330], [0.46, 660, 1000, 2600, 1.2, 0.12, 372], [0.5, 430, 1150, 2650, 0.7, 0.05, 350], [0.57, 400, 1250, 2700, 0.65, 0.05, 320], [0.6, 300, 950, 2300, 0.28, 0.06, 300], [0.65, 310, 900, 2300, 0.28, 0.06, 295], [0.69, 580, 960, 2500, 1, 0.08, 312], [0.79, 580, 1020, 2500, 1, 0.08, 318], [0.812, 420, 1350, 2100, 0.14, 0.04, 312], [0.832, 440, 1450, 2200, 0.16, 0.05, 315], [0.86, 820, 1400, 2600, 1.25, 0.12, 345], [1.25, 900, 1450, 2700, 1.35, 0.2, 392], [1.62, 860, 1400, 2600, 0.95, 0.35, 300], [1.85, 700, 1300, 2500, 0, 0.1, 170], [1.9, 700, 1300, 2500, 0, 0, 160]]
-  const a = voz(sr, 1.9, P, { tono: K.t, grrr: 0.22, ronco: 0.16, jit: 0.4 }), b = voz(sr, 1.9, P, { tono: K.t / 2, talla: 0.94, grrr: 0.3, ronco: 0.4, seed: 23 }), c = voz(sr, 1.9, P, { tono: K.t * 1.015, talla: 1.02, jit: 0.9, seed: 41 }), m = new Float32Array(a.length)
-  for (let i = 0; i < m.length; i++) m[i] = tanh((a[i] + b[i] * K.b + (c[i - 300] || 0) * 0.4) * K.d); return sala(m, sr, K.s)
-}
 // Tres graznidos de guacamayo
 export function graznido(sr = 44100) {
   const out = new Float32Array(Math.round(sr * 1.05)); for (const [t0, d, k] of [[0, 0.17, 1], [0.24, 0.14, 1.12], [0.43, 0.46, 0.94]]) {
     const P = [[0, 900, 2100, 3300, 0, 0.1, 480 * k], [d * 0.14, 1250, 2500, 3700, 1, 0.5, 780 * k], [d * 0.5, 1500, 2850, 3900, 1.2, 0.6, 930 * k], [d * 0.85, 1150, 2300, 3500, 0.8, 0.6, 640 * k], [d, 900, 2000, 3200, 0, 0, 430 * k]], v = voz(sr, d, P, { grrr: 0.55, ronco: 0.9, jit: 1.6, seed: 5 + Math.round(t0 * 50) }), o = Math.round(t0 * sr); for (let i = 0; i < v.length; i++) out[o + i] += tanh(v[i] * 3)
   } return sala(out, sr, 0.35)
 }
-export const PIEZAS = { techno, polvora: (sr) => [polvora(sr)], loro: (sr) => [graznido(sr)] }
+export const PIEZAS = { techno, loro: (sr) => [graznido(sr)] }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: { id, sr } }) => { const ch = PIEZAS[id](sr); self.postMessage({ id, ch }, ch.map((c) => c.buffer)) }
