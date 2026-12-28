@@ -100,7 +100,7 @@ export const CARS = [
   },
   {
     id: 'leon', name: 'SEAT León FR «La Cápsula»', short: 'LA CÁPSULA', year: 2013, plate: '5018 CPS', bank: 'giulietta',
-    blurb: '1.8 TSI · 180 CV · SC de tres puertas',
+    fire: 1, party: ['polvora', 'techno'], blurb: '1.8 TSI · 180 CV · modo Demonio de Tasmania',
     mass: 1325, dim: [1.81, 1.434, 4.236], wheelbase: 2.601, track: [1.533, 1.504], frontWeight: 0.615, cg: 0.51,
     tyre: { r: 0.317, w: 0.225, rim: 17, mu: 1.06 },
     spring: [32000, 30000], arb: [17000, 17000], damp: [3100, 2900], travel: 0.09,
@@ -108,11 +108,11 @@ export const CARS = [
     idle: 800, limit: 6600, boost: 1.2, lag: 0.3, inertia: 0.14,
     gears: [3.769, 2.087, 1.469, 1.15, 0.921, 0.765], final: 3.65, reverse: 3.6, shift: 0.24,
     drive: 'fwd', diff: { lock: 0.26, preload: 35 }, brake: 6700, bias: 0.69, cda: 0.65, lift: 0.04, steerRatio: 13.6, lockAngle: 0.6,
-    sound: { cyl: 4, disp: 1.798, pipe: 2.9, header: 0.46, rough: 0.34, bass: 0.6, bright: 0.68, turbo: 0.42, pops: 0.35, whistle: 0.4, induct: 0.6, uneven: 0.08 },
+    sound: { cyl: 4, disp: 1.798, pipe: 2.9, header: 0.46, rough: 0.5, bass: 0.95, bright: 0.8, turbo: 0.42, pops: 1.5, whistle: 0.4, induct: 0.6, uneven: 0.12, loud: 1.7 },
   },
   {
     id: 'golf', name: 'Volkswagen Golf GTI «1 of 1»', short: '1 OF 1', year: 2011, plate: '0101 GTR', bank: 'i30n',
-    blurb: '2.0 TSI · 210 CV · doble escape central',
+    party: ['loro'], blurb: '2.0 TSI · 210 CV · modo loro',
     mass: 1375, dim: [1.786, 1.455, 4.213], wheelbase: 2.578, track: [1.539, 1.528], frontWeight: 0.615, cg: 0.51,
     tyre: { r: 0.317, w: 0.225, rim: 18, mu: 1.09 },
     spring: [35000, 33000], arb: [19000, 20000], damp: [3400, 3100], travel: 0.085,

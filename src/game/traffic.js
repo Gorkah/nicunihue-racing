@@ -4,7 +4,7 @@
 import * as T from '../../lib/three.module.js'
 import { pbr } from '../world/util.js'
 import { bus } from '../world/campusBus.js'
-const { min, max, abs, hypot, atan2, sqrt, round, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mod = (s, L) => ((s % L) + L) % L, ang = (a) => atan2(Math.sin(a), Math.cos(a))
+const { min, max, abs, hypot, atan2, sqrt, round, sin, cos, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mod = (s, L) => ((s % L) + L) % L, ang = (a) => atan2(Math.sin(a), Math.cos(a))
 const COLORS = [0xe9eae8, 0x9ea3a6, 0x1a1c1f, 0x233a63, 0x8c1b19, 0xc4c7c8, 0x4a5054, 0x6d7f5a, 0xf0f0ee, 0x2d5f8f], SEEN = 420, DAMP = 1.6, CARS = 14, BUSES = 4, VIEW = 2200, HIDE = 450
 const BUS = { id: 'bus', dim: [2.55, 3.02, 12], wb: 5.92, mass: 11500, front: -3.2 }
 
@@ -32,13 +32,16 @@ class Unit {
   constructor(spec) { Object.assign(this, { spec, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, v: 0, s: 0, u: 0, dir: 1, roll: 0, jx: 0, jz: 0, jw: 0, on: false, loose: false, hurt: 0 }); this.m = spec.mass; this.I = (spec.mass * (spec.dim[0] ** 2 + spec.dim[2] ** 2)) / 12; this.box = { x: 0, z: 0, fx: 0, fz: -1, L: spec.dim[2] / 2 - 0.05, W: spec.dim[0] / 2 - 0.04, bot: -1e9, top: 1e9, mu: 0.35, soft: 0.6, kind: 'car', body: this } }
   // golpe recibido: impulso y brazo en planta. Los roces no lo sacan de su carril
   push(ix, iz, rx, rz, v, nx, nz) { this.jx += ix; this.jz += iz; this.jw += rz * ix - rx * iz; if (!(v < this.hv)) { this.hv = v; this.hp = [rx, rz, -nx, -nz] } }
+  // el escudo del loro lo lanza por los aires: velocidad, giro, salto y, si hay altura, una vuelta de campana entera
+  launch(vx, vz, w, up, tum) { Object.assign(this, { vx, vz, w, loose: true, rest: 0, hurt: 1, dv: 1, near: true, jx: 0, jz: 0, jw: 0, hop: Math.max(this.hop || 0, 0.02), vy: up, tum, air: 0, fly: (2 * up) / 9.81 }) }
   frame() { const b = this.box; b.x = this.x; b.z = this.z; b.fx = -Math.sin(this.yaw); b.fz = -Math.cos(this.yaw) }
   step(dt, W) {
     if (this.jx || this.jz) {
       const dv = hypot(this.jx, this.jz) / this.m; if (!this.loose) { this.dv = (this.dv || 0) + dv; if (this.dv > 0.35) { this.loose = true; this.rest = 0; this.hurt = 1; this.vx += (this.jx / dv / this.m) * (this.dv - dv); this.vz += (this.jz / dv / this.m) * (this.dv - dv) } }
       if (this.loose) { this.vx += this.jx / this.m; this.vz += this.jz / this.m; this.w = clamp(this.w + this.jw / this.I, -5, 5); if (dv > 0.04) this.rest = 0 } this.jx = this.jz = this.jw = 0
     }
-    if (this.loose) { // frenado a fondo: agarre a lo largo y de lado, y la guiñada se apaga sola
+    if (this.hop > 0) { this.vy -= 9.81 * dt; this.hop += this.vy * dt; this.air += dt; if (this.hop <= 0) { this.hop = this.vy = this.tum = 0; this.land = true } }
+    else if (this.loose) { // frenado a fondo: agarre a lo largo y de lado, y la guiñada se apaga sola
       const b = this.box, a = this.vx * b.fx + this.vz * b.fz, u = this.vz * b.fx - this.vx * b.fz, sp = hypot(a, u), k = sp > 0.02 ? max(0, sp - 6.4 * (W.grip || 1) * dt) / sp : 0; this.vx *= k; this.vz *= k; this.w *= max(0, 1 - (sp > 1 ? DAMP : 6) * dt); this.v = a * k; if (sp < 0.05 && abs(this.w) < 0.05) { this.rest += dt; this.vx = this.vz = this.w = 0 }
     }
     this.x += this.vx * dt; this.z += this.vz * dt; this.yaw += this.w * dt; this.frame()
@@ -120,7 +123,7 @@ export class Traffic {
     if (!this.span) return; R.project(o[0], o[2], pr); if (pr.d > 40) return; const ps = pr.s
     for (const c of this.list) { if (!c.on) { if (c.lost) c.lost = !this.move(c, ps, o, foes); continue } const a = this.along(c.s - ps), end = !this.campus && (c.s < 75 || c.s > R.L - 75) && c.v < 0.2, d = hypot(c.x - o[0], c.z - o[2]); if ((d > SEEN - 40 && (a < -260 || a > this.span + 260)) || (end && d > 120)) c.lost = !this.move(c, ps, o, foes) }
   }
-  heal(c) { c.oy = 0; c.lame = 0; c.over = null; c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
+  heal(c) { c.hop = c.vy = c.tum = c.rep = 0; c.land = false; c.oy = 0; c.lame = 0; c.over = null; c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
   hw(c) { return c.R0.at(c.s, 0, tmp).hw }
   lane(c) { const h = this.hw(c); return c.dir * (min(h * 0.5, 2.3) + (c.off0 || 0)) }
   kerb(c) { return c.dir * (this.hw(c) - 1.42) }
@@ -187,7 +190,7 @@ export class Traffic {
   }
   show(c, dt, cam) {
     const far = cam ? hypot(cam.x - c.x, cam.z - c.z) : c.dist, on = far < SEEN; if ((c.g.visible = on) === false) return; const { W } = this, f = c.box, h = c.spec.wb / 2, q = c.spec.dim[0] * 0.4, H = (a, u) => { W.ground(c.x + f.fx * a - f.fz * u, c.z + f.fz * a + f.fx * u, gr, 0); return gr.h }, a = H(h, 0), b = H(-h, 0), l = H(0, -q), r = H(0, q), y = (a + b) / 2
-    c.g.position.set(c.x, y, c.z); c.g.rotation.set(atan2(a - b, 2 * h), c.yaw, atan2(r - l, 2 * q)); c.box.bot = y - 0.4; c.box.top = y + c.spec.dim[1] - 0.05
+    c.g.position.set(c.x, y, c.z); c.g.rotation.set(atan2(a - b, 2 * h), c.yaw, atan2(r - l, 2 * q)); const hop = c.hop || 0; if (hop > 0) { const a = c.tum ? c.tum * 2 * PI * clamp(c.air / c.fly, 0, 1) : 0, m = c.spec.dim[1] / 2, k = sin(a) * m; c.g.position.x -= f.fz * k; c.g.position.z += f.fx * k; c.g.position.y += hop + m * (1 - cos(a)); c.g.rotation.z += a } c.box.bot = y - 0.4 + hop; c.box.top = y + c.spec.dim[1] - 0.05 + hop
     c.roll = (c.roll + (c.v / (c.bus ? 0.485 : c.spec.r)) * dt) % (2 * PI); const st = c.loose ? 0 : clamp(atan2((c.w || 0) * c.spec.wb, max(2, c.v)), -0.6, 0.6); c.st = (c.st || 0) + (st - (c.st || 0)) * min(1, dt * 6)
     for (const w of c.wheels) { w.rotation.y = w.front ? c.st : 0; w.children[0].rotation.x = -c.roll } if (c.stop) c.stop.material = c.stopOn ? stopLit : pbr()
     const lit = this.time % 0.72 < 0.38; c.L.visible = lit && (c.blink === -1 || c.blink === 3); c.R.visible = lit && (c.blink === 1 || c.blink === 3); const sh = far < 120; if (c.sh !== sh) { c.sh = sh; for (const m of c.skin || c.g.children.slice(0, 2)) m.castShadow = sh; for (const w of c.wheels) { w.children[0].castShadow = sh } }

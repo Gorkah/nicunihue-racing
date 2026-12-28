@@ -99,6 +99,11 @@ export class Patrol {
     this.live = max(this.live, 2); q.live = max(q.live, 2); const ok = (p) => p.state === 'chase' || p.state === 'wreck'; if (ok(this)) a.frozen = false; if (ok(q)) b.frozen = false
     if (vn > 2.5 && (this.blame > 0 || q.blame > 0)) { this.blame = q.blame = 3; this.damage({ ...h, n: [-nx, -nz] }, vn, (vn - 1.5) * 12, 'hit'); q.damage(h, vn, (vn - 1.5) * 12, 'hit') }
   }
+  // el escudo del loro la despide: sale volando de lado y encaja medio derribo
+  expel(vx, vz, w, up, at, v) {
+    const b = this.c; if (this.state === 'wait') this.pursue('zaga', this.trail); b.frozen = false; this.live = max(this.live, 4); b.v[0] = vx; b.v[1] = max(b.v[1], up); b.v[2] = vz; b.w[1] = clamp(w, -3, 3); this.clear = 0; this.slam = 0
+    if (this.state !== 'chase') return; this.stun = 1.1; this.blame = 4; const o = b.origin(), l = hypot(at.x - o[0], at.z - o[2]) || 1; this.cooldown = 0; this.damage({ ...at, n: [(at.x - o[0]) / l, (at.z - o[2]) / l] }, min(16, v), 52, 'hit')
+  }
   damage(h, v, amount, cause) {
     const wall = cause === 'crash'; if (this.state !== 'chase' || (wall ? this.wall : this.cooldown) > 0) return
     if (wall) { this.wall = 0.55; if (this.blame > 0) cause = 'hit' } else this.cooldown = 0.55

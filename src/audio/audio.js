@@ -34,7 +34,7 @@ export class CarAudio {
       this.splitter.disconnect()
     }
     this.ready = false
-    const c = this.ctx, n = (this.node = new AudioWorkletNode(c, 'motor', { numberOfInputs: 0, outputChannelCount: [5], processorOptions: { ...spec.sound, top: spec.limit, ev: !!spec.ev } })), s = this.splitter = c.createChannelSplitter(5); this.spec = spec; n.connect(s); s.connect(this.ex, 0); s.connect(this.en, 1); s.connect(this.ty, 2); s.connect(this.wi, 3); s.connect(this.im, 4); this.ready = true
+    const c = this.ctx, n = (this.node = new AudioWorkletNode(c, 'motor', { numberOfInputs: 0, outputChannelCount: [5], processorOptions: { ...spec.sound, top: spec.limit, ev: !!spec.ev } })), s = this.splitter = c.createChannelSplitter(5); this.spec = spec; this.post.gain.value = spec.sound.loud ? 1.4 : 1; if (spec.party) this.prepare(spec.party); n.connect(s); s.connect(this.ex, 0); s.connect(this.en, 1); s.connect(this.ty, 2); s.connect(this.wi, 3); s.connect(this.im, 4); this.ready = true
     n.port.onmessage = (e) => { if (e.data.bad) return console.warn('Audio no válido:', e.data.bad); this.flame = Math.max(this.flame || 0, e.data) }; this.samples(spec, n)
     n.onprocessorerror = () => {
       if (this.node !== n) return
@@ -44,6 +44,20 @@ export class CarAudio {
       this.start(spec).catch(console.warn)
     }
   }
+  // Piezas de los modos especiales: se calculan en segundo plano al elegir el coche que las usa
+  prepare(ids) {
+    const P = this.pieces ||= {}, sr = this.ctx.sampleRate, save = ({ id, ch }) => { const b = this.ctx.createBuffer(ch.length, ch[0].length, sr); ch.forEach((c, i) => b.copyToChannel(c, i)); P[id] = b; const q = this.late; if (q?.id === id) { this.late = null; if (performance.now() - q.t < 2500) this.shot(id, q.g, q.rate) } }; ids = ids.filter((id) => !(id in P)); if (!ids.length) return; for (const id of ids) P[id] = null
+    const here = () => import('./juerga.js').then((m) => ids.forEach((id) => P[id] || save({ id, ch: m.PIEZAS[id](sr) }))).catch((e) => console.warn('Sin sonidos del modo:', e))
+    try { const w = new Worker(new URL('./juerga.js', import.meta.url), { type: 'module' }); let n = 0; w.onmessage = (e) => { save(e.data); if (++n === ids.length) w.terminate() }; w.onerror = () => { w.terminate(); here() }; ids.forEach((id) => w.postMessage({ id, sr })) } catch { here() }
+  }
+  shot(id, g = 1, rate = 1) { const b = this.pieces?.[id]; if (!b || !this.ready) { this.late = { id, g, rate, t: performance.now() }; return false } const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const q = this.ctx.createGain(); q.gain.value = g; s.connect(q).connect(this.master); s.start(); return true }
+  // música del modo: entra de golpe pasados `wait` segundos y se apaga al quitarlo. gas abre el filtro
+  music(on, gas = 1, inside = false, wait = 0) {
+    if (!this.ready) return; const c = this.ctx, t = c.currentTime
+    if (on && !this.mu && this.pieces?.techno) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.pieces.techno; s.loop = true; f.type = 'lowpass'; f.frequency.value = 16000; g.gain.value = 0.86; s.connect(f).connect(g).connect(this.master); s.start(t + wait); this.mu = { s, f, g, at: t + wait } }
+    const m = this.mu; if (!m) { this.duck = 0; return } if (!on) { m.g.gain.setTargetAtTime(0, t, 0.12); m.s.stop(t + 0.9); this.mu = null; this.duck = 0; return }
+    this.duck = 1; m.f.frequency.setTargetAtTime(inside ? 9000 : 2600 + 13000 * gas, t, 0.08)
+  }
   samples(spec, node) {
     this.load('efx', node, 'efx')
     const b = spec.bank || spec.id
@@ -51,7 +65,7 @@ export class CarAudio {
   }
   build() {
     const c = this.ctx, g = (v = 1) => { const q = c.createGain(); q.gain.value = v; return q }, f = (type, fr, q = 0.7, gain = 0) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; b.gain.value = gain; return b }
-    this.ex = g(); this.en = g(); this.ty = g(); this.wi = g(); this.im = g(); this.rec = g(0); this.master = g(this.vol); const comp = c.createDynamicsCompressor(); comp.threshold.value = -13; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16; this.master.connect(comp).connect(c.destination)
+    this.ex = g(); this.en = g(); this.ty = g(); this.wi = g(); this.im = g(); this.rec = g(0); this.master = g(this.vol); const comp = c.createDynamicsCompressor(); comp.threshold.value = -13; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16; this.post = g(1); this.master.connect(comp).connect(this.post); const lim = c.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2)) } lim.curve = cv; const half = g(0.5); this.post.connect(half).connect(lim).connect(c.destination)
     this.exF = f('lowpass', 16000); this.exB = f('peaking', 105, 1.1, 0); this.enF = f('lowpass', 15000); this.tyF = f('lowpass', 15000); this.wiF = f('lowpass', 9000); this.pan = c.createStereoPanner(); this.exG = g(1); this.enG = g(1); this.tyG = g(1); this.wiG = g(1); this.imG = g(1)
     this.ex.connect(this.exF); this.rec.connect(this.exF); this.exF.connect(this.exB).connect(this.exG).connect(this.pan).connect(this.master); this.en.connect(this.enF).connect(this.enG).connect(this.master); this.ty.connect(this.tyF).connect(this.tyG).connect(this.master); this.wi.connect(this.wiF).connect(this.wiG).connect(this.master); this.im.connect(this.imG).connect(this.master)
     const n = c.sampleRate * 1.5, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate; l += ((Math.random() * 2 - 1) - l) * (0.45 * Math.exp(-t * 2) + 0.04); d[i] = l * (Math.exp(-t * 5.2) * 0.6 + (Math.abs(t - 0.19 - k * 0.03) < 0.015 ? 0.6 : 0) + (Math.abs(t - 0.43) < 0.03 ? 0.3 : 0)) } } this.rev = c.createConvolver(); this.rev.buffer = ir; this.revG = g(0.3); this.exG.connect(this.rev); this.imG.connect(this.rev); this.rev.connect(this.revG).connect(this.master)
@@ -91,7 +105,7 @@ export class CarAudio {
     if (!this.ready) return; const c = this.ctx, t = c.currentTime, set = (p, v, k = 0.05) => p.setTargetAtTime(v, t, k), W = car.wheels, inside = view === 'in', sl = W.map((w) => { const e = Math.max(0, w.sig - 0.82), sp = Math.min(1, w.slip / 3.2); return w.hit && w.surf === 0 ? Math.min(1, e * 0.85) * sp * Math.min(1.25, w.fz / 4200) : 0 }), gr = W.reduce((a, w) => a + (w.hit && w.surf ? 0.18 + w.surf * 0.07 : 0), 0)
     const m = { rpm: car.rpm, load: Math.max(0.02, car.throttle) * (0.62 + 0.38 * car.boost), boost: car.boost, slip: sl, sig: Math.max(...W.map((w) => Math.min(4, w.sig))), speed: Math.hypot(...car.v), power: car.power || 0, gravel: Math.min(1, gr), scrape: car.scrape || 0, health: car.health.engine, on, bufa: car.bufa || 0, puff: car.puff || 0, bov: car.bov > 0.3 ? car.bov : 0, pop: car.pop }; car.bov = 0; car.pop = 0; car.puff = 0
     if (car.hits?.length) { const h = car.hits.reduce((a, b) => (b[0] > a[0] ? b : a)); m.hit = h[0]; m.kind = h[4]; if (h[0] > 7) m.glass = 1; car.hits.length = 0 } this.node.port.postMessage(m)
-    const at = inside ? 1 : 1 / Math.max(1, dist / 5); set(this.exF.frequency, inside ? 820 : 15500 / (1 + dist / 60)); set(this.exB.gain, inside ? 7 : 2); set(this.exG.gain, (inside ? 0.62 : view === 'hood' ? 0.55 : 0.98) * at); set(this.enF.frequency, inside ? 3300 : 15000); set(this.enG.gain, (inside ? 0.9 : view === 'hood' ? 1.0 : 0.42) * at); set(this.tyF.frequency, inside ? 1500 : 14000); set(this.tyG.gain, (inside ? 0.62 : 0.8) * at); set(this.wiG.gain, inside ? 0.32 : view === 'hood' ? 0.55 : 0.28); set(this.wiF.frequency, inside ? 900 : 6000); set(this.imG.gain, inside ? 0.95 : at); set(this.revG.gain, inside ? 0.03 : 0.26 + Math.min(0.5, dist / 60)); set(this.pan.pan, inside ? 0 : pan || 0); set(this.master.gain, this.vol)
+    const at = inside ? 1 : 1 / Math.max(1, dist / 5); set(this.exF.frequency, inside ? (this.spec.sound.loud ? 1500 : 820) : 15500 / (1 + dist / 60)); set(this.exB.gain, inside ? 7 : 2); set(this.exG.gain, (inside ? 0.62 : view === 'hood' ? 0.55 : 0.98) * at * (this.duck ? 0.5 : 1)); set(this.enF.frequency, inside ? 3300 : 15000); set(this.enG.gain, (inside ? 0.9 : view === 'hood' ? 1.0 : 0.42) * at); set(this.tyF.frequency, inside ? 1500 : 14000); set(this.tyG.gain, (inside ? 0.62 : 0.8) * at); set(this.wiG.gain, inside ? 0.32 : view === 'hood' ? 0.55 : 0.28); set(this.wiF.frequency, inside ? 900 : 6000); set(this.imG.gain, inside ? 0.95 : at); set(this.revG.gain, inside ? 0.03 : 0.26 + Math.min(0.5, dist / 60)); set(this.pan.pan, inside ? 0 : pan || 0); set(this.master.gain, this.vol)
   }
   one(name, g = 1) { if (this.ready) this.node.port.postMessage({ one: { spring: 'muelle' }[name] || name, g: Math.min(1, g) * 0.6 }) }
   chime() { if (!this.ready) return; const c = this.ctx, t = c.currentTime; for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g = c.createGain(), a = t + 0.15 + i * 0.42; o.frequency.value = 988; o.type = 'triangle'; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(0.22, a + 0.01); g.gain.exponentialRampToValueAtTime(0.001, a + 0.38); o.connect(g).connect(this.master); o.start(a); o.stop(a + 0.4) } }

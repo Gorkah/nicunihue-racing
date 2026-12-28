@@ -53,10 +53,12 @@ class Engine extends AudioWorkletProcessor {
       // petardeo al levantar
       // al soltar gas la mezcla sigue ardiendo en el escape: ráfaga densa que se va apagando
       this.lift = p.load > 0.22 ? 0 : this.lift + dt; let fire1 = 0; if (this.popN > 0 && (this.popT -= dt) < 0) { this.popN--; this.popT = 0.016 + Math.random() * Math.random() * 0.16; fire1 = 0.55 + Math.random() * 0.75 * (this.popL || 1) }
-      if (s.pops > 0.5 && this.lift > 0.05 && this.lift < 2.6 && p.rpm > 2300 && Math.random() < dt * 13 * (s.pops - 0.35) * Math.exp(-this.lift / 0.95) * Math.min(1, (p.rpm - 2200) / 1800)) fire1 = 0.35 + Math.random() * 0.75
-      if (fire1 && s.pops > 0.05) { const B = this.bank; if (B?.pops.length) { const q = B.pops[(Math.random() * B.pops.length) | 0]; if (this.shots.length < 7) this.shots.push({ a: q[0], n: q[1], p: 0, r: (B.sr / sr) * B.pp * (0.8 + Math.random() * 0.42), g: fire1 * s.pops }) } else this.pe = fire1; this.th = Math.max(this.th, fire1 * s.pops); this.thp = 0; if (fire1 > 0.75) this.port.postMessage(fire1) }
+      if (s.pops > 0.5 && this.lift > 0.05 && this.lift < 2.6 && p.rpm > 2300 && Math.random() < dt * (s.loud ? 6.5 : 13) * (s.pops - 0.35) * Math.exp(-this.lift / 0.95) * Math.min(1, (p.rpm - 2200) / 1800)) fire1 = 0.35 + Math.random() * 0.75
+      const big = fire1 && s.loud && Math.random() < 0.3 ? 1 : 0 // escape gigante: de vez en cuando, un cañonazo
+      if (fire1 && s.pops > 0.05) { const B = this.bank; if (B?.pops.length) { const q = B.pops[(Math.random() * B.pops.length) | 0]; if (this.shots.length < 7) this.shots.push({ a: q[0], n: q[1], p: 0, r: (B.sr / sr) * B.pp * (0.8 + Math.random() * 0.42) * (s.loud ? (big ? 0.42 : 0.72) : 1), g: fire1 * s.pops * (big ? 1.6 : 1) }) } else this.pe = fire1; this.th = Math.max(this.th, fire1 * s.pops); this.thp = 0; if (fire1 > (s.loud ? 0.5 : 0.75)) this.port.postMessage(fire1 + big * 0.6) }
       let shot = 0; if (this.shots.length) { for (const q of this.shots) { shot += this.bank.read(q.a + q.p) * q.g; q.p += q.r } if (this.shots[0].p >= this.shots[0].n - 2) this.shots.shift(); this.shots = this.shots.filter((q) => q.p < q.n - 2) }
-      if (this.th > 0.002) { this.thp += (dt * (52 + 70 * this.th)); shot += Math.sin(this.thp * TAU) * this.th * 0.55; this.th *= 0.99955 }
+      if (this.th > 0.002) { this.thp += (dt * (52 + 70 * this.th)); shot += Math.sin(this.thp * TAU) * this.th * (s.loud ? 0.3 : 0.55); this.th *= 0.99955 }
+      if (s.loud) { if (fire1) this.pk = Math.max(this.pk || 0, fire1 * (big ? 1.7 : 1)); this.pk = (this.pk || 0) * 0.99925; if (this.pk > 0.003) shot += (f[14].bp(w, 620, 0.7) * 3.4 + f[15].bp(w, 1900, 0.8) * 2.2) * this.pk } // chasquido seco, que se oye también en altavoces pequeños
       this.pe *= 0.9965; col += this.pe * w * s.pops * 1.7
       // --- línea de escape con reflexión y silenciador
       const D = (s.pipe / 520) * sr, r1 = this.pipe.get(D * 2), r2 = this.pipe2.get(D * 0.71); this.lpA += (r1 - this.lpA) * 0.34; this.lpB += (r2 - this.lpB) * 0.42; const y = col - this.lpA * 0.52 - this.lpB * 0.27; this.pipe.push(y); this.pipe2.push(y)
@@ -66,7 +68,8 @@ class Engine extends AudioWorkletProcessor {
       const B = this.bank; if (B) {
         if (p.rpm > 200) B.next(p.rpm); const k = Math.min(1, L * 1.5), rr = p.rpm / (s.top || 6500); let y = B.voice(B.v[1]) * Math.sqrt(k) * (0.62 + 0.72 * L) + B.voice(B.v[0]) * Math.sqrt(1 - k) * 0.6; y *= (0.6 + 0.62 * rr) * 2.5
         const low = Math.max(0, Math.min(1, (B.v[0].r[0] * 0.86 - p.rpm) / 500)); ex = tanh(y * (1 - low * 0.55) * (1 + (t.bufa || 0) * 0.55)) * 0.92 + ex * (0.10 + low * 0.55) } else ex *= 0.62
-      ex = tanh(ex + shot * 1.5)
+      if (s.loud) ex = tanh(ex * 1.05 + f[12].bp(ex, 74, 1.1) * 0.7 + f[13].bp(ex, 165, 1) * 0.4) * 0.78 // bote sin silenciador: retumba
+      ex = tanh(ex + shot * (s.loud ? 1.7 : 1.5)) * (s.loud || 1)
       // --- admisión, distribución y turbo
       const am = 0.35 + 0.65 * act, ind = f[3].bp(w * am, 210 + 330 * rn, 2.2) * 1.3 + f[4].bp(w * am, 820 + 700 * rn, 1.7) * 0.55, intake = ind * s.induct * (0.08 + L * (0.35 + 0.9 * rn)); const cam = Math.pow(Math.abs(Math.sin(this.ph * Math.PI * n * 2)), 14), mech = f[5].bp(w * cam, 3100, 1.8) * (0.055 + 0.10 * rn) + f[6].bp(w, 1400, 1.2) * 0.022 * (0.4 + rn) + Math.sin(this.ph * TAU * 2 * 11) * 0.007 * rn + (1 - p.health) * f[7].bp(w * cam, 1700, 5) * 0.6
       this.tsp += (p.boost * (0.55 + 0.45 * rn) - this.tsp) * 0.00006; this.tph += ((2600 + 9200 * this.tsp) * dt) % 1; const tw = (Math.sin(this.tph * TAU) * 0.6 + f[8].bp(w, 2600 + 9200 * this.tsp, 14) * 0.9) * s.whistle * this.tsp * this.tsp * 0.075 + f[9].bp(w, 1500 + 1500 * this.tsp, 1.1) * s.turbo * p.boost * L * 0.10
