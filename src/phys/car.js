@@ -194,18 +194,38 @@ export class Car {
       w.u += (w.om * rad - vl - (av / Lx) * w.u) * dt; w.s += (-vt - (av / Ly) * w.s) * dt
       let sx = w.u / Lx / SX, sy = w.s / Ly / SY + (w.camber * 0.5) / SY; const sm = hypot(sx, sy), lim = 5
       if (sm > lim) { const k = lim / sm; w.u *= k; w.s *= k; sx *= k; sy *= k }
-      const sig = max(1e-6, hypot(sx, sy)), lr = N / (this.m * G / 4), mu = s.tyre.mu * S.mu * (1.045 - 0.075 * lr) * (w.flat ? 0.62 : 1) * (this.world.grip || 1) * (1 + 0.6 * Z) * (1 - 0.1 * clamp((60 - w.temp) / 40, 0, 1) - 0.12 * clamp((w.temp - 115) / 60, 0, 1))
-      const F = mu * N * curve(sig), Fl = (1.09 * F * sx) / sig + (w.om * rad - vl) * N * 0.0025, Ft = (F * sy) / sig - clamp(vt, -2, 2) * N * 0.012 / (1 + av * 0.2)
+      const sig = max(1e-6, hypot(sx, sy)), lr = N / (this.m * G / 4)
+      const tyreGrip = s.tyre.mu * (1.045 - 0.075 * lr)
+      const surfaceGrip = S.mu * (w.flat ? 0.62 : 1) * (this.world.grip || 1) * (1 + 0.6 * Z) * (1 - 0.1 * clamp((60 - w.temp) / 40, 0, 1) - 0.12 * clamp((w.temp - 115) / 60, 0, 1))
+      // Adherencia longitudinal común al frenar. La tracción y el apoyo lateral
+      // conservan el neumático de cada coche, también en mojado.
+      const pedal = s.patrol ? 0 : min(1, brake * 4)
+      const longitudinal = sx * vl < 0 ? tyreGrip + pedal * (1.035 - tyreGrip) : tyreGrip
+      const contact = surfaceGrip * N * curve(sig), F = tyreGrip * contact
+      const Fl = (1.09 * longitudinal * contact * sx) / sig + (w.om * rad - vl) * N * 0.0025
+      const Ft = (F * sy) / sig - clamp(vt, -2, 2) * N * 0.012 / (1 + av * 0.2)
       w.sx = w.u / Lx; w.sy = w.s / Ly; w.sig = sig; w.slip = hypot(w.om * rad - vl, vt); w.fl = Fl; w.ft = Ft
       w.temp += ((F * w.slip) / 26000 - (w.temp - 45) * 0.012 * (1 + av * 0.03)) * dt * 2.2
       // el lateral actúa a la altura del centro de balanceo
       const rc = w.f ? 0.06 : 0.14
       this.force(nn[0] * N + fx * Fl, nn[1] * N + fy * Fl, nn[2] * N + fz * Fl, c[0], c[1], c[2])
       this.force(lx * Ft, ly * Ft, lz * Ft, c[0] + up[0] * rc, c[1] + up[1] * rc, c[2] + up[2] * rc)
-      // frenos con reparto y ABS
-      let bk = brake * s.brake * (w.f ? s.bias : 1 - s.bias) * 0.5 * (1 + 0.55 * Z) + esc[i]
-      if (w.abs === undefined) w.abs = 1
-      const locked = w.sx < -0.13 && av > 2.5; w.abs = clamp(w.abs + (locked ? -20 : 15) * dt, 0.2, 1); w.absOn = locked && brake > 0.3; bk *= w.abs
+      // Reparto por carga e inercia de la rueda. Compensa el freno motor y la regeneración.
+      const pressure = s.patrol ? s.brake * (w.f ? s.bias : 1 - s.bias) * 0.5 : 1.85 * (N * rad + w.I * G / rad)
+      const motor = w.td * sign(vl) * pedal * (1 - gas)
+      let bk = max(0, brake * pressure * (1 + 0.55 * Z) + motor) + esc[i]
+      if (pedal && vl > 2.5) {
+        // ABS: limita el par para mantener la rueda cerca del pico de agarre.
+        const target = vl * (1 - SX) / rad
+        const limit = w.td - Fl * rad + w.I * (w.om - target) / dt
+        w.absOn = limit < bk && brake > 0.3
+        bk = clamp(limit, 0, bk)
+      } else {
+        const locked = w.sx < -0.13 && av > 2.5
+        w.abs = clamp((w.abs ?? 1) + (locked ? -20 : 15) * dt, 0.2, 1)
+        w.absOn = locked && brake > 0.3
+        bk *= w.abs
+      }
       if (!w.f && I.hand) bk += I.hand * 2600
       bk += S.roll * N * rad * (1 + (w.flat ? 7 : 0)) + (w.broken ? 1100 : 0)
       const free = w.om + ((w.td - Fl * rad) / w.I) * dt, db = (bk / w.I) * dt
