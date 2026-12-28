@@ -98,6 +98,30 @@ export const CARS = [
     drive: 'awd', rear: 0.62, diff: { lock: 0.35, preload: 60 }, brake: 8600, bias: 0.64, cda: 0.95, lift: 0.05, steerRatio: 15, lockAngle: 0.6,
     sound: { cyl: 6, disp: 3.498, pipe: 3.4, header: 0.5, rough: 0.35, bass: 0.9, bright: 0.6, turbo: 0.35, pops: 0.7, whistle: 0.4, induct: 0.6, uneven: 0.05 },
   },
+  {
+    id: 'leon', name: 'SEAT León FR «La Cápsula»', short: 'LA CÁPSULA', year: 2013, plate: '5018 CPS', bank: 'giulietta',
+    blurb: '1.8 TSI · 180 CV · SC de tres puertas',
+    mass: 1325, dim: [1.81, 1.434, 4.236], wheelbase: 2.601, track: [1.533, 1.504], frontWeight: 0.615, cg: 0.51,
+    tyre: { r: 0.317, w: 0.225, rim: 17, mu: 1.06 },
+    spring: [32000, 30000], arb: [17000, 17000], damp: [3100, 2900], travel: 0.09,
+    torque: [[800, 120], [1250, 250], [2000, 250], [3000, 250], [4000, 250], [5000, 250], [5500, 230], [6200, 204], [6600, 172]],
+    idle: 800, limit: 6600, boost: 1.2, lag: 0.3, inertia: 0.14,
+    gears: [3.769, 2.087, 1.469, 1.15, 0.921, 0.765], final: 3.65, reverse: 3.6, shift: 0.24,
+    drive: 'fwd', diff: { lock: 0.26, preload: 35 }, brake: 6700, bias: 0.69, cda: 0.65, lift: 0.04, steerRatio: 13.6, lockAngle: 0.6,
+    sound: { cyl: 4, disp: 1.798, pipe: 2.9, header: 0.46, rough: 0.34, bass: 0.6, bright: 0.68, turbo: 0.42, pops: 0.35, whistle: 0.4, induct: 0.6, uneven: 0.08 },
+  },
+  {
+    id: 'golf', name: 'Volkswagen Golf GTI «1 of 1»', short: '1 OF 1', year: 2011, plate: '0101 GTR', bank: 'i30n',
+    blurb: '2.0 TSI · 210 CV · doble escape central',
+    mass: 1375, dim: [1.786, 1.455, 4.213], wheelbase: 2.578, track: [1.539, 1.528], frontWeight: 0.615, cg: 0.51,
+    tyre: { r: 0.317, w: 0.225, rim: 18, mu: 1.09 },
+    spring: [35000, 33000], arb: [19000, 20000], damp: [3400, 3100], travel: 0.085,
+    torque: [[800, 130], [1300, 210], [1700, 280], [3000, 280], [4000, 280], [5200, 280], [5800, 254], [6200, 238], [6700, 205]],
+    idle: 800, limit: 6700, boost: 1.3, lag: 0.34, inertia: 0.15,
+    gears: [3.364, 2.087, 1.469, 1.097, 1.108, 0.927], finals: [3.938, 3.938, 3.938, 3.938, 3.087, 3.087], final: 3.938, reverse: 3.6, shift: 0.24,
+    drive: 'fwd', diff: { lock: 0.36, preload: 50 }, brake: 7100, bias: 0.69, cda: 0.70, lift: 0.03, steerRatio: 12.8, lockAngle: 0.6,
+    sound: { cyl: 4, disp: 1.984, pipe: 2.7, header: 0.44, rough: 0.4, bass: 0.76, bright: 0.66, turbo: 0.5, pops: 0.9, whistle: 0.5, induct: 0.65, uneven: 0.08 },
+  },
 ]
 // Patrulla de seguridad del campus (Nissan Qashqai 1.5 dCi, 2014-2017). No sale en el garaje: persigue al jugador en el Circuit UAB.
 export const PATROL = {

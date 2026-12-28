@@ -46,7 +46,8 @@ export class CarAudio {
   }
   samples(spec, node) {
     this.load('efx', node, 'efx')
-    if (BANKS.includes(spec.id)) this.load(spec.id, node, 'bank')
+    const b = spec.bank || spec.id
+    if (BANKS.includes(b)) this.load(b, node, 'bank')
   }
   build() {
     const c = this.ctx, g = (v = 1) => { const q = c.createGain(); q.gain.value = v; return q }, f = (type, fr, q = 0.7, gain = 0) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; b.gain.value = gain; return b }
