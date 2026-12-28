@@ -1,0 +1,41 @@
+#menu #openDaily,#daily header,.dailyTitle,.dailyHead,.dailyRoute,#dailyPace,#dailyForm div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#menu #openDaily{background:#242b2f;border-left:5px solid var(--km);padding:8px 12px;color:var(--km);font-weight:900;font-size:21px;font-style:italic;text-decoration:none}
+#openDaily small{font-weight:700;font-size:14px;color:var(--paper)}
+#menu #openDaily:hover{background:#344148}
+#daily{width:min(540px,94vw);padding:clamp(16px,3vw,28px);font-variant-numeric:tabular-nums;border-top:5px solid var(--km);border-radius:5px;background:linear-gradient(125deg,#22282def,#101315fa 60%);box-shadow:0 12px 60px #0008}
+#daily::backdrop{background:#080b0f80;backdrop-filter:blur(4px)}
+#daily header{font-size:15px;letter-spacing:.03em;font-weight:900;font-style:italic}
+#daily em,#dailyDate,#dailyPosition,#dailyHud,#dailyNotice,#dailyClock,#daily .mine td{color:var(--km)}
+#daily a{color:var(--paper);font-style:normal;text-decoration:none;font-weight:700}
+#daily a:hover{color:var(--km)}
+#daily h2{font-size:clamp(38px,6vw,58px);margin:18px 0}
+#dailyDate{font-size:24px;font-weight:900;font-style:italic}
+.dailyRoute{border-top:1px solid #ffffff26;padding-top:14px}
+#dailyStage{font-size:24px;font-weight:900;line-height:1.04}
+#dailyCourse,.dailyClock,.dailyRules,#dailyEmpty,#dailyStatus{color:#bdc6cc}
+#dailyCourse{font-size:15px}
+.dailyClock{text-align:right;font-size:13px;font-weight:600;white-space:nowrap}
+#dailyClock{display:block;font-size:23px}
+#dailyCar{font-weight:800;font-size:18px;margin:6px 0 16px}
+#dailyForm,#dailyPace{padding:10px 12px;background:#ffffff0b;border-left:3px solid var(--km)}
+#dailyForm label{display:block;margin-bottom:8px;font-weight:800}
+#dailyForm input{background:#101315;color:#fff;padding:9px 10px;border:1px solid #647079;border-radius:4px;font:inherit;min-width:0;flex:1}
+#dailyForm button,#dailyStart{background:var(--km);color:var(--ink);font-weight:900}
+#daily button:disabled{opacity:.55;cursor:default}
+.dailyHead{margin:18px 0 6px}
+.dailyHead h3{font-size:18px;font-style:italic;font-weight:900}
+#daily table{table-layout:auto;font-weight:700}
+#daily td{padding:7px 4px;color:var(--paper)}
+#daily td:nth-child(2){overflow-wrap:anywhere;max-width:160px}
+#daily td:nth-last-child(-n+2){text-align:right}
+#daily td:last-child{color:#abb4bd}
+#dailyTimes tr:first-child td:first-child{color:var(--km)}
+#daily .mine{background:#f3b81c0e}
+#dailyEmpty{font-size:15px;padding:12px 0;border-block:1px solid #ffffff18}
+#daily summary{margin-top:12px;font-weight:700;cursor:pointer}
+.dailyRules{margin-top:16px;font-size:14px}
+#dailyNotice:not(:empty){font-weight:700;margin:12px 0}
+#dailyStart{width:100%;margin-top:14px;text-align:left;padding:.55em .75em;font-style:italic;font-size:22px;background:var(--km) repeating-linear-gradient(101deg,#0000 0 9px,#d99d0899 9px 18px) right/60px 100% no-repeat}
+#dailyHud{display:block;width:fit-content;padding:3px 7px;background:var(--pan);margin-top:4px;font-style:italic}
+@media(max-height:620px){#menu #openDaily{font-size:17px;padding:4px 8px}#daily h2{margin:8px 0;font-size:36px}.dailyRules{margin-top:8px}#setup{max-height:94vh;overflow-y:auto}}
+@media(max-width:420px){#daily td{font-size:14px;padding:6px 2px}#dailyStage{font-size:20px}#dailyClock{font-size:20px}#dailyPace{font-size:14px;overflow-wrap:anywhere}}

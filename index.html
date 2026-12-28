@@ -7,6 +7,7 @@
 <meta name="description" content="Rally por la carretera de l'Arrabassada, reconstruida con datos reales.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f3b81c'/><path d='M7 26c0-9 18-7 18-20' stroke='%23111' stroke-width='5' fill='none'/></svg>">
 <link rel="stylesheet" href="src/game/ui.css">
+<link rel="stylesheet" href="src/game/daily.css">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -16,6 +17,7 @@
   <section id="card" class="spec"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><button id="bufm" hidden aria-pressed="false"></button></section>
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
+    <a id="openDaily" href="?daily=1"><span>Reto del día</span><small>3 intentos ↗</small></a>
     <div class="opts">
       <label>Tramo<select id="stage"></select></label>
       <label>Sentido<select id="dir"><option value="1">A Sant Cugat</option><option value="-1">A Barcelona</option></select></label>
@@ -29,8 +31,33 @@
   </section>
   <footer><span id="best"></span><a href="credits.html">Créditos y datos</a></footer>
 </main>
+<dialog id="daily" aria-labelledby="dailyTitle">
+  <header><span>NICUNIHUE <em>RACING</em></span><a href="./">Juego libre ↗</a></header>
+  <div class="dailyTitle"><h2 id="dailyTitle">Reto del día</h2><b id="dailyDate"></b></div>
+  <div id="dailyContent">
+    <div class="dailyRoute">
+      <div><h3 id="dailyStage"></h3><span id="dailyCourse"></span></div>
+      <div class="dailyClock">Próximo reto<b id="dailyClock"></b></div>
+    </div>
+    <p id="dailyCar"></p>
+    <form id="dailyForm" hidden>
+      <label for="dailyName">¿Cómo te llamas, piloto?</label>
+      <div><input id="dailyName" required minlength="2" maxlength="20" placeholder="Tu nombre" autocomplete="nickname"><button>Continuar</button></div>
+    </form>
+    <div id="dailyPace" hidden><b id="dailyPilot"></b><span id="dailyAttempts"></span></div>
+    <div class="dailyHead"><h3>Clasificación diaria</h3><span id="dailyPosition"></span></div>
+    <table aria-label="Clasificación diaria"><tbody id="dailyTimes"></tbody></table>
+    <p id="dailyEmpty">Todavía no hay tiempos. ¡Abre la clasificación!</p>
+    <details id="dailyHistory" hidden><summary>Últimos ganadores</summary><table><tbody id="dailyWinners"></tbody></table></details>
+    <small id="dailyStatus"></small>
+    <p class="dailyRules">Tres salidas hasta las 00:00 de Madrid. Cuenta tu mejor tiempo. Abandonar gasta un intento y recolocarte invalida la vuelta. Sin tráfico, SPM ni modos especiales.</p>
+  </div>
+  <p id="dailyNotice" role="status"></p>
+  <button id="dailyRetry" hidden>Reintentar</button>
+  <button id="dailyStart" hidden>Competir</button>
+</dialog>
 <div id="hud" hidden>
-  <div id="time"><b id="clock">0:00,0</b><span id="split"></span><div id="prog"><i></i></div><small id="kms"></small></div>
+  <div id="time"><b id="clock">0:00,0</b><span id="split"></span><div id="prog"><i></i></div><small id="kms"></small><b id="dailyHud" hidden></b></div>
   <div id="note"></div>
   <button id="pz" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4.5v16H4zM11.5 2H16v16h-4.5z" fill="currentColor"/></svg><b>Pausa</b><kbd>P</kbd></button>
   <div id="place"></div>
