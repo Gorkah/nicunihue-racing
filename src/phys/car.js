@@ -256,8 +256,11 @@ export class Car {
     const L = this.lattice, obs = this.world.obstacles(this.p[0], this.p[2]), V = hypot(...this.v)
     this.scrape = (this.scrape || 0) * (1 - 12 * dt); const g = this.gnd, R = this.R, half = this.spec.dim[1] / 2
     const low = this.lc !== 2 && (R[4] < 0.75 || this.grounded < 3 || this.time - (this.bottom ?? -1) < 0.1)
-    if (!obs.segs.length && !obs.circles.length && !low) return
+    const bl = this.spec.dim[2], boxes = (obs.boxes || []).filter((b) => hypot(b.x - this.p[0], b.z - this.p[2]) < b.L + b.W + bl / 2 + 0.6)
+    if (!obs.segs.length && !obs.circles.length && !boxes.length && !low) return
     let worst = 0
+    // cara por la que se entra en cada vehículo: la que tiene delante el centro del coche; en diagonal decide cada nodo
+    for (const b of boxes) { const X = this.p[0] - b.x, Z = this.p[2] - b.z, a = abs(X * b.fx + Z * b.fz) > b.L, u = abs(Z * b.fx - X * b.fz) > b.W; b.face = a === u ? 0 : a ? 1 : 2 }
     for (const a of L.surface) {
       const i = a * 3, lx = L.rest[i] + L.d[i], ly = L.rest[i + 1] + L.d[i + 1] - this.spec.cg, lz = L.rest[i + 2] + L.d[i + 2] + this.zoff - this.zcg
       const rx = R[0] * lx + R[1] * ly + R[2] * lz, ry = R[3] * lx + R[4] * ly + R[5] * lz, rz = R[6] * lx + R[7] * ly + R[8] * lz
@@ -269,6 +272,11 @@ export class Car {
         let nx = -dz / l, nz = dx / l; if ((this.p[0] - s.ax) * nx + (this.p[2] - s.az) * nz < 0) { nx = -nx; nz = -nz }
         const d = -((x - s.ax) * nx + (z - s.az) * nz) + s.pad
         if (d > 0 && d < 1.4) worst = max(worst, this.hit(a, d, nx, 0, nz, rx, ry, rz, s, 1, dt))
+      }
+      for (const b of boxes) {
+        if (y > b.top || y < b.bot) continue
+        const X = x - b.x, Z = z - b.z, A = X * b.fx + Z * b.fz, U = Z * b.fx - X * b.fz, da = b.L - abs(A), du = b.W - abs(U); if (da <= 0 || du <= 0) continue
+        if (b.face ? b.face === 1 : da < du) { const s = sign(A) || 1; worst = max(worst, this.hit(a, min(da, 0.8), b.fx * s, 0, b.fz * s, rx, ry, rz, b, 1, dt)) } else { const s = sign(U) || 1; worst = max(worst, this.hit(a, min(du, 0.8), -b.fz * s, 0, b.fx * s, rx, ry, rz, b, 1, dt)) }
       }
       if (low) { this.world.ground(x, z, g, 4); const d = (g.h - y) * g.n[1]; if (d > 0 && d < 1) worst = max(worst, this.hit(a, d, g.n[0], g.n[1], g.n[2], rx, ry, rz, GROUND, 1.6, dt)) }
     }
@@ -303,7 +311,9 @@ export class Car {
     if (worst > 1.2 && this.time - (this.lastHit || -1) > 0.12) { this.lastHit = this.time; this.impact = worst; this.impacts.push([worst, this.hx, this.hy, this.hz, this.hk]) }
   }
   hit(a, d, nx, ny, nz, rx, ry, rz, s, hard, dt) {
-    const o = this.w, vx = this.v[0] + o[1] * rz - o[2] * ry, vy = this.v[1] + o[2] * rx - o[0] * rz, vz = this.v[2] + o[0] * ry - o[1] * rx, vn = vx * nx + vy * ny + vz * nz
+    // contra algo que se mueve (tráfico) cuenta la velocidad relativa, y el otro recibe el mismo empujón
+    const o = this.w, B = s.body, X = B ? this.p[0] + rx - B.x : 0, Z = B ? this.p[2] + rz - B.z : 0
+    const vx = this.v[0] + o[1] * rz - o[2] * ry - (B ? B.vx + B.w * Z : 0), vy = this.v[1] + o[2] * rx - o[0] * rz, vz = this.v[2] + o[0] * ry - o[1] * rx - (B ? B.vz - B.w * X : 0), vn = vx * nx + vy * ny + vz * nz
     const L = this.lattice, i = a * 3, k = 480000, Fy = ((25000 / (0.2 + 0.8 * L.soft[a])) * hard) * (s.soft || 1)
     let F = k * d * (vn > 0 ? 0.1 : 1) - (vn < 0 ? vn * 2600 : 0)
     if (vn > 0 && s.kind === 'tree') F = min(F, 3500)
@@ -312,7 +322,7 @@ export class Car {
       if (cur < m * 0.98) { const c = this.inv(nx * crush, ny * crush, nz * crush), j = 0.86 + 0.28 * (((a * 7919) % 97) / 97); L.push(a, c[0] * j, c[1] * j, c[2] * j); F = min(F, Fy * (1 + 1.5 * (cur / m) ** 3 + 16 * max(0, d - 0.3))) } else F = min(F * (s.kind === 'tree' ? 3 : 1), Fy * 9)
     }
     const tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, vt = hypot(tx, ty, tz), mu = (s.mu ?? 0.4) * F * min(1, vt * 4), q = vt > 1e-4 ? mu / vt : 0
-    this.force(nx * F - tx * q, ny * F - ty * q, nz * F - tz * q, rx, ry, rz)
+    this.force(nx * F - tx * q, ny * F - ty * q, nz * F - tz * q, rx, ry, rz); if (B) B.push((tx * q - nx * F) * dt, (tz * q - nz * F) * dt, X, Z, -vn, nx, nz)
     if (vt > 1.5) { this.scrape = max(this.scrape, min(1, vt / 18) * min(1, F / 9000)); }
     this.hx = this.p[0] + rx; this.hy = this.p[1] + ry; this.hz = this.p[2] + rz; this.hk = s.kind || 'wall'; this.sp = [nx, nz]
     return -vn

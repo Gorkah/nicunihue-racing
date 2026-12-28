@@ -218,7 +218,8 @@ function signs({ scene, road, obs, H }) {
   const k = new Kit(), plane = new T.PlaneGeometry(0.72, 0.72)
   for (const j of road.junctions) if (j.main) for (let i = 8; i < road.n - 8; i++) for (const dir of [1, -1]) { // entrar: la distancia baja en el sentido de marcha
     const D = (n) => Math.hypot(road.x[n] - j.x, road.z[n] - j.z), R = j.r + 12; if (!(D(i) >= R && D(i + dir) < R)) continue
-    const p = road.at(i * 2, dir * (road.w[i] / 2 + 1.0), {}), y = H(p.x, p.z); k.at(p.x, y, p.z); k.rod([0, -0.2, 0], [0, 3.1, 0], 0.035, STEEL, 0.4, 0.7, 6); obs.circle(p.x, p.z, 0.05, y + 3, { kind: 'pole', soft: 0.35 })
+    // si ahí desemboca una calle, la señal se adelanta hasta la acera
+    let q = i, p; do { p = road.at(q * 2, dir * (road.w[q] / 2 + 1.0), {}); q -= dir } while (Math.abs(q - i) < 14 && road.streets?.some((v, n, l) => n % 3 === 0 && Math.hypot(v - p.x, l[n + 1] - p.z) < 5.5)); const y = H(p.x, p.z); k.at(p.x, y, p.z); k.rod([0, -0.2, 0], [0, 3.1, 0], 0.035, STEEL, 0.4, 0.7, 6); obs.circle(p.x, p.z, 0.05, y + 3, { kind: 'pole', soft: 0.35 })
     ;[giro, ceda].forEach((m, n) => { const o = new T.Mesh(plane, m); o.position.set(p.x - p.tx * dir * 0.05, y + 2.0 + n * 0.78, p.z - p.tz * dir * 0.05); o.rotation.y = Math.atan2(-p.tx * dir, -p.tz * dir); o.castShadow = true; scene.add(o) })
   }
   k.done(scene)

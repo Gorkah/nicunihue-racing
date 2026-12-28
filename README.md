@@ -6,7 +6,11 @@ Rally para navegador en la carretera de la Rabassada (BP-1417), de Barcelona a S
 
 ## Circuit UAB
 
-Selecciona Circuit UAB en Tramo o abre [el campus de Bellaterra](./?map=uab). Una vuelta de 4,6 km en sentido horario o antihorario, con tres parciales. Las vallas cierran las salidas ajenas al circuito en diez rotondas. La de Can Domènech se recorre dos veces. El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. [Datos y elaboración](tools/uab-data.md).
+Selecciona Circuit UAB en Tramo o abre [el campus de Bellaterra](./?map=uab). Una vuelta de 4,6 km en sentido horario o antihorario, con tres parciales. Las vallas cierran las salidas ajenas al circuito en diez rotondas. La de Can Domènech se recorre dos veces.
+
+El campus tiene además cuatro recorridos cerrados (Font del Carme, 1,9 km; Vila Universitària, 1,0 km; Volta de Bellaterra, 1,7 km; Gran Volta UAB, 4,5 km) y Exploración libre, sin crono ni vallas interiores. Por todos circula tráfico ligero y algún autobús que sale de la parada; se quita con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte.
+
+El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. [Datos y elaboración](tools/uab-data.md).
 
 ## Jugar en local
 

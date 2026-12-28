@@ -110,6 +110,7 @@ export function people(scene, H) {
   const tick = (dt, cam, car) => {
     dt = Math.min(dt, 0.05); t += dt; const cnt = [[0, 0, 0], [0, 0, 0]], c = car?.p, v = car?.v, sp = v ? Math.hypot(v[0], v[2]) : 0, vx = sp > 0.5 ? v[0] / sp : 0, vz = sp > 0.5 ? v[2] / sp : 0
     for (const p of list) {
+      if (p.only !== undefined && p.only !== api.mode) continue
       // andar por el recorrido aunque no se vea; es barato y así nunca aparecen parados
       if (p.path) {
         const w = p.path, calm = p.run > 0 ? 0 : 1; p.u += p.dir * p.v * dt * calm; if (p.u > w.L - 0.5) { p.u = w.L - 0.5; p.dir = -1 } else if (p.u < 0.5) { p.u = 0.5; p.dir = 1 }
@@ -140,5 +141,6 @@ export function people(scene, H) {
     }
     sets.forEach((q, f) => q.forEach((m, l) => { m.count = cnt[f][l]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; for (const a of m.at) a.needsUpdate = true }))
   }
-  return { add: (o) => { const p = add(o); p.face = p.yaw; return p }, tick, list, sets, r }
+  const api = { mode: 0, add: (o) => { const p = add(o); p.face = p.yaw; return p }, tick, list, sets, r }
+  return api
 }

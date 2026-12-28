@@ -64,7 +64,7 @@ def level(p,y,width,offset):
         y[~fixed]=gaussian_filter1d(y,1,mode='wrap')[~fixed]
     return junctions,mask
 
-def pavements(p,width,offset):
+def pavements(p,width,offset,streets=(),beyond=None):
     """Una acera continua por manzana. Abrir la calzada en las bocas de las glorietas."""
     from shapely import Point,LineString,Polygon,union_all,get_parts,constrained_delaunay_triangles
     tangent=np.roll(p,-1,axis=0)-np.roll(p,1,axis=0)
@@ -80,6 +80,9 @@ def pavements(p,width,offset):
             path=LineString([[x,z],[x,z]+v*(edge+9)])
             shapes.append(path.buffer(4.7 if arcs else 2.5,cap_style='flat'))
             cuts.append(LineString([[x,z]+v*(edge+5),[x,z]+v*(edge+13)]).buffer(7,cap_style='flat'))
+    # Calles que desembocan en el circuito: la acera se abre en la boca y acaba unos metros más adentro.
+    shapes.extend(streets)
+    if beyond is not None:cuts.append(beyond)
     road=union_all(shapes).buffer(1.3).buffer(-1.3).simplify(.05)
     # Limitar la longitud de los lados para que la malla siga la rasante.
     strip=road.buffer(2.12).difference(road).difference(union_all(cuts))

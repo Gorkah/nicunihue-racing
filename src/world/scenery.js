@@ -4,16 +4,16 @@ import { material } from './terrain.js'
 import { X0, Z0 } from './road.js'
 const M4 = (x, y, z, yaw = 0, pitch = 0, roll = 0) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ')), V(1, 1, 1))
 export class Obstacles {
-  constructor() { this.m = new Map(); this.S = 16; this.none = { segs: [], circles: [] }; this.memo = new Map() }
-  add(x, z, type, o) { const k = Math.floor(x / this.S) * 8192 + Math.floor(z / this.S); if (!this.m.has(k)) this.m.set(k, { segs: [], circles: [] }); const a = this.m.get(k)[type]; if (!a.includes(o)) a.push(o) }
+  constructor() { this.m = new Map(); this.S = 16; this.none = { segs: [], circles: [], boxes: [] }; this.memo = new Map() }
+  add(x, z, type, o) { const k = Math.floor(x / this.S) * 8192 + Math.floor(z / this.S); if (!this.m.has(k)) this.m.set(k, { segs: [], circles: [], boxes: [] }); const a = this.m.get(k)[type]; if (!a.includes(o)) a.push(o) }
   seg(ax, az, bx, bz, bot, top, o = {}) { const len = Math.hypot(bx - ax, bz - az); if (len < 0.05) return; const s = { ax, az, bx, bz, len, bot, top, pad: 0, mu: 0.4, ...o }; for (let t = 0; t <= len + 4; t += 4) { const f = Math.min(1, t / len); this.add(ax + (bx - ax) * f, az + (bz - az) * f, 'segs', s) } }
-  // vehículo parado: contorno cerrado, para que también choquen el morro y la zaga (x, z = centro; dx, dz = dirección)
-  box(x, z, dx, dz, L, W, bot, top, o = {}) { const c = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [x + dx * L * a - dz * W * b, z + dz * L * a + dx * W * b]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; this.seg(p[0], p[1], q[0], q[1], bot, top, o) }) }
+  // vehículo: caja orientada (x, z = centro; fx, fz = dirección; L, W = semiejes). La física elige la cara por la que se entra
+  box(x, z, fx, fz, L, W, bot, top, o = {}) { const l = Math.hypot(fx, fz), b = { x, z, fx: fx / l, fz: fz / l, L, W, bot, top, mu: 0.4, ...o }; for (let a = -L; a <= L + 0.01; a += L / 3) for (const q of [-W, 0, W]) this.add(x + b.fx * a - b.fz * q, z + b.fz * a + b.fx * q, 'boxes', b); return b }
   circle(x, z, r, top, o = {}) { const c = { x, z, r, top, mu: 0.5, ...o }; this.add(x, z, 'circles', c); return c }
   near(x, z) {
     const i = Math.floor(x / this.S - 0.5), j = Math.floor(z / this.S - 0.5), id = i * 8192 + j, hit = this.memo.get(id); if (hit) return hit
-    const segs = new Set(), circles = []; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const c = this.m.get((i + a) * 8192 + j + b); if (c) { c.segs.forEach((s) => segs.add(s)); circles.push(...c.circles) } }
-    const res = { segs: [...segs], circles }; if (this.memo.size > 64) this.memo.clear(); this.memo.set(id, res); return res
+    const on = (s) => s.mode === undefined || s.mode === this.mode, segs = new Set(), boxes = new Set(), circles = []; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const c = this.m.get((i + a) * 8192 + j + b); if (c) { c.segs.forEach((s) => on(s) && segs.add(s)); c.boxes.forEach((s) => on(s) && boxes.add(s)); circles.push(...c.circles) } }
+    const res = { segs: [...segs], circles, boxes: [...boxes] }; if (this.memo.size > 64) this.memo.clear(); this.memo.set(id, res); return res
   }
 }
 export function asphaltMat(tex, minor) {

@@ -20,8 +20,10 @@ for (const lane of [-4,-3,-2,0,2,3,4]) {
 }
 // Solo se omite el dibujo 2D de las flechas. Colisiones y geometría usan la escena real.
 globalThis.document = {createElement:()=>({getContext:()=>({fillRect(){},beginPath(){},lineTo(){},fill(){}})})}
-const obs = new Obstacles(),scene = new T.Scene()
-roundabouts(scene,road,obs,{floor:null,asphalt:null,asphaltN:null})
+const obs = new Obstacles(),scene = new T.Scene(),streets=JSON.parse(data('carrers.json'))
+obs.mode=0
+roundabouts(scene,road,obs,{floor:null,asphalt:null,asphaltN:null},streets.stubs)
+for(const [ax,az,bx,bz] of streets.main)obs.seg(ax,az,bx,bz,0,1,{closure:true,mode:0})
 const barriers = [...new Set([...obs.m.values()].flatMap(cell=>cell.segs))].filter(o=>o.closure)
 for(const j of junctions) {
   const count=barriers.filter(o=>Math.hypot(j.x-o.ax,j.z-o.az)<j.r+12).length

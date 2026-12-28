@@ -35,6 +35,8 @@ export class Patrol {
     this.lane = this.flank = this.retry = this.dare = this.burst = this.emit = 0; c.bufaOn = false; c.bufa = 0; c.lastHit = -1
     this.dir = dir; this.state = 'wait'; this.t = 0; this.live = 0.5; this.gap = 999; this.smoke = 0; this.blink = 0; this.seen = 0; this.low = 0; this.horn = 0; this.ev = []; this.m.root.visible = true; pose(c, this.m)
   }
+  // en las otras rutas no sale
+  off() { this.reset(this.dir || 1); this.state = 'off'; this.live = 0; this.dist = 999; this.m.root.visible = false }
   get near() { return this.live > 0 }
   // un paso de física: solo cuando se mueve o hace falta asentarla
   step(dt, player) {
@@ -130,7 +132,7 @@ export class Patrol {
       const close = gap > 40 ? 15 : gap > 15 ? 12 : calm ? (gap > 5 ? 7 : 4) : clamp((gap - 4.5) * 1.1, -6, 6), want = min(lim * (gap < 15 ? 1.06 : 0.93), this.flank > 0 ? av + clamp(gap + 5.2, -3, 5) : gap < -1 ? max(3, av - 3) : max(av, calm ? 5 : 0) + close), e = want - v
       I.gas = e > 0 ? min(1, 0.25 + e * 0.5) : 0; I.brake = e < -0.8 ? min(1, -e * 0.22) : 0; c.bufaOn = e > 1.2
       // de lejos sigue el carril; de cerca apunta a la zaga del jugador
-      const la = 5 + v * 0.38, u = clamp(pl.u, -pl0(R, pl) - 0.4, pl0(R, pl) + 0.4), k = clamp((22 - gap) / 14, 0, 1), lat = wide ? this.lane * min(2, pl0(R, pr) - 1.2) : gap < 0 && this.t < 3 ? d * (pl0(R, pr) - 0.8) : d * 1.45 + (u - d * 1.45) * k, s = (((pr.s + d * la) % R.L) + R.L) % R.L, t = R.at(clamp(s, 2, R.L - 2.1), lat, {}); let tx = t.x, tz = t.z
+      const la = 5 + v * 0.38, u = clamp(pl.u, -pl0(R, pl) - 0.4, pl0(R, pl) + 0.4), k = clamp((22 - gap) / 14, 0, 1), lat = wide ? this.lane * min(2, pl0(R, pr) - 1.2) : gap < 0 && this.t < 3 ? d * (pl0(R, pr) - 0.8) : d * 1.45 + (u - d * 1.45) * k, s = (((pr.s + d * la) % R.L) + R.L) % R.L, t = R.at(clamp(s, 2, R.L - 2.1), this.W.traffic ? this.W.traffic.dodge(R, pr.s, d, lat, v) : lat, {}); let tx = t.x, tz = t.z
       if (!wide && calm && gap > -0.6 && gap < 7 && abs(pl.u) < pl0(R, pl) + 1.2) { const q = clamp((7 - gap) / 5, 0, 1), m = max(0.15, gap / max(2, v)), X = oa[0] + a.v[0] * m, Z = oa[2] + a.v[2] * m; tx += (X - tx) * q; tz += (Z - tz) * q }
       const o = c.inv(tx - c.p[0], 0, tz - c.p[2]), L = max(4, hypot(o[0], o[2])), ang = atan2(o[0], max(0.5, -o[2])), del = atan((2 * SPEC.wheelbase * Math.sin(ang)) / L) * (1 + v * v * 0.0011); I.steer = clamp(del / (SPEC.lockAngle * (0.42 + 0.58 / (1 + v * 0.05))), -1, 1)
       if ((this.horn -= dt) < -2.6) this.horn = gap < 30 ? 0.7 : 0.35

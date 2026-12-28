@@ -33,11 +33,23 @@ Después de `tools/uab_detall.py`, ejecuta `python3 tools/uab_vida.py CARPETA` c
 
 - `src/world/campusLife.js` coloca a la gente, los autobuses y las colas. Recorta una cola donde la calle tiene un escalón o demasiada pendiente.
 - `src/world/campusPeople.js` contiene el modelo de persona, sus animaciones y la forma en que se aparta del coche. Nadie es un obstáculo ni puede ser atropellado.
-- Los vehículos parados chocan con un contorno cerrado (`box` en `src/world/scenery.js`), también los aparcados.
+- Los vehículos parados chocan con una caja orientada (`box` en `src/world/scenery.js`), también los aparcados.
 
 Los caminos y las calles proceden de OpenStreetMap. Las personas y las colas son inventadas.
 
 - `src/world/campusBus.js` modela el autobús L3 de Sarbus (Moventis) sobre una foto del usuario. La matrícula y el anuncio del lateral son inventados.
+
+## Calles, recorridos y exploración libre
+
+Después de `tools/uab_vida.py`, ejecuta `python3 tools/uab_carrers.py CARPETA`, una sola vez sobre datos recién generados. Tarda unos 20 s. Hace transitables 12 km de calles de OpenStreetMap: talla la rasante en el terreno, aparta árboles, farolas y aparcados, y escribe `data/uab/carrers.json` y `carrers.bin` con el firme, los cuatro recorridos, sus vallas y su público. `src/world/streets.js` los carga. `W.mode(k)` elige: 0 circuito, 1-4 recorridos, 5 exploración libre; `W.way` es el eje del recorrido activo. La rampa que cierra la Volta de Bellaterra es inventada: en la realidad esas dos calles no se tocan.
+
+## Tráfico en movimiento
+
+`src/game/traffic.js` mueve hasta diez coches (uno cada 430 m) y dos autobuses. Van a 30-40 km/h por su carril, frenan en las curvas y ante lo que tengan delante, y se arriman si viene la patrulla. El reparto es siempre el mismo en cada recorrido. Al recibir un golpe pasan a ser un cuerpo suelto que resbala, se abolla y se queda con las luces de avería; vuelven a circular cuando el jugador está a más de 260 m. El autobús pone el intermitente cuando te acercas, sale al carril y para en la siguiente parada.
+
+Los coches son los del juego, simplificados en `assets/cars/transit.bin` a 12.000 triángulos. Para rehacerlo: genera las carrocerías con `paso` 0,042, ejecuta `cuina()` de `tools/cuina.js` en un servidor que las sirva y acepte POST en `/save`, y reduce el resultado con `node tools/simplifica.mjs ENTRADA assets/cars/transit.bin`.
+
+Pruebas en la consola con `tools/pruebas.js`: `vueltas('i20', { traf: true })` da una vuelta sin dibujar a cada recorrido y `choque('i20', 100, { dir: -1 })` mide un golpe contra el tráfico.
 
 ## La patrulla de la SPM
 

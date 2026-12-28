@@ -1,12 +1,13 @@
 import * as T from '../../lib/three.module.js'
 import { Geo, hex, canvas } from './util.js'
 import { asphaltMat } from './scenery.js'
+import { barrier as fence } from './streets.js'
 
 // La trayectoria del cronómetro solo recorre parte de la glorieta.
 // El pavimento y los cierres siguen el anillo completo en ambos sentidos.
-export function roundabouts(scene, road, obs, tex) {
+export function roundabouts(scene, road, obs, tex, stubs) {
   const concrete = new Geo(), rails = new Geo(), paint = new Geo(), asphalt = new Geo()
-  const red = hex(0xe32619), white = hex(0xfff9ed), silver = hex(0x858f95), dark = hex(0x333735)
+  const white = hex(0xfff9ed), silver = hex(0x858f95)
   const rad = Math.PI / 180
   const lawn = new Geo()
   const board = new T.MeshStandardMaterial({map:canvas(512,128,c=>{
@@ -19,23 +20,7 @@ export function roundabouts(scene, road, obs, tex) {
     }
   })})
   const panel = new T.PlaneGeometry(2.6,.65)
-  const barrier = (a,b) => {
-    const [x,y,z]=a, dx=b[0]-x,dz=b[2]-z, len=Math.hypot(dx,dz)
-    const n=Math.ceil(len/2.5), w=len/n
-    const base=new T.Matrix4().makeRotationY(Math.atan2(-dz,dx)).setPosition(x,y,z)
-    const box=(u,h,l,t,d,col)=>rails.box(base.clone().multiply(new T.Matrix4().makeTranslation(u,h,0)),l,t,d,col)
-    for(let i=0;i<=n;i++) {
-      const u=i*w
-      box(u,.54,.055,1.08,.055,silver)
-      box(u,.055,.23,.11,.73,dark)
-      if(i===n)break
-      box(u+w/2,.27,w,.045,.045,silver)
-      box(u+w/2,1.02,w,.05,.05,silver)
-      for(let j=0;j<12;j++)box(u+(j+.5)*w/12,.55,.026,.55,.026,silver)
-      for(let j=0;j<6;j++)box(u+(j+.5)*w/6,.86,w/6,.24,.082,j%2?white:red)
-    }
-    obs.seg(x,z,b[0],b[2],y-.26,y+1.1,{pad:.09,kind:'rail',soft:1.1,closure:true})
-  }
+  const shut = new Geo(), barrier = (a,b,main) => main ? fence(shut,obs,a,b,{mode:0}) : fence(rails,obs,a,b)
   for(const j of road.junctions) {
     const {x,z,y,r,exits,main}=j
     const half=main?5.25:2.65, inner=r-half, outer=r+half
@@ -79,7 +64,7 @@ export function roundabouts(scene, road, obs, tex) {
         const angles=span<25?[i+span/2]:[i+4,i+span-5]
         for (const deg of angles) {
           const a=deg*rad
-          barrier(pt(a,inner,.02),pt(a,outer,.02))
+          barrier(pt(a,inner,.02),pt(a,outer,.02),true)
         }
       }
       // Flechas a ambos lados de la isleta para las dos orientaciones de carrera.
@@ -100,7 +85,9 @@ export function roundabouts(scene, road, obs, tex) {
       }
     }
     // Ramales visibles tras las vallas.
+    // en las glorietas del circuito con calle detrás los abre y los cierra streets.js
     for(const angle of exits) {
+      if(main && !stubs.some(([k,g])=>road.junctions[k]===j && g===angle)) continue
       const a=angle*rad, dx=Math.cos(a), dz=Math.sin(a)
       const point=(d,u,h)=>[x+dx*d-dz*u,y+h,z+dz*d+dx*u]
       const w=main?4.7:2.5
@@ -125,4 +112,5 @@ export function roundabouts(scene, road, obs, tex) {
       Object.assign(mesh.material,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
     }
   }
+  return shut.mesh(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.79}),null)
 }
