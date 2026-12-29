@@ -16,6 +16,7 @@ export function botStep(bot,way,stage,dt,wet,pack) {
     const bend=Math.hypot(a.tx-b.tx,a.tz-b.tz)/12
     target=Math.min(target,Math.sqrt((wet?6:8)/Math.max(.001,bend)+dist*12))
   }
+  target *= bot.skill ?? 1
   const lane = Math.max(.25,Math.min(1.55,p.hw-1))
   let aim = bot.side*lane
   for (const other of pack) {
@@ -47,6 +48,7 @@ export function collisions(world,spec) {
   const forward=new T.Vector3()
   return {
     clear(){ active.length=0 },
+    dispose(){ active.length=0; world.obstacles=near },
     add(p) {
       const {x,y,z}=p.car.position
       forward.set(0,0,-1).applyQuaternion(p.car.quaternion).setY(0).normalize()
@@ -63,4 +65,55 @@ export function collisions(world,spec) {
       active.push({x,z,fx,fz,L:length/2-.05,W:width/2-.04,bot:y+.08,top:y+height,mu:.25,soft:.7,kind:'car',body})
     }
   }
+}
+
+// Copia solo la representación. userData contiene referencias a ruedas y texturas GPU.
+// piel: { model, color } da al rival su propio color y una chapa entera; sin ella comparte los golpes y las luces del jugador
+export function ghost(source, name, height, piel) {
+  const own = new Map()
+  const skin = m => {
+    if (!piel || !m.customProgramCacheKey().startsWith('df')) return m
+    if (own.has(m)) return own.get(m)
+    const c = m.clone(), brake = piel.model.lights.L?.brake
+    c.userData = {}
+    c.customProgramCacheKey = m.customProgramCacheKey
+    c.onBeforeCompile = (s, r) => {
+      m.onBeforeCompile(s, r)
+      for (const k in s.uniforms) if (s.uniforms[k] === brake) s.uniforms[k] = {value:0}
+      Object.assign(s.uniforms, {dfOn:{value:0}, dirt:{value:0}})
+    }
+    if (m.userData.b0 !== undefined) c.emissiveIntensity = m.userData.b0
+    if (m === [piel.model.paint].flat()[0]) c.color.set(piel.color)
+    own.set(m, c)
+    return c
+  }
+  function mesh(o) {
+    const target = o.isMesh ? new T.Mesh(o.geometry,Array.isArray(o.material) ? o.material.map(skin) : skin(o.material)) : new T.Group()
+    target.position.copy(o.position)
+    target.quaternion.copy(o.quaternion)
+    target.scale.copy(o.scale)
+    target.visible = o.visible
+    for (const child of o.children) if (child.visible && (child.isMesh || child.children.length)) target.add(mesh(child))
+    return target
+  }
+  const car = mesh(source)
+  car.name = 'online-rival'
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 96
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#101519de'
+  ctx.fillRect(0,0,512,96)
+  ctx.fillStyle = '#ffcb36'
+  ctx.font = 'bold 52px system-ui'
+  ctx.textAlign = 'center'
+  ctx.fillText(name,256,66,478)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const tag = new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
+  tag.position.y = height+.56
+  tag.scale.set(2.4,.45,1)
+  car.add(tag)
+  car.visible = false
+  return {car, tag, dispose(){car.removeFromParent(); map.dispose(); tag.material.dispose(); for (const m of own.values()) m.dispose()}}
 }

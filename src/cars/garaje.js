@@ -1,0 +1,2 @@
+// Nombre corto y color de cada coche en el garaje y en la clasificación
+export const GARAJE = { abarth: ['Abarth 595', '#50565c'], i30n: ['i30 N', '#7fb0ea'], focus: ['Focus ST', '#050607'], giulietta: ['Giulietta', '#f2f2f0'], a3: ['Audi A3', '#1d3570'], i20: ['i20 N Line', '#f2f2f0'], suzu: ['Suzu', '#8c9094'], leon: ['La Cápsula', '#c4121b'], golf: ['1 of 1', '#454c54'], golfito: ['Golfito', '#0b0c14'], tesla: ['Model 3', '#f2f2f0'], espace: ['Battle Bus', '#f2f2f0'] }

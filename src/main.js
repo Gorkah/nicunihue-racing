@@ -1,4 +1,7 @@
-import { lobby, readRoom, roomURL } from './game/online.js?v=2'
+import { lobby, readRoom, roomURL } from './game/online.js?v=3'
+import { Carrera } from './game/carrera.js'
+import { crearMenu, FICHA, GARAJE } from './game/menu.js'
+import { puesto } from './game/puestos.js'
 import { restorePosts, updateFlights } from './world/breakables.js'
 import * as T from '../lib/three.module.js'
 import { createWorld } from './world/world.js'
@@ -19,8 +22,7 @@ import { Input, bindTouch, tap } from './game/input.js?v=dedo2'
 import { Ayuda } from './game/ayuda.js'
 import { paceNotes, say, CoDriver } from './game/notes.js'
 import { dailyMode, dailyTime, invited } from './game/daily.js?v=dedo2'
-import { Hud, fmt } from './game/hud.js?v=2'
-import { plano } from './game/plano.js'
+import { Hud, fmt } from './game/hud.js?v=3'
 import { Loro } from './game/loro.js'
 const $ = (i) => document.getElementById(i), V = (...a) => new T.Vector3(...a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('palms2.' + k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('palms2.' + k, JSON.stringify(v)) } catch { } } }
@@ -62,7 +64,7 @@ const canvas = $('view'), renderer = new T.WebGLRenderer({ canvas, antialias: fa
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.1, 21000), post = new Post(renderer), input = new Input(), audio = new CarAudio(), co = new CoDriver()
 // pantalla táctil en la mano: ahí se empieza con los mandos fáciles y, si es un móvil, con gráficos ligeros
 const coarse = matchMedia('(pointer: coarse)').matches, phone = coarse && Math.min(screen.width, screen.height) < 600
-const opt = { car: 'abarth', stage: 0, dir: 1, assist: 1, gearbox: 1, wet: 0, hora: 1, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup, ...room?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
+const opt = { car: 'abarth', stage: 3, dir: 1, modo: 'carrera', nivel: 1, assist: 1, gearbox: 1, wet: 0, hora: 1, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, ult: 3, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup, ...room?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
 // El reglamento del reto no sustituye los ajustes del garaje.
 function saveOptions() {
   if (!daily && !room) return store.set('opt', opt)
@@ -71,12 +73,10 @@ function saveOptions() {
 }
 const freeIndex = 9, isFree = () => opt.stage === freeIndex
 if (!STAGES[opt.stage] || mapOf(opt.stage) !== map) opt.stage = STAGES.findIndex((s) => s[4] === map)
+if (isFree() ? !['libre', 'online'].includes(opt.modo) : opt.modo === 'libre') opt.modo = isFree() ? 'libre' : 'carrera'
+// carrera contra los tres rivales: sin tráfico, sin SPM y sin modos especiales
+const corre = () => !daily && !room && opt.modo === 'carrera' && !isFree()
 document.title = 'Nicunihue Racing — ' + MAPS[map].name
-document.querySelector('.km b').textContent = MAPS[map].road
-document.querySelector('.km span').textContent = MAPS[map].from
-function senses() {
-  $('dir').parentNode.firstChild.textContent = isFree() ? 'Salida' : 'Sentido'
-  sense(opt.stage).forEach((t, i) => ($('dir').options[i].text = t)) }
 // recorrido vallado del campus que toca: 0 el circuito, 1… los demás
 const fenced = () => (isFree() ? W.streets.free : STAGES[opt.stage][5])
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, traffic = null, state = 'load', scaleQ = 1, acc = 0, archs = []
@@ -113,13 +113,13 @@ function pose(s, dir) {
     return {x,y:g.h,z,yaw:Math.atan2(-.139,-1),n:g.n}
   }
   const lane = dir * Math.max(0, W.way.at(s, 0, {}).hw * 0.45), p = W.way.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0, p.y + 0.6); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
-function place() { restorePosts(W.obs); endShot(); $('pursuit').hidden = true; if (campus) W.mode(fenced()); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(campus ? fenced() : 0, opt.dir, !!+opt.traffic, s.a); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); const title = STAGES[opt.stage][0].toUpperCase(); archs = campus && !W.way.open ? (isFree() ? [] : [arch(W.way, 0, opt.stage === 4 ? title + ' · META' : title, '#007750')]) : [arch(W.way, s.a + 8 * opt.dir, 'SALIDA · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), campus ? '#007750' : '#d3261c'), arch(W.way, s.b, 'META · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); spm?.reset(opt.dir, isFree()) }
+function place() { restorePosts(W.obs); endShot(); $('pursuit').hidden = true; if (campus) W.mode(fenced()); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(campus ? fenced() : 0, opt.dir, !corre() && !!+opt.traffic, s.a); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); const title = STAGES[opt.stage][0].toUpperCase(); archs = campus && !W.way.open ? (isFree() ? [] : [arch(W.way, 0, opt.stage === 4 ? title + ' · META' : title, '#007750')]) : [arch(W.way, s.a + 8 * opt.dir, 'SALIDA · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), campus ? '#007750' : '#d3261c'), arch(W.way, s.b, 'META · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); if (corre()) spm?.units.forEach((u) => u.off()); else spm?.reset(opt.dir, isFree()) }
 // ---------- menú ----------
 const power = (s) => s.hp || Math.round(Math.max(...s.torque.map(([r, t]) => (r * t) / 7023.5)))
-function paintUI() { const s = G.spec; $('bufm').hidden = !mode(); $('bufm').textContent = mode()?.name || ''; $('cname').textContent = s.name; $('cblurb').textContent = s.blurb; const hp = power(s), nm = Math.max(...s.torque.map((q) => q[1])); $('cspec').innerHTML = [['Potencia', hp + ' CV', hp / 520], ['Par', nm + ' Nm', nm / 660], ['Peso', s.mass + ' kg', s.mass / 2100]].map(([a, b, v]) => `<div><dt>${a}</dt><dd>${b}</dd><i style="--v:${Math.min(1, v).toFixed(2)}"></i></div>`).join(''); for (const b of $('cars').children) b.setAttribute('aria-checked', b.dataset.id === s.id); best() }
+function paintUI() { const s = G.spec, [cien, top, mu] = FICHA[s.id]; $('cname').textContent = s.name; $('cblurb').textContent = s.blurb; $('cspec').innerHTML = [['De 0 a 100', cien.toFixed(1).replace('.', ',') + ' s', (11 - cien) / 6.5], ['Velocidad punta', top + ' km/h', (top - 120) / 160], ['Agarre', mu.toFixed(2).replace('.', ',') + ' g', (mu - 0.9) / 0.22]].map(([a, b, v]) => `<div><dt>${a}</dt><dd>${b}</dd><i style="--v:${clamp(v, 0.08, 1).toFixed(2)}"></i></div>`).join(''); for (const b of $('cars').children) b.setAttribute('aria-checked', b.dataset.id === s.id); menu?.pinta() }
 // Modos especiales: el A3 bufa y la Battle Bus sale con launch control a una rueda... a dos
 const MODES = { a3: { opt: 'bufa', name: 'Modo bufada', msg: '¡Bufando!' }, espace: { opt: 'lc', name: 'Launch control', msg: 'Launch control: para, pisa freno y gas' }, leon: { opt: 'taz', name: 'Demonio de Tasmania', msg: '¡El demonio anda suelto!' }, golf: { opt: 'loro', name: 'Modo loro', msg: '¡Escudo de loro!' } }
-const mode = () => daily || room ? undefined : MODES[G.spec.id]
+const mode = () => daily || room || corre() ? undefined : MODES[G.spec.id]
 function bufada(on, quiet) { const c = G.c, m = mode(); on = !!on && !!m; c.bufaOn = on && m.opt === 'bufa'; c.lcOn = on && m.opt === 'lc'; c.tazOn = on && m.opt === 'taz'; c.loroOn = on && m.opt === 'loro'; G.modeOn = on; for (const i of ['bufa', 'bufm']) $(i).setAttribute('aria-pressed', on); if (on && !quiet) { if (c.bufaOn) { c.puff = 1; G.burst = 0.55; camI.sh = Math.max(camI.sh, 0.05) } hud.msg(m.msg); if (c.tazOn && state !== 'count') polvora(); if (c.loroOn) { audio.shot('loro', 0.7); G.shield && (G.shield.flap = 1) } } if (on) G.bufaUsed = true }
 // El grito del Demonio: «¡Pólvora!», remolino, llamarada y, cuando acaba, entra el hard techno
 function polvora() { const n = performance.now(); G.cry = n; G.preview = n + 9000; G.whirl = 1.3; G.fire = 0.9; G.fk = 1.6; camI.sh = Math.max(camI.sh, 0.12); input.rumble(1, 600); audio.shot('polvora', 1.8); hud.msg('¡¡¡PÓLVORA!!!', 2.4) }
@@ -132,45 +132,59 @@ function lore(prog) {
   // solo el aviso: el coche sigue corriendo igual
   if (G.spec.id === 'giulietta' && !G.fault && prog > G.breakAt) { G.fault = true; hud.alarm(true); audio.chime(); co.speak('Avería de motor. Otra vez.', true) }
 }
-let plan = null
+let menu = null
 const key = (car = opt.car, b = !!MODES[car] && (state === 'menu' ? opt[MODES[car].opt] : G?.bufaUsed)) => `${MAPS[map].key}t.${car}.${opt.stage}.${opt.dir}.${opt.wet}${+opt.traffic ? '.t' : ''}${b ? '.b' : ''}`
 // la mejor marca del tramo con cualquier coche y modo, en las mismas condiciones
 const record = () => CARS.flatMap((c) => [false, true].map((b) => ({ c, t: store.get(key(c.id, b))?.t }))).filter((q) => q.t > 0).sort((x, y) => x.t - y.t)[0]
-function best() { plan?.(stage(), opt.dir, isFree()); const b = store.get(key()), top = record(); if (isFree()) { $('best').textContent = 'Sin crono ni vallas: ve por donde quieras'; return } $('best').textContent = (b ? `Mejor tiempo: ${fmt(b.t)}` : 'Sin tiempo con este coche') + (!top ? ' en este tramo' : b && top.t === b.t ? ', récord del tramo' : `. Récord del tramo: ${fmt(top.t)} con ${top.c.name}`) }
-function menuUI() {
-  const L = { suzu: ['Suzu', '#8c9094'], abarth: ['Abarth 595', '#50565c'], focus: ['Focus ST', '#050607'], giulietta: ['Giulietta', '#f2f2f0'], i30n: ['i30 N', '#7fb0ea'], a3: ['Audi A3', '#1d3570'], i20: ['i20 N Line', '#f2f2f0'], leon: ['La Cápsula', '#c4121b'], golf: ['1 of 1', '#454c54'], golfito: ['Golfito', '#0b0c14'], tesla: ['Model 3', '#f2f2f0'], espace: ['Battle Bus', '#f2f2f0'] }; $('cars').innerHTML = ''; for (const id in L) { const c = CARS.find((q) => q.id === id); if (!c) continue; const b = document.createElement('button'); b.dataset.id = id; b.setAttribute('role', 'radio'); b.innerHTML = `<i style="background:${L[id][1]}"></i><span><b>${L[id][0]}</b><small>${power(c)} CV</small></span>`; b.onclick = () => { audio.resume(); setCar(id) }; $('cars').append(b) }
-  // recorridos por mapa, de más corto a más largo salvo el principal; la exploración, al final
-  const span = ([, a, b, l]) => (b < 0 ? l + b : b) - a, main = [0, 4, 17, 19], order = (i) => (i === freeIndex ? 1e9 : main.includes(i) ? 0 : span(STAGES[i]))
-  $('stage').innerHTML = Object.entries(MAPS).map(([m, q]) => `<optgroup label="${q.name}">${STAGES.map((s, i) => i).filter((i) => mapOf(i) === m).sort((a, b) => order(a) - order(b)).map((i) => `<option value="${i}">${STAGES[i][0]}${i === freeIndex ? '' : ` · ${(span(STAGES[i]) / 1000).toFixed(1).replace('.', ',')} km`}</option>`).join('')}</optgroup>`).join('')
-  senses()
-  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'hora', 'traffic', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; saveOptions(); if (k === 'stage' && mapOf(opt.stage) !== map) {
-    const url = new URL(location.href), to = mapOf(opt.stage)
-    if (to) url.searchParams.set('map', to)
-    else url.searchParams.delete('map')
-    location.assign(url)
-    return
-  }
-  if (k === 'stage') senses(); if (k === 'gfx') size(); if (k === 'wet' || k === 'hora') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
-  const picks = [...document.querySelectorAll('[data-o]')]; for (const e of picks) { const k = e.dataset.o; if (!e.options.length) e.innerHTML = picks.find((q) => q.dataset.o === k).innerHTML; e.value = opt[k]; e.onchange = () => { opt[k] = +e.value; for (const q of picks) if (q.dataset.o === k) q.value = opt[k]; saveOptions(); pads() } }
-  $('openRoom').onclick = () => location.assign(roomURL('new',opt))
-  $('dailyTag').textContent = invited() ? '3 salidas ↗︎' : 'Con invitación ↗︎'
-  $('start').onclick = () => start(); $('bufm').onclick = () => { const k = mode()?.opt; if (!k) return; opt[k] = !opt[k]; saveOptions(); audio.start(G.spec).catch(console.warn).finally(() => bufada(opt[k])); best() }; tap($('pz'), () => { act('pause'); $('pz').blur() }); tap($('bufa'), () => { act('bufa'); $('bufa').blur() }); const r = $('rev'); r.onpointerdown = () => { G.revOn = 1; audio.start(G.spec).catch(console.warn) }; r.onpointerup = r.onpointercancel = r.onpointerleave = () => (G.revOn = 0); r.onkeydown = (e) => { if (e.code === 'Space' && !e.repeat) { audio.start(G.spec).catch(console.warn); G.revOn = 1 } }; r.onkeyup = () => (G.revOn = 0); $('seat').onclick = () => { G.seat = !G.seat; $('seat').textContent = G.seat ? 'Ver exterior' : 'Ver interior' }
+// Cambia de circuito; los de otro mapa se cargan aparte
+function elegir(i) {
+  opt.stage = i; saveOptions()
+  if (mapOf(i) !== map) { const url = new URL(location.href), to = mapOf(i); to ? url.searchParams.set('map', to) : url.searchParams.delete('map'); return location.assign(url) }
+  place(); menu.pinta()
+}
+function cambia(k) { saveOptions(); if (k === 'wet' || k === 'hora') { weather(); envDirty = 2 } if (state === 'menu') place() }
+function menuUI(tramos) {
+  menu = crearMenu({ STAGES, mapOf, sense, libre: freeIndex, opt, store, MODES, W, tramos, elegir, cambia, marca: () => store.get(key()), record })
+  $('cars').replaceChildren(...Object.entries(GARAJE).map(([id, [name, color]]) => { const b = document.createElement('button'); b.dataset.id = id; b.setAttribute('role', 'radio'); b.innerHTML = `<i style="background:${color}"></i><span><b>${name}</b><small>${power(CARS.find((q) => q.id === id))} CV</small></span>`; b.onclick = () => { audio.resume(); setCar(id) }; return b }))
+  for (const k of ['assist', 'gearbox', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; saveOptions(); if (k === 'gfx') size(); else if (state === 'menu') place() } }
+  for (const e of document.querySelectorAll('[data-o]')) { const k = e.dataset.o; e.value = opt[k]; e.onchange = () => { opt[k] = +e.value; saveOptions(); pads() } }
+  $('dailyTag').textContent = invited() ? '3 salidas' : 'Con invitación'
+  $('start').onclick = () => (opt.modo === 'online' ? location.assign(roomURL('new', opt)) : start())
+  $('bufm').onclick = () => { const k = mode()?.opt; if (!k) return; opt[k] = !opt[k]; saveOptions(); audio.start(G.spec).catch(console.warn).finally(() => bufada(opt[k])); menu.pinta() }; tap($('pz'), () => { act('pause'); $('pz').blur() }); tap($('bufa'), () => { act('bufa'); $('bufa').blur() }); const r = $('rev'); r.onpointerdown = () => { G.revOn = 1; audio.start(G.spec).catch(console.warn) }; r.onpointerup = r.onpointercancel = r.onpointerleave = () => (G.revOn = 0); r.onkeydown = (e) => { if (e.code === 'Space' && !e.repeat) { audio.start(G.spec).catch(console.warn); G.revOn = 1 } }; r.onkeyup = () => (G.revOn = 0); $('seat').onclick = () => { G.seat = !G.seat; $('seat').textContent = G.seat ? 'Ver exterior' : 'Ver interior' }
   $('codriver').checked = opt.codriver; $('codriver').onchange = () => { co.on = opt.codriver = $('codriver').checked; saveOptions() }; $('vol').value = opt.vol; $('vol').oninput = () => { audio.vol = opt.vol = +$('vol').value; saveOptions() }; co.on = opt.codriver; audio.vol = opt.vol
-  for (const d of document.querySelectorAll('[data-d]')) d.onclick = () => { const a = d.dataset.d; if (room && a === 'menu') return $('leaveRoom').click(); if (room && a === 'again') return; if (daily && a === 'menu' && !daily.sure()) return; $('pause').close(); $('end').close(); if (daily && a !== 'go') { audio.mute(false); toMenu(); daily.end(G,opt,false); return } if (a === 'go') resume(); if (a === 'again') start(); if (a === 'menu') toMenu(); if (a === 'fix') { G.c.repair(); dent(G.c); if (G.fault) { G.fault = false; hud.alarm(false); G.breakAt = Math.abs(G.prevS - G.stage.a) + breakIn() } G.m.def.update(G.c.lattice); G.pen += 20; hud.msg('Reparado +20 s'); resume() } }
+  for (const d of document.querySelectorAll('[data-d]')) d.onclick = () => { const a = d.dataset.d; if (room && a === 'menu') return $('leaveRoom').click(); if (room && (a === 'again' || a === 'next')) return; if (daily && a === 'menu' && !daily.sure()) return; $('pause').close(); $('end').close(); if (daily && a !== 'go') { audio.mute(false); toMenu(); daily.end(G,opt,false); return } if (a === 'go') resume(); if (a === 'again') start(); if (a === 'next') { elegir(menu.siguiente()); start() } if (a === 'menu') toMenu(); if (a === 'fix') { G.c.repair(); dent(G.c); if (G.fault) { G.fault = false; hud.alarm(false); G.breakAt = Math.abs(G.prevS - G.stage.a) + breakIn() } G.m.def.update(G.c.lattice); G.pen += 20; hud.msg('Reparado +20 s'); resume() } }
   $('pause').addEventListener('cancel', (e) => { e.preventDefault(); $('pause').close(); resume() }); $('end').addEventListener('cancel', (e) => e.preventDefault())
 }
-function toMenu() { clearTouch(); state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; pads(); awake?.release().catch(() => {}); awake = null; co.stop(); weather(); place(); best(); G.seat = false; $('seat').textContent = 'Ver interior' }
+function toMenu() { if (online?.solo) { online.dispose(); online = null } $('positions').hidden = !room; clearTouch(); state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; pads(); awake?.release().catch(() => {}); awake = null; co.stop(); weather(); place(); menu?.pinta(); G.seat = false; $('seat').textContent = 'Ver interior' }
 async function start() {
-  audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; settle(); document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily || room ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); G.aid = null; G.still = 0; document.body.className = G.free ? 'race free' : 'race'; if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg(opt.dir < 0 ? 'Parc de l’Alba' : 'Explora el campus a tu aire', 2); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam); pads(); $('pads').classList.add('tip')
+  if (online?.solo) { online.dispose(); online = null }
+  audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; settle(); document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily || room ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); G.aid = null; G.still = 0; document.body.className = G.free ? 'race free' : 'race'; if (corre()) { online = new Carrera(scene, G, W, hud, { nivel: opt.nivel, wet: opt.wet, dir: opt.dir, cien: FICHA[G.spec.id][0] * (G.spec.id === 'golfito' ? 1.4 : 1) }); $('positions').hidden = false; document.body.classList.add('corre') } presenta(); if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg(opt.dir < 0 ? 'Parc de l’Alba' : 'Explora el campus a tu aire', 2); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam); pads(); $('pads').classList.add('tip')
 }
-function pause() { if (state !== 'race' && state !== 'count') return; clearTouch(); G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
+// Durante la cuenta atrás: dónde corres, qué hay que hacer y, las primeras veces, con qué teclas
+const teclas = () => [['↑', 'Acelerar'], ['↓', 'Frenar / atrás'], ['← →', 'Girar'], ['Espacio', 'Freno de mano'], ...(+opt.gearbox ? [] : [['Q E', 'Bajar y subir marcha']]), ...(mode() ? [['F', mode().name]] : []), ['C', 'Cambiar de cámara'], ['B', 'Mirar atrás'], ['R', G.free ? 'Volver a la calle' : 'Volver a la pista'], ['P', 'Pausa']]
+const pintaTeclas = (el, l) => (el.innerHTML = l.map(([k, t]) => `<li><span>${k.split(' ').map((q) => `<kbd>${q}</kbd>`).join('')}</span>${t}</li>`).join(''))
+function presenta() {
+  const veces = store.get('sabe', 0); G.meta = G.best ? 'A batir ' + fmt(G.best.t) : ''; hud.modo(online?.solo || room ? 'carrera' : G.free ? 'libre' : 'crono', G.meta)
+  $('salida').hidden = G.free; if (G.free) return
+  $('salT').textContent = STAGES[opt.stage][0]; $('salO').textContent = online?.solo ? 'Sales el último de cuatro. Llega primero a la meta.' : room ? 'Llega primero a la meta.' : daily ? 'Cuenta tu mejor tiempo. Sin salirte ni recolocarte.' : G.best ? `Tu mejor tiempo es ${fmt(G.best.t)}. Bájalo.` : 'Llega a la meta y marca tu primer tiempo.'
+  pintaTeclas($('teclas'), teclas().slice(0, 4)); $('teclas').hidden = veces >= 4; store.set('sabe', veces + 1)
+}
+function pause() { if (state !== 'race' && state !== 'count') return; clearTouch(); G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; pintaTeclas($('teclasP'), teclas()); $('pause').querySelector('[data-d=again]').textContent = online?.solo ? 'Repetir la carrera' : 'Empezar de nuevo'; $('pause').showModal() }
 function resume() { audio.start(G.spec).catch(console.warn); state = G.back || 'race'; audio.mute(false); last = performance.now(); document.activeElement?.blur() }
 // Fin de un intento del reto: el coche frena solo mientras se manda el tiempo y luego sale la clasificación
 function over() { clearTouch(); state = 'end'; daily.end(G, opt, true, 1600); setTimeout(() => state === 'end' && toMenu(), 1600) }
 function finish() {
-  online?.finish()
+  const t = G.t + G.pen, res = online?.solo ? online.finish(t) : null; if (!res) online?.finish()
   if (daily) { co.speak('Meta.', true); hud.msg(dailyTime(Math.round(G.t * 1000))); return over() }
-  clearTouch(); state = 'end'; const t = G.t + G.pen, b = room ? null : store.get(key()), rec = !room && (!b || t < b.t); if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`, ...(spm?.kills ? [`Patrullas derribadas: ${spm.kills}`] : [])].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
+  clearTouch(); state = 'end'; const b = room || res ? null : store.get(key()), rec = !room && !res && (!b || t < b.t); if (rec) store.set(key(), { t, sp: G.splits })
+  const ds = (a, b) => `${a < b ? '−' : '+'}${Math.abs(a - b).toFixed(1).replace('.', ',')} s`, pen = G.pen ? ` Incluye ${G.pen} s de penalización.` : '', nivel = opt.nivel
+  if (res) { const k = 'p.' + opt.stage, p = store.get(k, {}); p[nivel] = Math.min(p[nivel] ?? 9, res.pos); store.set(k, p); hud.msg(res.pos === 1 ? '¡Has ganado!' : `Has quedado ${puesto(res.pos)}`, 1.6); co.speak(res.pos === 1 ? '¡Primero! Has ganado.' : 'Meta.', true) } else { hud.msg(rec && b ? '¡Mejor tiempo!' : '¡Meta!', 1.6); co.speak('Meta. Buen trabajo.', true) }
+  $('ep').hidden = !res; $('ep').textContent = res ? puesto(res.pos) : ''; $('ep').className = res?.pos === 1 ? 'gana' : ''; $('results').hidden = !res && !room
+  $('et').textContent = res ? (res.pos === 1 ? '¡Has ganado!' : res.pos < 4 ? 'Subes al podio' : 'Has llegado el último') : room ? 'Meta' : fmt(t)
+  $('er').textContent = (res || room ? `Tu tiempo: ${fmt(t)}.` : !b ? 'Primer tiempo en este circuito. Ya tienes algo que batir.' : rec ? `Nuevo mejor tiempo: ${ds(t, b.t)}.` : `A ${ds(t, b.t)} de tu mejor tiempo, ${fmt(b.t)}.`) + pen
+  const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...(res ? [] : G.splits.map((x, i) => [`Parcial ${i + 1}`, fmt(x) + (b?.sp?.[i] ? ` <i class="${x < b.sp[i] ? 'good' : 'bad'}">${ds(x, b.sp[i])}</i>` : '')])), ['Velocidad media', Math.round((L / t) * 3.6) + ' km/h'], ['Velocidad punta', Math.round(G.top) + ' km/h'], ['Daños', Math.round(G.c.damage * 100) + ' %'], ...(!res && spm?.kills ? [['Patrullas derribadas', spm.kills]] : [])].map(([a, q]) => `<div><dt>${a}</dt><dd>${q}</dd></div>`).join('')
+  const [again, next] = ['again', 'next'].map((a) => $('end').querySelector(`[data-d=${a}]`)); again.firstElementChild.textContent = res ? 'Repetir la carrera' : 'Intentarlo otra vez'; next.textContent = 'Siguiente: ' + menu.nombre(menu.siguiente())
+  setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
 // en exploración se vuelve a la calle más próxima, mirando hacia donde se iba
 function nearby() { const c = G.c, q = W.streets.nearest(c.p[0], c.p[2]), g = { n: [0, 1, 0] }, h = Math.atan2(c.R[2], c.R[8]), yaw = Math.cos(q.yaw - h) < 0 ? q.yaw + Math.PI : q.yaw, x = q.x + Math.cos(yaw) * 1.7, z = q.z - Math.sin(yaw) * 1.7; W.ground(x, z, g, 0, c.p[1] + 1); return { x, y: g.h, z, yaw, n: [...g.n] } }
 function recover(pen = 5, why = 'te has salido del recorrido') {
@@ -187,7 +201,7 @@ function camera(dt) {
     if (G.seat) { const e = G.m.cabin.eye; tmp.set(...e).applyMatrix4(R.matrixWorld); tmp2.set(e[0] + 0.14 + Math.sin(performance.now() / 4200) * 0.35, e[1] - 0.24, e[2] - 1).applyMatrix4(R.matrixWorld); cam.position.copy(tmp); cam.lookAt(tmp2); fov = 72; near = 0.04 }
     else { const now = performance.now(); if (!drag.on && now - drag.t > 4000) drag.a += (0 - drag.a) * Math.min(1, dt * 0.8); if ((G.spec.fire || G.spec.pilot) && G.revOn) G.zaga = now + 2600; G.zk = (G.zk || 0) + ((now < (G.zaga || 0) ? 1.72 : 0) - (G.zk || 0)) * Math.min(1, dt * 4.5) // al dar gas, la cámara va a ver el fuego
       const L = G.spec.dim[2], tall = innerHeight > innerWidth, a = c.yaw0 + Math.PI + (tall ? 0.5 + G.zk * 0.13 : 0.72) + Math.sin(now / 9000) * (tall ? 0.28 : 0.42) * (1 - G.zk / 2) + G.zk + drag.a, /* en vertical, más de frente: la cámara va más lejos y de lado se metía entre el público */
-        d = Math.max(5.4, Math.min(L, 4.3) * 1.42) * (1 + 0.42 * (G.shield?.k || 0)) * clamp((1.26 * innerHeight) / innerWidth, 1.05, 1.6); const o = c.origin(); tmp.set(o[0] + Math.sin(a) * d, o[1] + 1.35 + drag.y, o[2] + Math.cos(a) * d); tmp.y = Math.max(tmp.y, gy(tmp.x, tmp.z) + 0.5); cam.position.copy(tmp); const wide = innerWidth > innerHeight; cam.lookAt(o[0], o[1] + (wide ? 0.1 - G.zk * 0.2 : -1.95), o[2]); if (wide) cam.rotateY(-0.13 - G.zk * 0.07 + 0.09 * (G.shield?.k || 0)); fov = 42 * Math.max(1, (L / 4.3) ** 0.9) }
+        d = Math.max(5.4, Math.min(L, 4.3) * 1.42) * (1 + 0.42 * (G.shield?.k || 0)) * clamp((1.26 * innerHeight) / innerWidth, 1.05, 1.6); const o = c.origin(); tmp.set(o[0] + Math.sin(a) * d, o[1] + 1.35 + drag.y, o[2] + Math.cos(a) * d); tmp.y = Math.max(tmp.y, gy(tmp.x, tmp.z) + 0.5); cam.position.copy(tmp); const wide = innerWidth > innerHeight; cam.lookAt(o[0], o[1] + (wide ? (innerHeight > 560 ? -0.36 : 0) - G.zk * 0.2 : -1.95), o[2]); if (wide) cam.rotateY(-0.13 - G.zk * 0.07 + 0.09 * (G.shield?.k || 0)); fov = 42 * Math.max(1, (L / 4.3) ** 0.9) }
   } else if (camI.mode === 'in' || camI.mode === 'hood') {
     const e = camI.mode === 'in' ? G.m.cabin.eye : [0, G.spec.dim[1] * 0.8, -0.78], g = c.gforce, k = Math.min(1, dt * 7); camI.h.x += (clamp(-g[0] * 0.032, -0.06, 0.06) - camI.h.x) * k; camI.h.y += (clamp((g[1] - 1) * -0.022, -0.035, 0.035) - camI.h.y) * k; camI.h.z += (clamp(-g[2] * 0.034, -0.05, 0.075) - camI.h.z) * k
     const back = input.k.KeyB ? Math.PI : 0, want = sp > 3 ? clamp(-c.delta * 0.75 - c.wl[1] * 0.10, -0.42, 0.42) : 0; camI.look += (want - camI.look) * Math.min(1, dt * 4.5); const y = camI.look + back; tmp.set(e[0] + (camI.mode === 'in' ? camI.h.x : 0), e[1] + (camI.mode === 'in' ? camI.h.y : 0), e[2] + (camI.mode === 'in' ? camI.h.z : 0) - (back && camI.mode === 'hood' ? 1.2 : 0)); if (camI.sh > 0.001) { tmp.x += (Math.random() - 0.5) * camI.sh * 0.3; tmp.y += (Math.random() - 0.5) * camI.sh * 0.3 } cam.position.copy(tmp).applyMatrix4(R.matrixWorld); q0.setFromEuler(new T.Euler(camI.mode === 'in' ? -0.085 : -0.03, y, 0, 'YXZ')); cam.quaternion.copy(R.quaternion).multiply(q0); fov = camI.mode === 'in' ? 68 : 66; near = camI.mode === 'in' ? 0.05 : 0.12
@@ -264,7 +278,7 @@ function race(dt) {
   const c = G.c, s = G.stage, d = opt.dir; W.way.project(c.p[0], c.p[2], pr, W.way.branches && !G.free ? Math.round(G.prevS / 2) : -1, c.p[1]); if (G.free) return roam(dt)
   if (campus && !W.way.open && Math.abs(G.prevS - s.b) < 12 && Math.abs(pr.s - s.a) < 12) pr.s = s.b
   const prog = (pr.s - s.a) * d, L = Math.abs(s.b - s.a)
-  if (state === 'count') { G.cd = online ? Math.max(0,-online.elapsed()) : G.cd-dt; const n = Math.ceil(G.cd); if (n !== G.cdn && n <= 3 && n >= 0) { G.cdn = n; if (n > 0) { hud.count(String(n)); co.speak(['', 'uno', 'dos', 'tres'][n]) } else { hud.count('¡Ya!', 1); c.tazOn ? polvora() : co.speak('¡Ya!', true); c.frozen = c.revving = false; state = 'race' } } c.revving = true }
+  if (state === 'count') { G.cd = online ? Math.max(0,-online.elapsed()) : G.cd-dt; const n = Math.ceil(G.cd); if (n !== G.cdn && n <= 3 && n >= 0) { G.cdn = n; if (n > 0) { hud.count(String(n)); co.speak(['', 'uno', 'dos', 'tres'][n]) } else { hud.count('¡Ya!', 1); c.tazOn ? polvora() : co.speak('¡Ya!', true); c.frozen = c.revving = false; state = 'race'; $('salida').hidden = true } } c.revving = true }
   if (c.lcEv) { if (c.lcEv === 'arm') hud.msg(input.touch.auto ? 'Launch control listo' : state === 'count' ? 'Launch control: aguanta el gas' : 'Launch control: suelta el freno'); else { hud.msg('¡Caballito!'); camI.sh = Math.max(camI.sh, 0.04); input.rumble(0.8, 500) } c.lcEv = null }
   if (state !== 'race') return; G.t = online ? online.elapsed() : G.t+dt; if (campus) {
     // Impide que dar marcha atrás por la línea o cortar la horquilla cuente como vuelta.
@@ -285,7 +299,7 @@ function race(dt) {
   if (input.touch.auto && G.t > 3 && Math.abs(c.speed) < 0.7) { if ((G.still += dt) > 2.2) { G.still = 0; hud.msg(rig() === 0 && G.cap < 3 ? 'Gira para adelantar' : 'Mantén Freno para dar marcha atrás', 2.4) } } else G.still = 0
   lore(prog); const sp = Math.max(9, c.speed); while (G.ni < G.notes.length && (G.notes[G.ni].e - pr.s) * d < -2) G.ni++; for (let j = Math.max(G.ni, G.spoken + 1); j < Math.min(G.notes.length, G.ni + 3); j++) { const q = G.notes[j], dist = (q.s - pr.s) * d; if (dist < 28 + sp * 3.1 && dist > -5) { co.speak(say(q)); G.spoken = j } }
   G.sp.forEach((x, i) => { if (G.splits.length === i && (pr.s - x) * d > 0) { const t = G.t + G.pen; G.splits.push(t); hud.split(t, G.best?.sp?.[i]) } }); if (prog >= L && pr.d < 14) return finish()
-  const wv = (c.v[0] * pr.tx + c.v[2] * pr.tz) * d; G.wrong = wv < -4 && c.gear > 0 ? G.wrong + dt : 0; if (G.wrong > 1.6) hud.msg('Vas en sentido contrario'); if (pr.d > 45 || c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) { if ((G.out = (G.out || 0) + dt) > 1) { recover(); G.out = 0 } } else G.out = 0
+  const wv = (c.v[0] * pr.tx + c.v[2] * pr.tz) * d; G.wrong = wv < -4 && c.gear > 0 ? G.wrong + dt : 0; if (G.wrong > 1.6) hud.msg('Vas al revés: da la vuelta', 0.4, 'mal'); if (pr.d > 45 || c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) { if ((G.out = (G.out || 0) + dt) > 1) { recover(); G.out = 0 } } else G.out = 0
   if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg(`${redo()} para volver a la carretera`); G.flip = 0 } } else G.flip = 0
 }
 // Exploración: sin crono, sin copiloto y sin penalizaciones
@@ -353,7 +367,7 @@ function playShot(dt) {
 }
 const rows = [...$('pursuit').querySelectorAll('.unit')].map((e) => ({ e, gap: e.querySelector('span'), bar: e.querySelector('i') }))
 function chase(dt) {
-  if (!spm) return
+  if (!spm || corre()) return
   spm.update(dt, G.c, state === 'race'); spm.sync(cam.position)
   const l = state === 'race' ? spm.chasing : []
   hud.foes = l.map((u) => u.c.p); $('pursuit').hidden = !l.length
@@ -385,7 +399,7 @@ function shield(dt, c) {
 let last = performance.now(), fpsA = 16, slow = 0
 function frame(now) { requestAnimationFrame(frame); tick(now) }
 function tick(now) {
-  const raw = Math.max(0, now - last) / 1000; last = now; const dt = Math.min(raw, 0.05); if (!G || state === 'load') return; if (state === 'pause') { online?.update(dt); return input.update(dt) }
+  const raw = Math.max(0, now - last) / 1000; last = now; const dt = Math.min(raw, 0.05); if (!G || state === 'load') return; if (state === 'pause') { if (!online?.solo) online?.update(dt); return input.update(dt) }
   guide(G.c); input.update(dt)
   if (shot) return playShot(Math.min(raw, 0.1))
   const c = G.c, I = c.input; if (state === 'menu') { c.frozen = true; c.revving = true; I.gas = G.revOn ? 1 : 0; I.brake = 1; I.steer = 0 } else if (state === 'end') { I.gas = 0; I.brake = 0.75; I.steer = input.steer; I.hand = 0 } else { I.gas = input.gas; I.brake = input.brake; I.steer = input.steer; I.hand = input.hand; I.analog = input.analog }
@@ -425,7 +439,7 @@ function live() {
 const lm = new T.Matrix4(), lmi = new T.Matrix4(), zero = V(), up = V(0, 1, 0), pv = {}; let rain = null, evn = 1
 function makeRain() { const n = 2600, a = new Float32Array(n * 6), b = new Float32Array(n * 2), g = new T.BufferGeometry(); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); a.set([x, y, z, x, y, z], i * 6); b[i * 2 + 1] = 1 } g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('e', new T.BufferAttribute(b, 1)); const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: V() }, t: { value: 0 }, v: { value: V() } }, vertexShader: 'attribute float e;uniform vec3 c,v;uniform float t;varying float a;void main(){vec3 s=vec3(26.,14.,26.);vec3 p=position*s;p.y-=t*11.;p.x+=t*1.5;p=mod(p-c,s)-s*.5+c;p-=(vec3(1.5,-11.,0.)-v)*e*.016;a=1.-e*.8;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;void main(){gl_FragColor=vec4(.72,.77,.82,.30*a);}' })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); return { m, update(dt) { m.visible = !!opt.wet && camI.mode !== 'in' && W.terrain.roof(cam.position.x, cam.position.z, cam.position.y) > 1e8; const u = m.material.uniforms; u.t.value += dt; u.c.value.copy(cam.position); u.v.value.set(...G.c.v) } } }
 // ---------- mandos ----------
-input.on.key = (k) => { if (state === 'race' || state === 'count') { if (k === 'KeyC') act('cam'); if (k === 'KeyF') act('bufa'); if (k === 'KeyE' || k === 'ShiftLeft') act('up'); if (k === 'KeyQ' || k === 'ControlLeft') act('down'); if (k === 'KeyR') act('reset'); if (k === 'KeyP' || k === 'Escape') act('pause') } else if (state === 'pause' && k === 'KeyP') act('pause') }
+input.on.key = (k, e) => { if (state === 'menu' && k === 'Enter' && e.target === document.body && !daily && !document.querySelector('dialog[open]')) return $('start').click(); if (state === 'race' || state === 'count') { if (k === 'KeyC') act('cam'); if (k === 'KeyF') act('bufa'); if (k === 'KeyE' || k === 'ShiftLeft') act('up'); if (k === 'KeyQ' || k === 'ControlLeft') act('down'); if (k === 'KeyR') act('reset'); if (k === 'KeyP' || k === 'Escape') act('pause') } else if (state === 'pause' && k === 'KeyP') act('pause') }
 const act = (input.on.act = (a) => { if (a === 'pause') return state === 'pause' ? ($('pause').close(), resume()) : pause(); if (state !== 'race' && state !== 'count') return; if (shot) { if (a === 'cam') endShot(); return } if (a === 'cam') setCam(CAMS[(CAMS.indexOf(camI.mode) + 1) % 4]); if (a === 'bufa' && mode()) bufada(!G.modeOn); if (a === 'up') G.c.shift(G.c.gear + 1); if (a === 'down') G.c.shift(G.c.gear - 1); if (a === 'reset' && state === 'race') { if (!daily) return recover(); const n = performance.now(); if (n - (G.sure || -1e4) < 2500) return recover(5, 'te has recolocado'); G.sure = n; hud.msg('Recolocarte anula la vuelta: pulsa otra vez', 2.5) } })
 const clearTouch = bindTouch(input.touch, act)
 // Mandos en pantalla mientras se conduzca con los dedos: 0 fácil (gas y frenadas solos), 1 gas automático, 2 gas y freno. Explorando, siempre pedales
@@ -460,13 +474,15 @@ else addEventListener('resize', size)
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); last = performance.now() })
 // ---------- arranque ----------
 async function boot() {
+  $('loadt').textContent = 'Cargando ' + MAPS[map].name + '…'
   const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), map, { ...MAPS[map], ends: STAGES.filter((s) => s[4] === map).flatMap((s) => [[s[1], -1], [s[2] < 0 ? s[3] + s[2] : s[2], 1]]).filter((e, i, l) => l.findIndex((q) => Math.abs(q[0] - e[0]) < 60) === i) }); $('loadt').textContent = 'Preparando el coche…'
-  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); plan = daily ? null : plano(W); rain = makeRain(); size(); weather(); menuUI(); if (!daily && !room) traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus && !daily && !room) spm = await Squad.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
+  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(await (await fetch('data/tramos.json')).json()); if (!daily && !room) traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus && !daily && !room) spm = await Squad.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
   if (coarse && !daily) {
     const cars = $('cars')
     const selected = cars.querySelector('[aria-checked=true]')
     if (selected) cars.scrollLeft = selected.offsetLeft - (cars.clientWidth - selected.offsetWidth) / 2
   }
+  if (room) room.info = menu.texto()
   if (room) online = lobby(room, scene, G, W, hud, start, () => audio.resume(), text => hud.msg(text, 5))
   daily?.bind(start)
   if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get traffic() { return traffic }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ }, parts, drops, skids, paso(dt) { last = 0; tick(dt * 1000) }, bufada, polvora, place, startShot, set state(v) { state = v } }

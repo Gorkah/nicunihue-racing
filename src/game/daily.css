@@ -1,7 +1,4 @@
-#menu #openDaily,#daily header,.dailyTitle,.dailyHead,.dailyRoute,#dailyPace,#dailyForm div,#dailyJoin div{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#menu #openDaily{background:#242b2f;border-left:5px solid var(--km);padding:8px 12px;color:var(--km);font-weight:900;font-size:21px;font-style:italic;text-decoration:none}
-#openDaily small{font-weight:700;font-size:14px;color:var(--paper)}
-@media(hover:hover){#menu #openDaily:hover{background:#344148}}
+#daily header,.dailyTitle,.dailyHead,.dailyRoute,#dailyPace,#dailyForm div,#dailyJoin div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #daily{width:min(540px,94vw);padding:clamp(16px,3vw,28px);font-variant-numeric:tabular-nums;border-top:5px solid var(--km);border-radius:5px;background:linear-gradient(125deg,#22282def,#101315fa 60%);box-shadow:0 12px 60px #0008}
 #daily::backdrop{background:#080b0f80;backdrop-filter:blur(4px)}
 #daily header{font-size:15px;letter-spacing:.03em;font-weight:900;font-style:italic}
@@ -39,7 +36,7 @@
 /* siempre a la vista aunque haya que desplazar la clasificación */
 #dailyStart{position:sticky;bottom:-8px;box-shadow:0 14px #111517,0 -8px 10px -3px #111517;width:100%;margin-top:14px;text-align:left;padding:.55em .75em;font-style:italic;font-size:22px;background:var(--km) repeating-linear-gradient(101deg,#0000 0 9px,#d99d0899 9px 18px) right/60px 100% no-repeat}
 #dailyHud{display:block;width:fit-content;white-space:nowrap;padding:3px 7px;background:var(--pan);margin-top:4px;font-style:italic}
-@media(max-height:620px){#menu #openDaily{font-size:17px;padding:4px 8px}#daily h2{margin:8px 0;font-size:36px}.dailyRules{margin-top:8px}}
+@media(max-height:620px){#daily h2{margin:8px 0;font-size:36px}.dailyRules{margin-top:8px}}
 @media(max-width:420px){#daily td{font-size:14px;padding:6px 2px}#dailyStage{font-size:20px}#dailyClock{font-size:20px}#dailyPace{font-size:14px;overflow-wrap:anywhere}}
 @media(any-pointer:coarse){
   #dailyName,#dailyLink{font-size:16px;min-height:44px}

@@ -14,37 +14,54 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nicunihue">
 <meta name="theme-color" content="#0e1114">
-<link rel="stylesheet" href="src/game/ui.css?v=ocaso2">
-<link rel="stylesheet" href="src/game/daily.css?v=ocaso2">
-<link rel="stylesheet" href="src/game/online.css?v=2">
+<link rel="stylesheet" href="src/game/ui.css?v=3">
+<link rel="stylesheet" href="src/game/daily.css?v=3">
+<link rel="stylesheet" href="src/game/online.css?v=4">
+<link rel="stylesheet" href="src/game/menu.css?v=1">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
-<div id="load"><h1>Nicunihue <em>Racing</em></h1><p id="loadt">Cargando la montaña…</p><div class="bar"><i id="loadb"></i></div></div>
+<div id="load"><h1>Nicunihue <em>Racing</em></h1><p id="loadt">Cargando el circuito…</p><div class="bar"><i id="loadb"></i></div><p class="pc">Conduce con las flechas o con WASD. Espacio es el freno de mano.</p><p class="dedo">Desliza el dedo por la parte de abajo para girar.</p></div>
 <main id="menu" hidden>
-  <header><p class="km"><b>BP-1417</b><span>Barcelona – Sant Cugat</span></p><h1>Nicunihue <em>Racing</em></h1></header>
-  <section id="card" class="spec"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><button id="bufm" hidden aria-pressed="false"></button></section>
+  <header>
+    <h1>Nicunihue <em>Racing</em></h1>
+    <nav id="modos" role="radiogroup" aria-label="Modo de juego">
+      <button data-modo="carrera" role="radio"><span>Carrera</span></button>
+      <button data-modo="crono" role="radio"><span>Contrarreloj</span></button>
+      <button data-modo="libre" role="radio"><span>Explorar</span></button>
+      <button data-modo="online" role="radio"><span>Con amigos</span></button>
+      <a id="openDaily" href="?daily=1"><span>Reto del día <small id="dailyTag">Con invitación</small></span></a>
+    </nav>
+    <button id="openAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M13 4v6h6V4zM5 14v6h6v-6z" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><b>Ajustes</b></button>
+    <p id="objetivo"></p>
+  </header>
+  <section id="card"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><p id="truco"></p><div class="acc"><button id="bufm" hidden aria-pressed="false"></button><button id="rev">Dar gas</button><button id="seat">Ver interior</button></div></section>
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
-    <div id="modes"><a id="openDaily" href="?daily=1"><span>Reto del día</span><small id="dailyTag">3 salidas ↗︎</small></a><button id="openRoom">Multijugador · IA</button></div>
-    <div class="opts">
-      <label>Tramo<select id="stage"></select></label>
-      <label>Sentido<select id="dir"><option value="1">A Sant Cugat</option><option value="-1">A Barcelona</option></select></label>
-      <label class="tac">Mandos<select data-o="mando"><option value="0">Fácil: solo girar</option><option value="1">Gas automático</option><option value="2">Gas y freno</option></select></label>
-      <label class="tac">Volante<select data-o="giro"><option value="0">Deslizar</option><option value="1">Flechas</option></select></label>
-      <label>Ayudas<select id="assist"><option value="0">Solo ABS</option><option value="1" selected>Tracción</option><option value="2">Tracción + ESP</option></select></label>
-      <label>Cambio<select id="gearbox"><option value="1">Automático</option><option value="0">Manual (Q / E)</option></select></label>
-      <label>Asfalto<select id="wet"><option value="0">Seco</option><option value="1">Mojado</option></select></label>
-      <label>Luz<select id="hora"><option value="1">Atardecer</option><option value="0">Día</option></select></label>
-      <label id="traf">Tráfico<select id="traffic"><option value="1">Con tráfico</option><option value="0">Sin tráfico</option></select></label>
-      <label>Gráficos<select id="gfx"><option value="0">Rápidos</option><option value="1" selected>Altos</option><option value="2">Máximos</option></select></label>
-    </div>
-    <div class="go"><button id="start"><span>Salir al tramo</span></button><button id="rev" class="alt">Dar gas</button><button id="seat" class="alt">Ver interior</button></div>
+    <button id="circuito" aria-label="Cambiar de circuito"></button>
+    <div id="opts"></div>
+    <button id="start"><b id="startT">Correr</b><span id="startS"></span></button>
+    <p id="best"></p>
   </section>
-  <footer><span id="best"></span><a href="credits.html">Créditos y datos</a></footer>
+  <footer><a href="credits.html">Créditos y datos</a></footer>
 </main>
+<dialog id="circuitos" aria-labelledby="circTit"><header><h2 id="circTit">Elige circuito</h2><button data-cierra>Cerrar</button></header><div id="listaCircuitos"></div></dialog>
+<dialog id="ajustes" aria-labelledby="ajTit"><header><h2 id="ajTit">Ajustes</h2><button data-cierra>Hecho</button></header>
+  <section><h3>Conducción</h3>
+    <label class="tac">Mandos<select data-o="mando"><option value="0">Fácil: solo girar</option><option value="1">Gas automático</option><option value="2">Gas y freno</option></select></label>
+    <label class="tac">Volante<select data-o="giro"><option value="0">Deslizar</option><option value="1">Flechas</option></select></label>
+    <label>Ayudas<select id="assist"><option value="2">Todas: tracción y estabilidad</option><option value="1">Control de tracción</option><option value="0">Ninguna, solo ABS</option></select></label>
+    <label>Cambio<select id="gearbox"><option value="1">Automático</option><option value="0">Manual (Q / E)</option></select></label>
+    <p id="ajNota" hidden>Las ayudas y el cambio se eligen en el garaje, antes de salir.</p>
+  </section>
+  <section><h3>Imagen y sonido</h3>
+    <label>Gráficos<select id="gfx"><option value="0">Rápidos</option><option value="1">Altos</option><option value="2">Máximos</option></select></label>
+    <label>Volumen<input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+    <label>Copiloto que canta las curvas<input type="checkbox" id="codriver" checked></label>
+  </section>
+</dialog>
 <dialog id="daily" aria-labelledby="dailyTitle">
-  <header><span>NICUNIHUE <em>RACING</em></span><a href="./">Juego libre ↗︎</a></header>
+  <header><span>NICUNIHUE <em>RACING</em></span><a href="./">Volver al garaje</a></header>
   <div class="dailyTitle"><h2 id="dailyTitle" tabindex="-1">Reto del día</h2><b id="dailyDate"></b></div>
   <div id="dailyContent">
     <div class="dailyRoute">
@@ -73,7 +90,8 @@
   <button id="dailyStart" hidden>Competir</button>
 </dialog>
 <div id="hud" hidden>
-  <div id="time"><b id="clock">0:00,0</b><span id="split"></span><div id="prog"><i></i></div><small id="kms"></small><b id="dailyHud" hidden></b></div>
+  <div id="puesto" hidden><b></b><small></small></div>
+  <div id="time"><small id="clockT">Tiempo</small><b id="clock">0:00,0</b><small id="batir" hidden></small><span id="split"></span><div id="prog"><i></i></div><small id="kms"></small><b id="dailyHud" hidden></b></div>
   <div id="note"></div>
   <button id="pz" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4.5v16H4zM11.5 2H16v16h-4.5z" fill="currentColor"/></svg><b>Pausa</b><kbd>P</kbd></button>
   <div id="place"></div>
@@ -88,6 +106,7 @@
   </div>
   <div id="msg"></div>
   <div id="count"></div>
+  <div id="salida" hidden><h2 id="salT"></h2><p id="salO"></p><ul id="teclas" class="teclas"></ul></div>
 </div>
 <div id="takedown" hidden>
   <div><b>SPM</b> <span id="down">FUERA DE SERVICIO</span></div>
@@ -102,25 +121,22 @@
 </div>
 <dialog id="lobby" aria-labelledby="roomTitle">
   <button id="leaveRoom" aria-label="Salir de la sala">×</button>
-  <small>NICUNIHUE · ONLINE</small><h2 id="roomTitle">Multijugador</h2>
+  <h2 id="roomTitle">Con amigos</h2>
   <p id="routeInfo"></p>
   <form id="roomForm"><label for="nickname">Tu nombre</label>
     <input id="nickname" required maxlength="16" minlength="2" autocomplete="nickname" placeholder="Piloto">
     <button id="connectRoom">Crear sala</button>
   </form>
-  <button id="soloRace" hidden>Correr contra 3 rivales de IA</button>
   <div id="shareRoom" hidden><input readonly aria-label="Enlace de la sala" id="invite"><button id="copyRoom">Copiar enlace</button></div>
   <p id="network" role="status"></p><ol id="gridList"></ol>
   <button id="launchRoom" hidden>Dar la salida</button>
-  <p class="rules">Carreras con contacto y el mismo coche. Hasta 10 amigos o 3 rivales de IA en los tramos cronometrados. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final.</p>
+  <p class="rules">Carreras con contacto, todos con el mismo coche y hasta 10 pilotos. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final.</p>
   <p class="rules">Solo para amigos. Quien tenga el enlace puede entrar. La conexión directa por WebRTC puede mostrar tu IP a los participantes. PeerJS gestiona la conexión.</p>
 </dialog>
-<div id="positions" hidden></div>
-<dialog id="pause"><header><h2>Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Repetir tramo</button><button data-d="fix">Reparar (+20 s)</button><button data-d="menu">Volver al garaje</button>
-  <label class="ck"><input type="checkbox" id="codriver" checked> Copiloto</label><label class="ck">Volumen <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
-  <label class="ck tac">Mandos <select data-o="mando"></select></label><label class="ck tac">Volante <select data-o="giro"></select></label></div>
-  <table><tr><th>Flechas / WASD</th><td>conducir</td></tr><tr><th>Espacio</th><td>freno de mano</td></tr><tr><th>Q / E</th><td>marchas</td></tr><tr><th>C</th><td>cámara</td></tr><tr><th>F</th><td>modo especial: Demonio de Tasmania (León), loro (Golf), bufada (A3), launch control (Battle Bus)</td></tr><tr><th>B</th><td>mirar atrás</td></tr><tr><th>R</th><td>recolocar (+5 s)</td></tr><tr><th>P / Esc</th><td>pausa y seguir</td></tr></table></div></dialog>
-<dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div id="results" hidden></div><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
+<ol id="positions" class="puestos" hidden></ol>
+<dialog id="pause" aria-labelledby="pauseT"><header><h2 id="pauseT">Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Empezar de nuevo</button><button data-d="fix">Reparar el coche (+20 s)</button><button id="pauseAjustes">Ajustes</button><button data-d="menu">Volver al garaje</button></div>
+  <ul id="teclasP" class="teclas"></ul></div></dialog>
+<dialog id="end" aria-labelledby="et"><header><b id="ep" hidden></b><div><h2 id="et"></h2><p id="er"></p></div></header><ol id="results" class="puestos" hidden></ol><dl id="es"></dl><div class="col"><button data-d="again"><span>Repetir</span></button><button data-d="next">Siguiente circuito</button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
 <script>
 // Si un fichero no llega (GitHub o la red fallan un momento), se vuelve a intentar tres veces y luego se avisa, en vez de dejar la carga parada
@@ -132,6 +148,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=salas2" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=carrera1" onerror="falla()"></script>
 </body>
 </html>

@@ -1,0 +1,86 @@
+/* Garaje: arriba el modo de juego, abajo el coche y a la derecha el circuito y la salida */
+::selection{background:var(--km);color:var(--ink)}
+#menu{position:fixed;inset:0;height:100dvh;display:grid;grid-template:"head head" auto "gap side" minmax(0,1fr) "card side" auto "cars side" auto "foot side" auto/minmax(0,1fr) clamp(300px,27vw,364px);gap:12px 28px;padding:max(var(--e),var(--safe-t)) max(var(--e),var(--safe-r)) max(14px,var(--safe-b)) max(var(--e),var(--safe-l));pointer-events:none;overscroll-behavior:contain}
+#menu::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#0b0e10d9,#0b0e1000 25%,#0b0e1000 52%,#0b0e10b3)}
+#menu header>*,#menu section>*,#menu footer>*,.acc>*{pointer-events:auto}
+#menu header{grid-area:head;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 30px}
+#menu h1{font-size:clamp(26px,3.1vw,46px);white-space:nowrap}
+#modos{display:flex;gap:5px;padding:0 8px;min-width:0}
+#modos>*{flex:none;background:var(--pan);color:var(--paper);transform:skewX(var(--sk));padding:0 clamp(11px,1.25vw,20px);min-height:46px;display:flex;align-items:center;font-size:clamp(16px,1.42vw,20px);font-weight:900;font-style:italic;text-decoration:none;border-radius:3px;white-space:nowrap}
+#modos span{transform:skewX(calc(var(--sk)*-1))}#modos small{display:block;font-size:12.5px;font-weight:600;font-style:normal;line-height:1;color:#c3cacd}
+@media(hover:hover){#modos>*:hover{background:#38434a}}
+#modos [aria-checked=true]{background:var(--km);color:var(--ink)}
+#openAjustes{display:flex;align-items:center;gap:8px;min-height:46px;background:var(--pan)}#openAjustes svg{width:21px;height:21px}
+#objetivo{grid-column:1/-1;font-size:clamp(16px,1.5vw,20px);font-weight:600;max-width:64ch;text-wrap:pretty;text-shadow:0 1px 8px #000a}
+/* coche */
+#card{grid-area:card;justify-self:start;max-width:700px;text-shadow:0 1px 8px #000b}
+#card h2{font-size:clamp(28px,3.5vw,52px)}#cblurb{font-size:17px;font-weight:600;margin-top:5px}
+#cspec{display:flex;gap:20px;margin-top:12px;font-variant-numeric:tabular-nums}#cspec div{width:clamp(104px,11vw,148px)}#cspec dt{font-size:14px;font-weight:600}#cspec dd{margin:0;font-size:clamp(19px,1.8vw,25px);font-weight:900;font-style:italic;line-height:1.15;white-space:nowrap}#cspec i{display:block;height:7px;margin-top:4px;background:#0009;transform:skewX(var(--sk))}#cspec i::before{content:"";display:block;height:100%;width:calc(var(--v)*100%);background:var(--km)}
+#truco{font-size:17px;font-weight:600;margin-top:12px;max-width:56ch;text-wrap:pretty}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acc button{background:var(--pan);font-size:16px;padding:0 1em;min-height:42px;text-shadow:none}.acc #bufm{background:var(--paper);color:var(--ink)}.acc #bufm[aria-pressed=true]{background:var(--red);color:#fff}@media(hover:hover){.acc #rev:hover,.acc #seat:hover{background:#38434a}}
+#cars{grid-area:cars;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 6px}
+#cars button{text-align:left;background:var(--pan);transform:skewX(var(--sk));padding:0;display:flex;align-items:stretch;overflow:hidden;min-height:56px}#cars button i{width:11px;flex:none}#cars button span{transform:skewX(calc(var(--sk)*-1));padding:7px 2px 7px clamp(7px,.9vw,13px);min-width:0;line-height:1.12;align-self:center}#cars button b{display:block;font-size:clamp(14.5px,1.32vw,17px);font-weight:900;font-style:italic;white-space:nowrap}#cars button small{font-size:14px;color:#c3cacd;font-weight:600;font-variant-numeric:tabular-nums}
+@media(hover:hover){#cars button:hover{background:#38434a}}
+#cars button[aria-checked=true]{background:var(--km);color:var(--ink)}#cars button[aria-checked=true] small{color:#3c2f06}
+#menu footer{grid-area:foot;font-size:14px;font-weight:600}#menu footer a{color:inherit;text-underline-offset:3px}
+/* circuito, condiciones y salida */
+#setup{grid-area:side;align-self:end;display:grid;gap:14px;background:var(--pan);border-radius:4px;padding:14px;max-height:100%;min-height:0;grid-template-rows:auto minmax(0,auto) auto}
+#circuito{display:grid;grid-template-columns:clamp(92px,9vw,122px) minmax(0,1fr);align-items:center;gap:14px;text-align:left;padding:8px 10px 8px 4px;background:#262e33;position:relative;font-weight:600}
+#circuito svg{width:100%;aspect-ratio:1}#circuito span{display:grid;gap:2px;align-content:center}#circuito b{font-size:clamp(20px,1.75vw,25px);line-height:1.02;font-weight:900;font-style:italic;text-wrap:balance;margin-bottom:3px}#circuito i{font-style:normal;font-size:15px;line-height:1.2;color:#d3d8da}
+#circuito em{grid-column:1/-1;font-style:normal;font-weight:800;font-size:16px;text-align:center;background:#38434a;border-radius:3px;padding:8px;margin-left:6px}#circuito:disabled{cursor:default}
+@media(hover:hover){#circuito:hover{background:#2c353b}#circuito:hover em{background:var(--km);color:var(--ink)}#circuito:disabled:hover{background:#262e33}}
+#circuito svg path,.pista svg path{fill:none;stroke:var(--paper);stroke-width:4.4;stroke-linejoin:round;stroke-linecap:round}#circuito svg .b,.pista svg .b{stroke:#0b0e10;stroke-width:11}#circuito svg.red path{stroke-width:1.5}
+#circuito rect,.pista rect{fill:var(--red);stroke:#0b0e10;stroke-width:2}#circuito circle,.pista circle{fill:var(--km);stroke:#0b0e10;stroke-width:2}
+#opts{display:grid;gap:7px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#56636b #0000}
+.opt{display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:8px}.opt>span{font-size:15px;font-weight:600;color:#c3cacd}
+.seg{display:flex;gap:3px;background:#0e1214;border-radius:4px;padding:3px}.seg button{flex:1 1 0;min-width:0;min-height:34px;padding:3px 5px;font-size:15px;line-height:1.05;background:none;color:#d3d8da}@media(hover:hover){.seg button:hover{background:#ffffff1a}}.seg [aria-checked=true]{background:var(--paper);color:var(--ink);font-weight:800}@media(hover:hover){.seg [aria-checked=true]:hover{background:var(--paper)}}
+#start{background:var(--km);color:var(--ink);text-align:left;padding:13px 18px 12px;display:grid;gap:3px;line-height:1.05}#startT{font-size:clamp(28px,2.7vw,38px);font-weight:900;font-style:italic;letter-spacing:-.015em}#startS{font-size:16px;font-weight:700}
+@media(hover:hover){#start:hover{background:#ffcf47}}
+#best{font-size:15px;font-weight:600;color:#d3d8da}#best:empty{display:none}
+/* elegir circuito y ajustes */
+#circuitos,#ajustes{padding:0;overflow:hidden}#circuitos[open],#ajustes[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#circuitos{width:min(1080px,95vw);height:min(860px,94dvh)}#ajustes{width:min(560px,95vw);height:fit-content}
+#circuitos>header,#ajustes>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px 14px;border-bottom:1px solid var(--line)}#circuitos h2,#ajustes h2{font-size:clamp(28px,4vw,46px);margin:0}
+#listaCircuitos{overflow-y:auto;overscroll-behavior:contain;padding:6px 24px 24px;scrollbar-width:thin;scrollbar-color:#56636b #0000}
+#listaCircuitos h3,#ajustes h3{font-size:21px;font-weight:900;font-style:italic;margin:18px 0 8px}
+#listaCircuitos section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:8px}
+.pista{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px 10px 8px 6px;min-height:94px;font-weight:600}.pista svg{width:78px;height:78px}.pista span{display:grid;gap:2px;grid-column:2}.pista b{font-size:18px;line-height:1.04;font-weight:900;font-style:italic;text-wrap:balance}.pista i{font-style:normal;font-size:14.5px;line-height:1.2;color:#d3d8da}.pista u{text-decoration:none;font-size:14.5px;font-weight:800;color:var(--km)}
+.pista[aria-current=true]{background:var(--km);color:var(--ink)}.pista[aria-current=true] :is(i,u){color:#2c2305}.pista[aria-current=true] svg path:not(.b){stroke:#fff}.pista[aria-current=true] circle{fill:#fff}@media(hover:hover){.pista[aria-current=true]:hover{background:#ffcf47}}
+#ajustes section{padding:0 24px}#ajustes section:last-child{padding-bottom:22px}#ajustes[open]{grid-template-rows:none;overflow-y:auto}
+#ajustes label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;border-top:1px solid var(--line);font-size:17px;font-weight:600}#ajustes select{background:#283035;border:0;border-radius:3px;min-height:38px;padding:0 10px;font-size:16px;font-weight:700;max-width:62%}#ajustes select:disabled{opacity:.55}#ajustes option{background:#1c2226;color:var(--paper)}#ajustes input{accent-color:var(--km)}#ajustes input[type=range]{width:min(210px,50%)}#ajustes input[type=checkbox]{width:22px;height:22px}#ajNota{font-size:15px;color:#d3d8da;padding:4px 0 8px}
+/* pantalla de carga */
+#load p{font-size:18px;font-weight:600}#load .pc,#load .dedo{color:#c3cacd}#load .dedo{display:none}@media(pointer:coarse){#load .pc{display:none}#load .dedo{display:block}}
+
+@media(max-width:1180px) and (min-aspect-ratio:1/1){#menu header{grid-template-columns:minmax(0,1fr) auto}#modos{grid-row:2;grid-column:1/-1}#menu h1{font-size:clamp(26px,4vw,44px)}}
+@media(max-width:980px){#modos{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#modos::-webkit-scrollbar{display:none}}
+@media(max-width:980px) and (any-pointer:coarse),(max-width:760px),(max-height:560px) and (max-width:1100px){
+  #cars{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:8px;scrollbar-width:none;padding:0 8px}#cars::-webkit-scrollbar{display:none}
+  #cars button{flex:none;min-height:50px;scroll-snap-align:start}#cars button span{padding:6px 14px 6px 9px}#cars button i{width:7px}#cars button b{font-size:15px}
+}
+/* poca altura (portátil pequeño): el coche se queda con lo justo */
+@media(max-height:760px) and (min-aspect-ratio:1/1){#cblurb{display:none}#cspec,#truco{margin-top:8px}#setup{gap:10px;padding:12px}#circuito{grid-template-columns:86px minmax(0,1fr)}#cars button{min-height:48px}}
+/* móvil tumbado */
+@media(max-height:560px) and (min-aspect-ratio:1/1){
+  #menu{grid-template:"head side" auto "gap side" minmax(0,1fr) "card side" auto "cars side" auto/minmax(0,1fr) clamp(252px,38vw,340px);gap:6px 14px;padding:max(8px,var(--safe-t)) max(12px,var(--safe-r)) max(8px,var(--safe-b)) max(12px,var(--safe-l))}
+  #menu header{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}#menu h1{font-size:clamp(20px,3.2vw,26px)}#modos{grid-row:2;grid-column:1/-1;padding:0 5px;gap:4px}#modos>*{min-height:44px;font-size:15px;padding:0 11px}#modos small{display:none}
+  #openAjustes{min-height:44px;padding:0 12px}#openAjustes b{display:none}#objetivo{font-size:14.5px;line-height:1.2}
+  #card h2{font-size:22px}#cspec,#truco,#menu footer{display:none}.acc{margin-top:5px}.acc button{min-height:40px;font-size:15px}
+  #setup{align-self:stretch;padding:9px;gap:7px;grid-template-rows:auto minmax(0,1fr) auto}#best{display:none}
+  #circuito{grid-template-columns:54px minmax(0,1fr) auto;gap:9px;padding:4px 6px 4px 2px}#circuito b{font-size:17px;margin:0}#circuito i{font-size:13.5px}#circuito i:first-of-type,#circuito i:last-of-type:not(:first-of-type){display:none}#circuito em{grid-column:3;font-size:14px;margin:0;padding:12px 9px}
+  .opt{grid-template-columns:52px minmax(0,1fr)}.opt>span{font-size:14px}.seg button{min-height:38px;font-size:14px}
+  #start{padding:8px 13px}#startT{font-size:25px}#startS{font-size:14px}
+  #circuitos>header,#ajustes>header{padding:9px 16px}#circuitos h2,#ajustes h2{font-size:26px}#listaCircuitos{padding:0 16px 14px}#ajustes section{padding:0 16px}
+}
+/* de pie */
+@media(max-aspect-ratio:1/1){
+  #menu{grid-template:"head" auto "gap" minmax(15dvh,1fr) "card" auto "cars" auto "side" auto "foot" auto/minmax(0,1fr);overflow-y:auto;gap:10px}
+  #menu header{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;min-width:0}#menu h1{font-size:clamp(25px,7vw,46px)}#modos{grid-row:2;grid-column:1/-1}#card,#cars{min-width:0;max-width:100%}
+  #setup{grid-template-rows:none;max-height:none;min-height:auto}#opts{overflow:visible;min-height:auto}#start{position:sticky;bottom:0;box-shadow:0 0 0 10px #15191c}
+}
+@media(max-aspect-ratio:1/1) and (max-width:620px){
+  #menu{padding:max(10px,var(--safe-t)) 12px max(10px,var(--safe-b))}#openAjustes b,#cblurb,#cspec,#menu footer{display:none}#openAjustes{padding:0 13px}#objetivo{font-size:15.5px;line-height:1.25}
+  #card h2{font-size:26px}#truco{font-size:15.5px;margin-top:4px;line-height:1.25}.acc{margin-top:7px}.acc button{min-height:44px;font-size:15px;padding:0 .8em}
+  #setup{padding:10px;gap:9px;align-self:auto;max-height:none}#circuito{grid-template-columns:70px minmax(0,1fr) auto;gap:10px;padding:5px 8px 5px 2px}#circuito b{font-size:20px;margin:0}#circuito i:last-of-type:not(:first-of-type){display:none}#circuito em{grid-column:3;margin:0;padding:13px 11px;font-size:15px}
+  .seg button{min-height:40px}#start{padding:11px 15px}#startT{font-size:28px}#best{display:none}
+  #circuitos>header,#ajustes>header{padding:12px 16px}#listaCircuitos{padding:0 14px 18px}#ajustes section{padding:0 16px}
+}

@@ -13,11 +13,21 @@ Rally para navegador por las carreteras de Collserola y el campus de la UAB, rec
 | [Tibidabo i Vallvidrera](./?map=tibidabo) (BV-1418) | del cruce de la Rabassada a les Planes pasando por el templo y el pueblo de Vallvidrera (8,0 km) y tres tramos |
 | [Campus de la UAB](./?map=uab) | doce circuitos de 1,0 a 5,3 km y Exploración libre |
 
-Todos se corren en los dos sentidos. El garaje enseña el plano del tramo, el perfil, las curvas y el desnivel, tu mejor tiempo y el récord del tramo con cualquier coche.
+Todos se corren en los dos sentidos. El garaje enseña el dibujo del circuito, los kilómetros, las curvas y el desnivel.
+
+## Modos
+
+| Modo | Qué hay que hacer |
+| --- | --- |
+| Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales con tu mismo coche y tres niveles; sin tráfico, SPM ni modos especiales |
+| Contrarreloj | bajar tu mejor tiempo, con o sin tráfico |
+| Explorar | conducir sin meta por el campus y el Parc de l’Alba |
+| Con amigos | [sala con enlace](tools/multijugador.md), hasta diez pilotos |
+| Reto del día | tres salidas al día, solo con invitación |
 
 En el campus, las vallas cierran las salidas ajenas a cada circuito. Se puede pasar por debajo de la Plaça Cívica y por encima, cruzar el puente de la Vila y subir la rampa del Pere Calders. Exploración libre no tiene crono ni vallas interiores.
 
-En todos los mapas circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte. En los tramos de montaña hay público en las curvas cerradas, en la salida y en la meta. En Tibidabo i Vallvidrera pasa además el tren de los FGC, con parada en Baixador de Vallvidrera y en les Planes.
+En contrarreloj y explorando circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte. En los tramos de montaña hay público en las curvas cerradas, en la salida y en la meta. En Tibidabo i Vallvidrera pasa además el tren de los FGC, con parada en Baixador de Vallvidrera y en les Planes.
 
 El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. Datos y elaboración: [campus de la UAB](tools/uab-data.md) y [carreteras de Collserola](tools/collserola-data.md).
 
@@ -42,7 +52,7 @@ También funciona con mando (gatillos, palanca izquierda).
 
 ### En el móvil
 
-Apoya el pulgar en cualquier punto de la mitad izquierda y deslízalo para girar. En el garaje, y también en la pausa, se elige cuánto haces tú:
+Apoya el pulgar en cualquier punto de la mitad izquierda y deslízalo para girar. En Ajustes, desde el garaje o la pausa, se elige cuánto haces tú:
 
 | Mandos | Qué haces |
 | --- | --- |
@@ -67,8 +77,9 @@ El cliente es `src/game/daily.js`. El servidor (`supabase/`, fuera de la web pub
 - `src/cars`: especificaciones (`specs.js`), carrocerías e interiores.
 - `src/audio`: reproductor de ciclos de motor, petardeos y efectos grabados (`synth.js`) y mezcla interior/exterior (`audio.js`). Los bancos de `assets/audio` salen de grabaciones reales con `tools/motor.py` (motores) y `tools/efectos.py` (derrapes, grava, rodadura, chapa, cristal, muelle y motor eléctrico); `node tools/oye.mjs abarth salida.wav` genera una prueba.
 - `src/fx`: postproceso (`post.js`: GTAO, sombras de contacto, reflejos en mojado, rayos de sol, bruma, resplandor, ACES) y reflejos en vivo de la carrocería (`reflect.js`).
-- `src/game`: entrada, notas del copiloto, marcador, plano del tramo (`plano.js`), tráfico (`traffic.js`), partículas.
+- `src/game`: entrada, notas del copiloto, marcador, garaje (`menu.js`), carrera contra rivales (`carrera.js`, `rivals.js`), clasificación (`puestos.js`), tráfico (`traffic.js`), partículas.
 - `tools`: generación de datos y pruebas. `node tools/flat.mjs` mide aceleración y frenada; `node tools/crash.mjs`, los choques; `node tools/salida.mjs`, el caballito de la Battle Bus. `tools/pruebas.js` avanza el juego desde la consola sin depender de la animación: `partida(19, 1)` juega un tramo entero sin dibujarlo, `vueltas()` y `tramo()` recorren los circuitos de la UAB y las carreteras de montaña, `atasco()` vigila que el tráfico no se bloquee, y `estorbos()`, `copas()`, `carriles()` y `laterales()` buscan objetos, ramas y muros metidos en la calzada o en las calles que salen de ella. `garaje()` busca lo que tape el coche en el garaje. `node tools/golfito.mjs` mide el arranque del Golfito. `node --test tools/test-uab.mjs tools/test-spm.mjs tools/test-brakes.mjs tools/test-touch.mjs tools/test-daily.mjs` comprueba el mapa del campus, las patrullas, los frenos, los mandos táctiles y el reto. `python tools/bodies.py assets/cars focus` genera una carrocería a partir de `tools/coches.py` (perfiles, zonas y líneas trazadas sobre fotos) y `tools/camaras.json` (cámaras de esas fotos); `tools/visor.html?car=focus&v=g0,g3` la muestra.
+- Menú: `data/tramos.json` guarda el dibujo, las curvas y el desnivel de cada circuito. Al añadir o cambiar uno, se saca con `tools/siluetas.js`; `node tools/ficha.mjs` mide el 0 a 100 y la punta de los coches, y `node tools/test-menu.mjs` avisa si falta algo.
 - Móvil: `tools/dedo.js` juega un tramo con un dedo simulado y `tools/torpe.js` hace de persona que reacciona tarde. `tools/telefono.html` es el juego con un cartel que enseña lo que llega de los dedos, para un teléfono sin consola.
 - Reto: `tools/reto-local.mjs` levanta en casa el servidor de verdad sobre una base de usar y tirar, y `tools/reto.html` es el juego hablando con él. `tools/test-reto-sql.mjs` prueba las reglas. Los dos necesitan [PGlite](https://pglite.dev) y la carpeta `supabase/`; ninguno toca el servidor publicado.
 

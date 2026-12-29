@@ -1,5 +1,7 @@
 const $ = (i) => document.getElementById(i)
 export const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`
+// Lo cerrada que es la curva, dicho como se entiende y con color: verde a fondo, ámbar levantar, rojo frenar
+export const curva = (q) => (q.hair ? ['Horquilla', 'r'] : q.g > 4 ? ['Suave', 'v'] : q.g > 2 ? ['Media', 'a'] : ['Cerrada', 'r'])
 export class Hud {
   constructor(W) { this.W = W; this.m = $('map').getContext('2d'); this.r = $('rev-c').getContext('2d'); this.stops = (W.stops || []).map((p) => { const q = W.road.at(p.s, 0, {}); return { x: q.x, z: q.z, n: p.n } }); this.mt = 0; this.ct = 0 }
   reset(s, dir) { this.s = s; this.dir = dir; this.key = ''; $('split').textContent = ''; $('msg').textContent = ''; this.mt = this.pt = this.st = 0; $('place').className = ''; this.seen = new Set(); const R = this.W.way, a = Math.round(Math.min(s.a, s.b) / 2), b = Math.round(Math.max(s.a, s.b) / 2); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = a; i <= b; i += 5) { x0 = Math.min(x0, R.x[i]); x1 = Math.max(x1, R.x[i]); z0 = Math.min(z0, R.z[i]); z1 = Math.max(z1, R.z[i]) } const k = 268 / Math.max(x1 - x0, z1 - z0); this.pj = (x, z) => [150 + (x - (x0 + x1) / 2) * k, 150 + (z - (z0 + z1) / 2) * k]; this.path = new Path2D(); for (let i = a; i <= b; i += 4) { const p = this.pj(R.x[i], R.z[i]); i === a ? this.path.moveTo(...p) : this.path.lineTo(...p) } if (this.W.streets && this.W.streets.mode === this.W.streets.free) this.town() }
@@ -17,17 +19,25 @@ export class Hud {
     bar(200, c.throttle, '#37d85f', 'Gas'); bar(234, c.input.brake, '#ff2f20', 'Freno'); ev ? bar(268, 0.86, '#6fb7ff', 'Bat.') : bar(268, c.boost, '#f3b81c', 'Turbo')
   }
   alarm(on) { $('cel').hidden = !on }
-  msg(t, s = 2) { $('msg').textContent = t; this.mt = s }
+  msg(t, s = 2, cls = '') { $('msg').textContent = t; $('msg').className = cls; this.mt = s }
+  // carrera: puesto en grande; crono: tiempo que hay que batir; libre: metros recorridos
+  modo(m, batir = '') { $('puesto').hidden = m !== 'carrera'; this.rows = null; $('puesto').firstElementChild.textContent = ''; $('puesto').lastElementChild.textContent = ''; this.ps = 0; $('clockT').textContent = m === 'libre' ? 'Recorrido' : 'Tiempo'; $('batir').textContent = batir; $('batir').hidden = !batir }
+  lugar() {
+    const i = this.rows ? this.rows.findIndex((q) => q.me) + 1 : 0; if (!i || (i === this.ps && this.rows.length === this.pn)) return
+    const e = $('puesto'); if (this.ps) { e.classList.remove('sube', 'baja'); void e.offsetWidth; e.classList.add(i < this.ps ? 'sube' : 'baja') }
+    this.ps = i; this.pn = this.rows.length; e.firstElementChild.innerHTML = i + '.<sup>º</sup>'; e.lastElementChild.textContent = 'de ' + this.pn
+  }
   count(t, go) { const c = $('count'); c.innerHTML = `<p>${[3, 2, 1].map((i) => `<i class="${!go && t <= i ? 'on' : ''}"></i>`).join('')}</p>${t}`; c.className = go ? 'go' : ''; this.ct = go ? 0.9 : 1.1 }
   split(t, b) { const e = $('split'), d = b ? t - b : 0; e.textContent = b ? `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')} s` : `Parcial ${fmt(t)}`; e.className = b ? (d < 0 ? 'good' : 'bad') : ''; this.st = 5 }
   icon(q) { const a = Math.min(2.7, Math.max(0.5, q.ang)), f = q.right ? 1 : -1; let x = 32, y = 60, h = 0, d = `M${x} ${y}`; for (let i = 0; i < 18; i++) { const l = 2.6 + (q.g > 3 ? 0.5 : 0); if (i > 4) h += a / 13; x += Math.sin(h) * l * f; y -= Math.cos(h) * l; d += `L${x.toFixed(1)} ${y.toFixed(1)}` } const s = Math.sin(h) * f, c = -Math.cos(h); return `<svg viewBox="0 0 64 64"><path d="${d}" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M${x + s * 11} ${y + c * 11}L${x - c * 9} ${y + s * 9}L${x + c * 9} ${y - s * 9}Z" fill="currentColor"/></svg>` }
   update(c, G, pr, opt, dt) {
     $('clock').textContent = G.free ? `${(G.km / 1000).toFixed(1).replace('.', ',')} km` : fmt(G.t + G.pen); if (this.mt > 0 && (this.mt -= dt) <= 0) $('msg').textContent = ''; if (this.ct > 0 && (this.ct -= dt) <= 0) $('count').textContent = ''; if (this.st > 0 && (this.st -= dt) <= 0) $('split').textContent = ''; if (this.pt > 0 && (this.pt -= dt) <= 0) $('place').className = ''
-    const N = G.notes.slice(G.ni, G.ni + 3), k = N.map((n) => n.s).join(); if (k !== this.key) { this.key = k; $('note').innerHTML = N.map((q) => `<div class="nt${q.g < 3 ? ' slow' : ''}">${this.icon(q)}<b>${q.hair ? 'H' : q.g}</b> ${[q.long && 'larga', q.cierra && 'cierra', q.abre && 'abre'].filter(Boolean).join(' ')}<div data-s="${q.s}"></div></div>`).join('') } for (const e of $('note').querySelectorAll('[data-s]')) { const d = (e.dataset.s - pr.s) * opt.dir; e.textContent = d > 0 ? Math.round(d / 10) * 10 + ' m' : 'ahora' }
+    const N = G.notes.slice(G.ni, G.ni + 3), k = N.map((n) => n.s).join(); if (k !== this.key) { this.key = k; $('note').innerHTML = N.map((q) => `<div class="nt ${curva(q)[1]}">${this.icon(q)}<b>${curva(q)[0]}</b><small>${[q.long && 'larga', q.cierra && 'se cierra', q.abre && 'se abre'].filter(Boolean)[0] || ''}</small><div data-s="${q.s}"></div></div>`).join('') } for (const e of $('note').querySelectorAll('[data-s]')) { const d = (e.dataset.s - pr.s) * opt.dir; e.textContent = d > 0 ? Math.round(d / 10) * 10 + ' m' : 'ahora' }
     const L0 = Math.abs(this.s.b - this.s.a), done = Math.max(0, Math.min(L0, (pr.s - this.s.a) * opt.dir)); $('prog').firstElementChild.style.width = (done / L0) * 100 + '%'; $('kms').textContent = G.free ? G.zone || '' : `${(done / 1000).toFixed(1).replace('.', ',')} / ${(L0 / 1000).toFixed(1).replace('.', ',')} km`
     for (const p of this.stops) if (!this.seen.has(p.n) && Math.hypot(p.x - c.p[0], p.z - c.p[2]) < 25) { this.seen.add(p.n); $('place').textContent = p.n; $('place').className = 'on'; this.pt = 3.2 }
     if (G.free) this.follow(c); else this.track(c)
     if (this.rivals?.length) this.markRivals(c,G.free)
+    this.lugar()
     if (opt.cam !== 'in') this.dash(c, G.spec, opt)
     const w = $('dmg').querySelectorAll('rect'), col = (v) => (v > 0.66 ? '#ff4a3a' : v > 0.25 ? '#ffb43a' : '#ffffffc0'); c.wheels.forEach((q, i) => (w[i].style.fill = q.broken ? '#ff4a3a' : q.flat ? '#ffb43a' : '#ffffffc0')); $('db').style.fill = col(Math.max(c.damage, 1 - c.health.engine))
   }
@@ -46,7 +56,7 @@ export class Hud {
         u=Math.max(9,Math.min(291,baseX+18*Math.cos(t))); v=Math.max(9,Math.min(291,baseZ+18*Math.sin(t)))
       }
       used.push([u,v])
-      m.fillStyle=r.bot?'#ff7b32':'#26e1ff'
+      m.fillStyle=r.color||'#26e1ff'
       m.strokeStyle='#101419'; m.lineWidth=3
       m.beginPath(); m.arc(u,v,8,0,7); m.fill(); m.stroke()
     }

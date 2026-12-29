@@ -73,7 +73,7 @@ export async function dailyMode(stages, cars, heading = () => '') {
     return result
   }
   const dialog = $('daily'), notice = $('dailyNotice'), launch = $('dailyStart'), form = $('dailyForm')
-  // El foco va al título: si no, el navegador remarca el enlace de «Juego libre», que es lo primero que encuentra.
+  // El foco va al título: si no, el navegador remarca el enlace de «Volver al garaje», que es lo primero que encuentra.
   const open = () => { if (!dialog.open) dialog.showModal(); $('dailyTitle').focus({preventScroll:true}) }
   dialog.oncancel=e=>e.preventDefault()
   const error = e => errors[e.message] || errors.server

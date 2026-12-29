@@ -1,14 +1,12 @@
 # Salas entre amigos
 
-En el garaje, selecciona coche, tramo, sentido, luz y asfalto. Pulsa **Multijugador · IA**, escribe tu nombre y crea la sala. Envía el enlace solo a tu grupo. Cada invitado abre el enlace, escribe su nombre y pulsa **Entrar**. El anfitrión pulsa **Dar la salida** cuando estén todos. El límite es de diez pilotos contando al anfitrión. La sala queda cerrada a nuevas entradas durante la partida.
+En el garaje, selecciona coche, tramo, sentido, luz y asfalto. Elige **Con amigos**, pulsa **Crear sala** y escribe tu nombre. Envía el enlace solo a tu grupo. Cada invitado abre el enlace, escribe su nombre y pulsa **Entrar**. El anfitrión pulsa **Dar la salida** cuando estén todos. El límite es de diez pilotos contando al anfitrión. La sala queda cerrada a nuevas entradas durante la partida.
 
 El anfitrión debe mantener la pestaña en primer plano hasta que terminen todos. Al cerrar la sala se pierden los resultados. Para cambiar de tramo o repetir, crea una sala nueva. En exploración libre podéis circular juntos sin meta.
 
-## Correr solo
+El punto amarillo del mapa marca tu coche y los azules, a tus amigos. Los marcadores cercanos se separan ligeramente para que se vean.
 
-Elige un tramo cronometrado y pulsa **Correr contra 3 rivales de IA**. También puedes hacerlo desde una sala vacía. La simulación es local y no necesita conectarse a PeerJS. En exploración libre se puede conducir con amigos.
-
-El punto amarillo marca tu coche, los azules a tus amigos y los naranjas a los pilotos de IA. Los marcadores cercanos se separan ligeramente para que se vean.
+Para correr solo contra tres rivales, elige **Carrera** en el garaje: no hace falta sala ni conexión.
 
 ## Funcionamiento
 
