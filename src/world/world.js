@@ -4,30 +4,43 @@ import { buildCampus } from './campus.js'
 import { campusDetail, overhead } from './campusDetail.js'
 import { campusLife } from './campusLife.js'
 import { Streets } from './streets.js'
+import { Levels } from './nivells.js'
 import * as T from '../../lib/three.module.js'
 import { RGBELoader } from '../../lib/RGBELoader.js'
 import { Road, X0, Z0 } from './road.js'
 import { Terrain } from './terrain.js'
 import { Vegetation } from './vegetation.js'
-import { Obstacles, buildRoad, buildRails, buildWalls, buildBuildings, buildObjects, buildLandmarks } from './scenery.js'
+import { Obstacles, buildRoad, buildRails, buildWalls, buildBuildings, buildObjects } from './scenery.js'
+import { tibidabo } from './tibidabo.js'
+import { audience } from './public.js'
 import { V } from './util.js'
+import { tidy } from './celdas.js'
+import { sideStreets } from './laterales.js'
+import { line } from './tren.js'
 import { skyDome } from './sky.js'
 const bin = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer() }
-export async function createWorld(scene, renderer, progress, campus = false) {
+// ¿se puede mover un árbol de un punto a otro sin plantarlo en un camino ni meterlo en una casa?
+function gap(street, obs) {
+  const side = (ax, az, bx, bz, x, z) => (bx - ax) * (z - az) - (bz - az) * (x - ax), o = {}
+  return (x0, z0, x, z) => street(x, z, o).in < -0.6 && !obs.near(x, z).segs.some((q) => q.kind === 'wall' && q.top - q.bot > 3 && side(q.ax, q.az, q.bx, q.bz, x0, z0) * side(q.ax, q.az, q.bx, q.bz, x, z) < 0 && side(x0, z0, x, z, q.ax, q.az) * side(x0, z0, x, z, q.bx, q.bz) < 0)
+}
+// `map`: carpeta de datos ('' es La Rabassada). Las carreteras de Collserola comparten ortofoto y horizonte
+export async function createWorld(scene, renderer, progress, map = '', info = {}) {
+  const campus = map === 'uab', extra = !!map && !campus
   let done = 0; const tick = (p) => p.then((v) => (progress(++done / 26), v)), tl = new T.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   const tex = (u, srgb = true, rep = true) => tick(tl.loadAsync(u)).then((t) => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; return t })
-  const A = 'assets/', D = campus ? 'data/uab/' : 'data/', [rb, gb, nb, fb, tb, W, o0, o1, o2, o3, far, floor, floorN, rock, rockN, asphalt, asphaltN, g0, g1, g2, hdr] = await Promise.all([...['road.bin', 'terrain.bin', 'near.bin', 'far.bin', 'trees.bin'].map((f) => tick(bin(D + f))), tick(fetch(D + 'world.json').then((r) => r.json())), ...['00', '10', '01', '11'].map((k) => tex(`${D}orto_${k}.webp`, true, false)), tex(D + 'orto_far.webp', true, false), tex(A + 'forest_floorDiffuse.jpg'), tex(A + 'forest_floornor_gl.jpg', false), tex(A + 'rock_face_03Diffuse.jpg'), tex(A + 'rock_face_03nor_gl.jpg', false), tex(A + 'asphalt_02Diffuse.jpg'), tex(A + 'asphalt_02nor_gl.jpg', false), tex(A + 'grass_medium_01.webp', true, false), tex(A + 'shrub_04.webp', true, false), tex(A + 'shrub_02.webp', true, false), tick(new RGBELoader().loadAsync(A + 'sky.hdr'))])
-  const [det, vida, car, carb] = campus ? await Promise.all([...['detall', 'vida', 'carrers'].map((f) => fetch(`${D}${f}.json`).then((r) => r.json())), bin(D + 'carrers.bin')]) : [], sols = campus && (await tl.loadAsync(D + 'sols.webp'))
+  const A = 'assets/', D = map ? `data/${map}/` : 'data/', S = campus ? D : 'data/', [rb, gb, nb, fb, tb, W, o0, o1, o2, o3, far, floor, floorN, rock, rockN, asphalt, asphaltN, g0, g1, g2, hdr] = await Promise.all([...[D + 'road.bin', D + 'terrain.bin', D + 'near.bin', S + 'far.bin', D + 'trees.bin'].map((f) => tick(bin(f))), tick(fetch(D + 'world.json').then((r) => r.json())), ...['00', '10', '01', '11'].map((k) => tex(`${S}orto_${k}.webp`, true, false)), tex(S + 'orto_far.webp', true, false), tex(A + 'forest_floorDiffuse.webp'), tex(A + 'forest_floornor_gl.jpg', false), tex(A + 'rock_face_03Diffuse.webp'), tex(A + 'rock_face_03nor_gl.webp', false), tex(A + 'asphalt_02Diffuse.webp'), tex(A + 'asphalt_02nor_gl.jpg', false), tex(A + 'grass_medium_01.webp', true, false), tex(A + 'shrub_04.webp', true, false), tex(A + 'shrub_02.webp', true, false), tick(new RGBELoader().loadAsync(A + 'sky.hdr'))])
+  const [det, vida, car, niv, carb] = campus ? await Promise.all([...['detall', 'vida', 'carrers', 'nivells'].map((f) => fetch(`${D}${f}.json`).then((r) => r.json())), bin(D + 'carrers.bin')]) : [], sols = campus && (await tl.loadAsync(D + 'sols.webp'))
   const t = { orto: [o0, o1, o2, o3], far, floor, floorN, rock, rockN, asphalt, asphaltN, wet: { value: 0 } }
   hdr.mapping = T.EquirectangularReflectionMapping; scene.background = hdr; scene.backgroundRotation.y = scene.environmentRotation.y = 0; scene.environment = hdr
   // posición real del sol dentro del cielo HDR
   const d = hdr.image.data, w = hdr.image.width, h = hdr.image.height; let best = 0, bi = 0; for (let i = 0; i < w * h * 0.5; i++) { const v = d[i * 4]; if (v > best) { best = v; bi = i } }
   const u = ((bi % w) + 0.5) / w, vv = (Math.floor(bi / w) + 0.5) / h, th = vv * Math.PI, sunDir = V(Math.sin(th) * Math.cos((u - 0.5) * 2 * Math.PI), Math.cos(th), Math.sin(th) * Math.sin((u - 0.5) * 2 * Math.PI))
   const sky = skyDome(scene, sunDir)
-  const road = new Road(rb, campus), terrain = new Terrain(gb, nb, fb, road), obs = new Obstacles(), step = () => new Promise((r) => setTimeout(r))
+  const road = new Road(rb, campus || extra, extra), terrain = new Terrain(gb, nb, fb, road), obs = new Obstacles(), step = () => new Promise((r) => setTimeout(r))
   let detail, streets, shut
   if (campus) {
-    road.junctions = W.junctions; road.streets = car.net
+    road.junctions = W.junctions; road.streets = car.net; terrain.levels = new Levels(niv, W.buildings)
     shut = roundabouts(scene, road, obs, t, car.stubs)
   }
   if (campus) {
@@ -37,12 +50,18 @@ export async function createWorld(scene, renderer, progress, campus = false) {
     terrain.paved = (x, z) => { const i = Math.floor(((x - bx) / bw) * w), j = Math.floor(((z - bz) / bh) * h); return i >= 0 && j >= 0 && i < w && j < h && hard[i + j * w] === 1 }
     W.objects = W.objects.filter((o) => o[0] !== 'lamp' || !overhead(det, road, o[3]))
   }
-  terrain.build(scene, t); progress(0.84); await step(); if (campus) { streets = new Streets(scene, car, carb, terrain, t, obs, road); streets.own(0, shut, scene) } buildRoad(scene, road, terrain, t, W.roads); progress(0.88); await step(); buildRails(scene, road, obs, t); buildWalls(scene, W.walls, terrain, obs, t); (campus ? campusBuildings : buildBuildings)(scene, W.buildings, terrain, obs, road); progress(0.92); await step(); const { lamps } = buildObjects(scene, W, road, terrain, obs); if (campus) { buildCampus(scene, road, W, obs, terrain); detail = campusDetail(scene, det, road, terrain, obs); vida.cross = W.objects.filter((o) => o[0] === 'cross').map((o) => o[3]); const life = campusLife(scene, det, vida, road, terrain, obs, streets), train = detail.tick; detail = { life, tick: (dt, cam, car) => { train(dt, cam); life.tick(dt, cam, car) } } } else buildLandmarks(scene, terrain)
-  const veg = new Vegetation(tb, terrain, scene, renderer, [g0, g1, g2]); progress(0.98)
-  for (let i = 0; i < veg.n; i++) { const k = Math.floor(veg.k[i] / 3); if (k === 2 && veg.h[i] < 3.4) continue; if (veg.d[i] < 34) obs.circle(veg.x[i], veg.z[i], 0.09 + veg.h[i] * 0.013, veg.y[i] + veg.h[i], { kind: 'tree', soft: k === 2 ? 0.25 : 1.3 }) }
+  if (!campus) { // nada se planta en las calles laterales, y ahí las ruedas pisan asfalto
+    const rail = (W.tren?.vies || []).map((a) => ['via', 5, a.filter((_, i) => i % 3 < 2)]), street = (road.side = sideStreets(W.roads.concat(rail))), o = {}; road.busy = (x, z) => street(x, z, o).in > -0.3; terrain.paved = (x, z) => street(x, z, o).in > 0 && !o.dirt
+  }
+  if (campus) { const [a, b] = det.rail; terrain.open((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(a[3] - a[0], a[4] - a[1]), a[2] - 0.6, 6.9, 6.6, 3) }
+  terrain.build(scene, t); const upper = campus ? terrain.levels.over(terrain) : terrain; progress(0.84); await step(); if (campus) { streets = new Streets(scene, car, carb, terrain, t, obs, road); streets.own(0, shut, scene); road.busy = (x, z) => streets.on(x, z) } buildRoad(scene, road, terrain, t, W.roads); progress(0.88); await step(); buildRails(scene, road, obs, t); buildWalls(scene, W.walls, terrain, obs, t, road); terrain.levels?.build(scene, terrain, road, obs); (campus ? campusBuildings : buildBuildings)(scene, W.buildings, terrain, obs, road); progress(0.92); await step(); const { lamps } = buildObjects(scene, W, road, terrain, obs, info.road); if (campus) { buildCampus(scene, road, W, obs, upper); detail = campusDetail(scene, det, road, upper, obs); vida.cross = W.objects.filter((o) => o[0] === 'cross').map((o) => o[3]); const life = campusLife(scene, det, vida, road, upper, obs, streets), train = detail.tick; detail = { life, tick: (dt, cam, car) => { train(dt, cam); life.tick(dt, cam, car) } } } else { const cima = tibidabo(scene, terrain, t, obs, road), tren = W.tren && line(scene, W, terrain, obs, road); detail = { waiting: tren?.waiting, tick: (dt, cam) => { cima.tick(dt, cam); tren?.tick(dt, cam) } } }
+  const veg = new Vegetation(tb, terrain, scene, renderer, [g0, g1, g2], campus ? null : gap(road.side, obs)); if (campus) veg.trim(streets.routes); progress(0.98)
+  for (let i = 0; i < veg.n; i++) { const k = Math.floor(veg.k[i] / 3); if (!veg.h[i] || (k === 2 && veg.h[i] < 3.4)) continue; if (veg.d[i] < 34) obs.circle(veg.x[i], veg.z[i], 0.09 + veg.h[i] * 0.013, veg.y[i] + veg.h[i], { kind: 'tree', soft: k === 2 ? 0.25 : 1.3 }) }
+  if (!campus) { const crowd = audience(scene, road, terrain, obs, info.ends, detail.waiting), cima = detail.tick; detail.tick = (dt, cam, car) => { cima(dt, cam); crowd.tick(dt, cam, car) } }
   const seen = new Set(), stops = W.objects.filter((q) => q[0] === 'bus' && q[5] && !seen.has(q[5]) && seen.add(q[5])).map((q) => ({ s: q[3], n: q[5], dir: campus ? 1 : q[4] }))
-  // Recorte por distancia: el detalle pequeño lejano no se ve pero costaba más de la mitad de los triángulos; los reflejos solo usan lo cercano
-  const parts = scene.children.flatMap((m) => (m.userData.parts ? m.children : m)).filter((m) => m.isMesh && !m.isInstancedMesh && !m.geometry.isInstancedBufferGeometry && m.frustumCulled).map((m) => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); const b = m.geometry.boundingSphere; return { m, c: b.center.clone().applyMatrix4(m.matrixWorld), r: b.radius } }).filter((q) => q.r < 400), last = V(1e9, 0, 0), dim = []
-  const cull = (p) => { if (last.distanceToSquared(p) < 400) return; last.copy(p); dim.length = 0; for (const q of parts) { const d = q.c.distanceTo(p) - q.r; q.m.visible = d < (q.r < 60 ? 850 : 1500); if (q.m.visible && d > 260) dim.push(q.m) } }
-  return { tick: detail?.tick, life: detail?.life, cull, dim, sky, stops, road, terrain, veg, obs, tex: t, sunDir, lamps, scene, streets, way: road, mode(k) { if (streets) { this.way = streets.set(k); detail.life.people.mode = k } return this.way }, ground: (x, z, g, s) => terrain.ground(x, z, g, s), obstacles: (x, z) => obs.near(x, z), grip: 1 }
+  // Recorte por distancia: cada objeto se deja de dibujar cuando ocuparía tres o cuatro píxeles; los reflejos solo usan lo cercano
+  for (const g of [scene, ...scene.children.filter((q) => q.userData.parts)]) tidy(g)
+  const parts = scene.children.flatMap((m) => (m.userData.parts ? m.children : m)).filter((m) => m.isMesh && !m.isInstancedMesh && !m.geometry.isInstancedBufferGeometry && m.frustumCulled).map((m) => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); const b = m.geometry.boundingSphere, size = m.userData.size ?? b.radius; return { m, c: b.center.clone().applyMatrix4(m.matrixWorld), r: b.radius, far: m.userData.far ?? (size < 60 ? Math.max(240, Math.min(850, size * 420)) : 1500) } }).filter((q) => q.r < 400), last = V(1e9, 0, 0), dim = []
+  const cull = (p) => { if (last.distanceToSquared(p) < 400) return; last.copy(p); dim.length = 0; for (const q of parts) { const d = q.c.distanceTo(p) - q.r; q.m.visible = d < q.far; if (q.m.visible && d > 260) dim.push(q.m) } }
+  return { map, info, tick: detail?.tick, life: detail?.life, cull, dim, sky, stops, road, terrain, veg, obs, tex: t, sunDir, lamps, scene, streets, way: road, mode(k) { if (streets) { this.way = streets.set(k); detail.life.people.mode = k } return this.way }, ground: (x, z, g, s, y) => terrain.ground(x, z, g, s, y), obstacles: (x, z) => obs.near(x, z), grip: 1 }
 }

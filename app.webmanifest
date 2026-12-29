@@ -1,0 +1,16 @@
+{
+  "name": "Nicunihue Racing",
+  "short_name": "Nicunihue",
+  "description": "Rally por Collserola y el campus de la UAB",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#0e1114",
+  "theme_color": "#0e1114",
+  "icons": [
+    { "src": "assets/icono/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icono/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icono/icono-512m.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

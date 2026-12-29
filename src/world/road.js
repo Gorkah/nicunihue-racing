@@ -1,7 +1,8 @@
 // Carretera real: eje OSM alineado con ortofoto, cota y peralte LiDAR.
 export const X0 = -4864, Z0 = -5376, X1 = 448, Z1 = 704
 export class Road {
-  constructor(buf, loop = false) {
+  constructor(buf, loop = false, open = false) {
+    this.open = open // trazado con ramales próximos pero sin cerrar: salida y meta en sitios distintos
     const K = 13, a = new Float32Array(buf), n = (this.n = a.length / K), g = (k) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[i * K + k]; return o }
     this.x = g(0); this.z = g(1); this.y = g(2); this.w = g(3); this.bank = g(4); this.curv = g(5); this.flags = g(6)
     this.eL = [g(7), g(8), g(9)]; this.eR = [g(10), g(11), g(12)]
@@ -25,18 +26,24 @@ export class Road {
     this.solid = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.max(0, i - 11); j < Math.min(n, i + 11); j++) m = Math.max(m, Math.abs(this.curv[j])); this.solid[i] = m > 1 / 100 || i < 60 ? 1 : 0 }
     this.cross = [0, 0, 0, 0]
   }
-  // proyecta sobre el eje: índice con fracción y desplazamiento lateral (derecha +). `from`: índice anterior, para no saltar a otro ramal
-  project(x, z, o = {}, from = -1) {
+  // proyecta sobre el eje: índice con fracción y desplazamiento lateral (derecha +). `from`: índice anterior, para no saltar a otro ramal.
+  // `y`: altura de quien pregunta, para recorridos que pasan por debajo y por encima del mismo sitio
+  project(x, z, o = {}, from = -1, y) {
     const cx = Math.floor((x - X0) / this.cs), cz = Math.floor((z - Z0) / this.cs)
     let i = cx < 0 || cz < 0 || cx >= this.cw || cz >= this.ch ? -1 : this.grid[cx + cz * this.cw]
     if (i < 0) { o.d = 1e9; o.i = 0; o.f = 0; o.u = 1e9; return o }; const keep = from > 3 && from < this.n - 4 && (this.x[from] - x) ** 2 + (this.z[from] - z) ** 2 < 400; if (keep) i = from
-    const D = (k) => (this.x[k] - x) ** 2 + (this.z[k] - z) ** 2; let d = D(i)
+    // la altura solo decide el ramal; dentro de él manda la distancia en planta
+    const D = (k) => (this.x[k] - x) ** 2 + (this.z[k] - z) ** 2, H = (k) => D(k) + (y === undefined ? 0 : Math.max(0, Math.abs(this.y[k] - y) - 2.2) ** 2 * 60)
     const candidates = !keep && this.branches?.get(cx + cz * this.cw)
     if (candidates) {
+      let least = H(i)
       for (const j of candidates) {
-        const distance = D(j)
-        if (distance < d) { i = j; d = distance }
+        const distance = H(j)
+        if (distance < least) { i = j; least = distance }
       }
+    }
+    let d = D(i)
+    if (candidates && !this.open) {
       if (i === 0 || i === this.n - 1) i = (x-this.x[0])*this.tx[0]+(z-this.z[0])*this.tz[0] < 0 ? this.n-1 : 0
     }
     for (;;) { if (i > 0 && D(i - 1) < d) d = D(--i); else if (i < this.n - 1 && D(i + 1) < d) d = D(++i); else break }

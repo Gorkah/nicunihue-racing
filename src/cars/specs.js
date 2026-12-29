@@ -122,6 +122,18 @@ export const CARS = [
     drive: 'fwd', diff: { lock: 0.36, preload: 50 }, brake: 7100, bias: 0.69, cda: 0.70, lift: 0.03, steerRatio: 12.8, lockAngle: 0.6,
     sound: { cyl: 4, disp: 1.984, pipe: 2.7, header: 0.44, rough: 0.4, bass: 0.76, bright: 0.66, turbo: 0.5, pops: 0.9, whistle: 0.5, induct: 0.65, uneven: 0.08 },
   },
+  {
+    id: 'golfito', name: 'Volkswagen Golf GT «Golfito»', short: 'GOLFITO', year: 2007, plate: '0070 KMH', bank: 'giulietta',
+    kick: { to: 70, g: 2.7, slow: 0.27 }, pilot: 1, blurb: '1.4 TSI · de 0 a 70 en un suspiro · luego, paciencia',
+    mass: 1335, dim: [1.759, 1.47, 4.24], zoff: -0.065, wheelbase: 2.578, track: [1.539, 1.515], frontWeight: 0.61, cg: 0.51,
+    tyre: { r: 0.317, w: 0.225, rim: 17, mu: 1.06 },
+    spring: [31000, 29000], arb: [17000, 15000], damp: [3000, 2700], travel: 0.09,
+    torque: [[800, 110], [1250, 200], [1500, 220], [3000, 220], [4000, 220], [5000, 194], [5600, 176], [6200, 150], [6700, 120]],
+    idle: 780, limit: 6700, boost: 1.5, lag: 0.26, inertia: 0.13,
+    gears: [3.778, 2.118, 1.36, 1.029, 0.857, 0.733], final: 3.65, reverse: 3.6, shift: 0.22,
+    drive: 'fwd', diff: { lock: 0.18, preload: 20 }, brake: 6600, bias: 0.7, cda: 0.70, lift: 0.05, steerRatio: 14.2, lockAngle: 0.6,
+    sound: { cyl: 4, disp: 1.39, pipe: 2.8, header: 0.44, rough: 0.42, bass: 0.64, bright: 0.72, turbo: 0.55, pops: 0.8, whistle: 0.6, induct: 0.55, uneven: 0.1 },
+  },
 ]
 // Patrulla de seguridad del campus (Nissan Qashqai 1.5 dCi, 2014-2017). No sale en el garaje: persigue al jugador en el Circuit UAB.
 export const PATROL = {

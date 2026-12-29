@@ -5,44 +5,62 @@ import { odor } from './fx/odor.js'
 import { Post } from './fx/post.js'
 import { LiveEnv } from './fx/reflect.js'
 import { CARS } from './cars/specs.js'
-import { createCar, pose as poseCar } from './cars/car.js'
+import { createCar, pose as poseCar, shade } from './cars/car.js'
 import { ESCAPE_METRES, ESCAPE_SECONDS } from './game/patrol.js'
 import { Squad } from './game/squad.js'
-import { Traffic } from './game/traffic.js'
+import { Traffic } from './game/traffic.js?v=dedo2'
 import { rearView, sideMats } from './cars/cabin.js'
 import { Car, STEP } from './phys/car.js'
 import { CarAudio } from './audio/audio.js'
 import { Particles, Skids, Leaves, Drops } from './game/fx.js'
-import { Input, bindTouch } from './game/input.js?v=touch1'
+import { Input, bindTouch, tap } from './game/input.js?v=dedo2'
+import { Ayuda } from './game/ayuda.js'
 import { paceNotes, say, CoDriver } from './game/notes.js'
-import { dailyMode } from './game/daily.js?v=touch1'
+import { dailyMode, dailyTime, invited } from './game/daily.js?v=dedo2'
 import { Hud, fmt } from './game/hud.js'
+import { plano } from './game/plano.js'
 import { Loro } from './game/loro.js'
 const $ = (i) => document.getElementById(i), V = (...a) => new T.Vector3(...a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('palms2.' + k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('palms2.' + k, JSON.stringify(v)) } catch { } } }
-const STAGES = [['La Rabassada', 40, -70], ['Subida al collado', 40, 5650], ['Collado a Sant Cugat', 5650, -70], ['Curvas de la Rabassada', 2500, 5400], ['Circuit UAB', 2, -2, 4576],
-  ['Font del Carme', 2, -2, 1866], ['Vila Universitària', 2, -2, 966], ['Volta de Bellaterra', 2, -2, 1698], ['Gran Volta UAB', 2, -2, 4486], ['Exploración libre', 2, -2, 0]]
-const daily = await dailyMode(STAGES, CARS)
-const campus = daily ? daily.setup?.stage >= 4 : new URLSearchParams(location.search).get('map') === 'uab'
+// nombre, metro de salida, metro de meta (negativo: desde el final), longitud del recorrido, mapa y vallado. El orden no se toca: las marcas guardadas y el reto diario van por número
+const STAGES = [['La Rabassada', 40, -70, 11386, '', 0], ['Subida al collado', 40, 5650, 11386, '', 0], ['Collado a Sant Cugat', 5650, -70, 11386, '', 0], ['Curvas de la Rabassada', 2500, 5400, 11386, '', 0],
+  ['Circuit UAB', 2, -2, 4576, 'uab', 0], ['Font del Carme', 2, -2, 1866, 'uab', 1], ['Vila Universitària', 2, -2, 966, 'uab', 2], ['Volta de Bellaterra', 2, -2, 1698, 'uab', 3], ['Gran Volta UAB', 2, -2, 4486, 'uab', 4], ['Exploración libre', 2, -2, 0, 'uab', -1],
+  ['Túnel de la Cívica', 2, -2, 2948, 'uab', 5], ['Anella Nord', 2, -2, 3354, 'uab', 6], ['Doble Cívica', 2, -2, 3836, 'uab', 7], ['Volta d’Humanitats', 2, -2, 1194, 'uab', 8], ['Pujada al Pere Calders', 10, -22, 1720, 'uab', 9], ['Carme, Vila i Eix', 2, -2, 3208, 'uab', 10], ['La Integral', 2, -2, 5272, 'uab', 11],
+  ['Horta a Cerdanyola', 40, -70, 5630, 'horta', 0], ['Valldaura a Cerdanyola', 1130, -70, 5630, 'horta', 0],
+  ['Tibidabo a les Planes', 40, -70, 8128, 'tibidabo', 0], ['Pujada al temple', 40, 1790, 8128, 'tibidabo', 0], ['Del temple a Vallvidrera', 1815, 4470, 8128, 'tibidabo', 0], ['Vallvidrera a les Planes', 3330, -70, 8128, 'tibidabo', 0]]
+const mapOf = (i) => STAGES[i]?.[4] ?? ''
+// lo que cambia de un mapa a otro: rótulos, sentidos, prefijo de las marcas, color de los hitos y carpeta de datos (la clave)
+const MAPS = {
+  '': { name: 'La Rabassada', road: 'BP-1417', from: 'Barcelona – Sant Cugat', dirs: ['A Sant Cugat', 'A Barcelona'], key: '' },
+  horta: { name: 'Carretera d’Horta', road: 'BV-1415', from: 'Horta – Cerdanyola', dirs: ['A Cerdanyola', 'A Horta'], key: 'horta.', arc: 'HORTA' },
+  tibidabo: { name: 'Tibidabo i Vallvidrera', road: 'BV-1418', from: 'Tibidabo – Vallvidrera – les Planes', dirs: ['A les Planes', 'Al Tibidabo'], key: 'tibidabo.', arc: 'TIBIDABO' },
+  uab: { name: 'Campus de la UAB', road: 'UAB', from: 'Campus de Bellaterra', dirs: ['Horario', 'Antihorario'], key: 'uab2.' }
+}
+// una subida no tiene sentido horario, y los que se cruzan por encima de sí mismos, tampoco
+const SENSE = { 12: ['Normal', 'Inverso'], 14: ['Subida', 'Bajada'], 16: ['Normal', 'Inverso'] }
+const sense = (i) => SENSE[i] || MAPS[mapOf(i)].dirs
+const daily = await dailyMode(STAGES, CARS, (i, d) => sense(i)[d > 0 ? 0 : 1])
+const asked = new URLSearchParams(location.search).get('map') || '', map = daily ? mapOf(daily.setup?.stage) : Object.hasOwn(MAPS, asked) ? asked : '', campus = map === 'uab'
 const CAMS = ['chase', 'in', 'hood', 'far']
 const canvas = $('view'), renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.NoToneMapping
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.1, 21000), post = new Post(renderer), input = new Input(), audio = new CarAudio(), co = new CoDriver()
-const opt = { car: 'abarth', stage: 0, dir: 1, assist: 1, gearbox: 1, wet: 0, gfx: 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, ...store.get('opt', {}), ...daily?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
+// pantalla táctil en la mano: ahí se empieza con los mandos fáciles y, si es un móvil, con gráficos ligeros
+const coarse = matchMedia('(pointer: coarse)').matches, phone = coarse && Math.min(screen.width, screen.height) < 600
+const opt = { car: 'abarth', stage: 0, dir: 1, assist: 1, gearbox: 1, wet: 0, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
 // El reglamento del reto no sustituye los ajustes del garaje.
 function saveOptions() {
   if (!daily) return store.set('opt', opt)
-  const { cam, vol, codriver, gfx } = opt
-  store.set('opt', { ...store.get('opt', {}), cam, vol, codriver, gfx })
+  const { cam, vol, codriver, gfx, mando, giro } = opt
+  store.set('opt', { ...store.get('opt', {}), cam, vol, codriver, gfx, mando, giro })
 }
-const campusIndex = 4, freeIndex = STAGES.length - 1, isFree = () => opt.stage === freeIndex
-if (campus) {
-  if (!(opt.stage >= campusIndex && opt.stage <= freeIndex)) opt.stage = campusIndex
-  document.title = 'Nicunihue Racing — Circuit UAB'
-  document.querySelector('.km b').textContent = 'UAB'
-  document.querySelector('.km span').textContent = 'Campus de Bellaterra'
-  $('dir').options[0].text = 'Horario'
-  $('dir').options[1].text = 'Antihorario'
-} else if (opt.stage >= campusIndex) opt.stage = 0
+const freeIndex = 9, isFree = () => opt.stage === freeIndex
+if (!STAGES[opt.stage] || mapOf(opt.stage) !== map) opt.stage = STAGES.findIndex((s) => s[4] === map)
+document.title = 'Nicunihue Racing — ' + MAPS[map].name
+document.querySelector('.km b').textContent = MAPS[map].road
+document.querySelector('.km span').textContent = MAPS[map].from
+function senses() { sense(opt.stage).forEach((t, i) => ($('dir').options[i].text = t)) }
+// recorrido vallado del campus que toca: 0 el circuito, 1… los demás
+const fenced = () => (isFree() ? W.streets.free : STAGES[opt.stage][5])
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, traffic = null, state = 'load', scaleQ = 1, acc = 0, archs = []
 const cache = new Map()
 function size() { const q = [0.8, 1, 1.35][opt.gfx], w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
@@ -54,8 +72,8 @@ async function setCar(id) {
   if (G) { G.m.cabin && (G.m.cabin.steer.rotation.z = 0); scene.remove(G.m.root) } const c = new Car(spec, W); c.repair(); dent(c); G = { ...(G || {}), spec, m, c, dirt: 0, shield: null, whirl: 0, fire: 0 }; m.def.update(c.lattice); m.def.u.dirt.value = 0; scene.add(m.root); env.attach(m.root); place(); envDirty = 2; paintUI(); if (audio.ctx) audio.start(spec).catch(console.warn)
 }
 const stage = () => { const [n, a, b] = STAGES[opt.stage], B = b < 0 ? W.way.L + b : b; return opt.dir > 0 ? { n, a, b: B } : { n, a: B, b: a } }
-function pose(s, dir) { const lane = dir * Math.max(0, W.way.at(s, 0, {}).hw * 0.45), p = W.way.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
-function place() { endShot(); $('pursuit').hidden = true; if (campus) W.mode(opt.stage - campusIndex); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(opt.stage - campusIndex, opt.dir, !!+opt.traffic, s.a); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); archs = campus ? (isFree() ? [] : [arch(W.way, 0, opt.stage === campusIndex ? 'CIRCUIT UAB · META' : STAGES[opt.stage][0].toUpperCase(), '#007750')]) : [arch(W.road, s.a + 8 * opt.dir, 'SALIDA · LA RABASSADA', '#d3261c'), arch(W.road, s.b, 'META · LA RABASSADA', '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); spm?.reset(opt.dir, isFree()) }
+function pose(s, dir) { const lane = dir * Math.max(0, W.way.at(s, 0, {}).hw * 0.45), p = W.way.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0, p.y + 0.6); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
+function place() { endShot(); $('pursuit').hidden = true; if (campus) W.mode(fenced()); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(campus ? fenced() : 0, opt.dir, !!+opt.traffic, s.a); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); const title = STAGES[opt.stage][0].toUpperCase(); archs = campus && !W.way.open ? (isFree() ? [] : [arch(W.way, 0, opt.stage === 4 ? title + ' · META' : title, '#007750')]) : [arch(W.way, s.a + 8 * opt.dir, 'SALIDA · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), campus ? '#007750' : '#d3261c'), arch(W.way, s.b, 'META · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); spm?.reset(opt.dir, isFree()) }
 // ---------- menú ----------
 const power = (s) => s.hp || Math.round(Math.max(...s.torque.map(([r, t]) => (r * t) / 7023.5)))
 function paintUI() { const s = G.spec; $('bufm').hidden = !mode(); $('bufm').textContent = mode()?.name || ''; $('cname').textContent = s.name; $('cblurb').textContent = s.blurb; const hp = power(s), nm = Math.max(...s.torque.map((q) => q[1])); $('cspec').innerHTML = [['Potencia', hp + ' CV', hp / 520], ['Par', nm + ' Nm', nm / 660], ['Peso', s.mass + ' kg', s.mass / 2100]].map(([a, b, v]) => `<div><dt>${a}</dt><dd>${b}</dd><i style="--v:${Math.min(1, v).toFixed(2)}"></i></div>`).join(''); for (const b of $('cars').children) b.setAttribute('aria-checked', b.dataset.id === s.id); best() }
@@ -74,55 +92,60 @@ function lore(prog) {
   // solo el aviso: el coche sigue corriendo igual
   if (G.spec.id === 'giulietta' && !G.fault && prog > G.breakAt) { G.fault = true; hud.alarm(true); audio.chime(); co.speak('Avería de motor. Otra vez.', true) }
 }
-const key = () => `${campus ? 'uab2.' : ''}t.${opt.car}.${opt.stage}.${opt.dir}.${opt.wet}${+opt.traffic ? '.t' : ''}${MODES[opt.car] && (state === 'menu' ? opt[MODES[opt.car].opt] : G?.bufaUsed) ? '.b' : ''}`
-function best() { const b = store.get(key()); if (isFree()) { $('best').textContent = 'Sin crono ni vallas: ve por donde quieras'; return } $('best').textContent = b ? `Mejor tiempo: ${fmt(b.t)}` : 'Sin tiempo registrado en este tramo' }
+let plan = null
+const key = (car = opt.car, b = !!MODES[car] && (state === 'menu' ? opt[MODES[car].opt] : G?.bufaUsed)) => `${MAPS[map].key}t.${car}.${opt.stage}.${opt.dir}.${opt.wet}${+opt.traffic ? '.t' : ''}${b ? '.b' : ''}`
+// la mejor marca del tramo con cualquier coche y modo, en las mismas condiciones
+const record = () => CARS.flatMap((c) => [false, true].map((b) => ({ c, t: store.get(key(c.id, b))?.t }))).filter((q) => q.t > 0).sort((x, y) => x.t - y.t)[0]
+function best() { plan?.(stage(), opt.dir, isFree()); const b = store.get(key()), top = record(); if (isFree()) { $('best').textContent = 'Sin crono ni vallas: ve por donde quieras'; return } $('best').textContent = (b ? `Mejor tiempo: ${fmt(b.t)}` : 'Sin tiempo con este coche') + (!top ? ' en este tramo' : b && top.t === b.t ? ', récord del tramo' : `. Récord del tramo: ${fmt(top.t)} con ${top.c.name}`) }
 function menuUI() {
-  const L = { abarth: ['Abarth 595', '#50565c'], focus: ['Focus ST', '#050607'], giulietta: ['Giulietta', '#f2f2f0'], i30n: ['i30 N', '#7fb0ea'], a3: ['Audi A3', '#1d3570'], i20: ['i20 N Line', '#f2f2f0'], leon: ['La Cápsula', '#c4121b'], golf: ['1 of 1', '#454c54'], tesla: ['Model 3', '#f2f2f0'], espace: ['Battle Bus', '#f2f2f0'] }; $('cars').innerHTML = ''; for (const id in L) { const c = CARS.find((q) => q.id === id); if (!c) continue; const b = document.createElement('button'); b.dataset.id = id; b.setAttribute('role', 'radio'); b.innerHTML = `<i style="background:${L[id][1]}"></i><span><b>${L[id][0]}</b><small>${power(c)} CV</small></span>`; b.onclick = () => { audio.resume(); setCar(id) }; $('cars').append(b) }
-  const length = (i) => STAGES[i][3] ?? 11386
-  $('stage').innerHTML = STAGES.map(([n, a, b], i) => `<option value="${i}">${n}${i === freeIndex ? '' : ` · ${(((b < 0 ? length(i) + b : b) - a) / 1000).toFixed(1).replace('.', ',')} km`}</option>`).join('')
-  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'traffic', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; saveOptions(); if (k === 'stage' && (opt.stage >= campusIndex) !== campus) {
-    const url = new URL(location.href)
-    if (campus) url.searchParams.delete('map')
-    else url.searchParams.set('map', 'uab')
+  const L = { abarth: ['Abarth 595', '#50565c'], focus: ['Focus ST', '#050607'], giulietta: ['Giulietta', '#f2f2f0'], i30n: ['i30 N', '#7fb0ea'], a3: ['Audi A3', '#1d3570'], i20: ['i20 N Line', '#f2f2f0'], leon: ['La Cápsula', '#c4121b'], golf: ['1 of 1', '#454c54'], golfito: ['Golfito', '#0b0c14'], tesla: ['Model 3', '#f2f2f0'], espace: ['Battle Bus', '#f2f2f0'] }; $('cars').innerHTML = ''; for (const id in L) { const c = CARS.find((q) => q.id === id); if (!c) continue; const b = document.createElement('button'); b.dataset.id = id; b.setAttribute('role', 'radio'); b.innerHTML = `<i style="background:${L[id][1]}"></i><span><b>${L[id][0]}</b><small>${power(c)} CV</small></span>`; b.onclick = () => { audio.resume(); setCar(id) }; $('cars').append(b) }
+  // recorridos por mapa, de más corto a más largo salvo el principal; la exploración, al final
+  const span = ([, a, b, l]) => (b < 0 ? l + b : b) - a, main = [0, 4, 17, 19], order = (i) => (i === freeIndex ? 1e9 : main.includes(i) ? 0 : span(STAGES[i]))
+  $('stage').innerHTML = Object.entries(MAPS).map(([m, q]) => `<optgroup label="${q.name}">${STAGES.map((s, i) => i).filter((i) => mapOf(i) === m).sort((a, b) => order(a) - order(b)).map((i) => `<option value="${i}">${STAGES[i][0]}${i === freeIndex ? '' : ` · ${(span(STAGES[i]) / 1000).toFixed(1).replace('.', ',')} km`}</option>`).join('')}</optgroup>`).join('')
+  senses()
+  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'traffic', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; saveOptions(); if (k === 'stage' && mapOf(opt.stage) !== map) {
+    const url = new URL(location.href), to = mapOf(opt.stage)
+    if (to) url.searchParams.set('map', to)
+    else url.searchParams.delete('map')
     location.assign(url)
     return
   }
-  if (k === 'gfx') size(); if (k === 'wet') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
-  $('start').onclick = () => start(); $('bufm').onclick = () => { const k = mode()?.opt; if (!k) return; opt[k] = !opt[k]; saveOptions(); audio.start(G.spec).catch(console.warn).finally(() => bufada(opt[k])); best() }; $('pz').onclick = () => { act('pause'); $('pz').blur() }; $('bufa').onclick = () => { act('bufa'); $('bufa').blur() }; const r = $('rev'); r.onpointerdown = () => { G.revOn = 1; audio.start(G.spec).catch(console.warn) }; r.onpointerup = r.onpointercancel = r.onpointerleave = () => (G.revOn = 0); r.onkeydown = (e) => { if (e.code === 'Space' && !e.repeat) { audio.start(G.spec).catch(console.warn); G.revOn = 1 } }; r.onkeyup = () => (G.revOn = 0); $('seat').onclick = () => { G.seat = !G.seat; $('seat').textContent = G.seat ? 'Ver exterior' : 'Ver interior' }
+  if (k === 'stage') senses(); if (k === 'gfx') size(); if (k === 'wet') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
+  const picks = [...document.querySelectorAll('[data-o]')]; for (const e of picks) { const k = e.dataset.o; if (!e.options.length) e.innerHTML = picks.find((q) => q.dataset.o === k).innerHTML; e.value = opt[k]; e.onchange = () => { opt[k] = +e.value; for (const q of picks) if (q.dataset.o === k) q.value = opt[k]; saveOptions(); pads() } }
+  $('dailyTag').textContent = invited() ? '3 salidas ↗︎' : 'Con invitación ↗︎'
+  $('start').onclick = () => start(); $('bufm').onclick = () => { const k = mode()?.opt; if (!k) return; opt[k] = !opt[k]; saveOptions(); audio.start(G.spec).catch(console.warn).finally(() => bufada(opt[k])); best() }; tap($('pz'), () => { act('pause'); $('pz').blur() }); tap($('bufa'), () => { act('bufa'); $('bufa').blur() }); const r = $('rev'); r.onpointerdown = () => { G.revOn = 1; audio.start(G.spec).catch(console.warn) }; r.onpointerup = r.onpointercancel = r.onpointerleave = () => (G.revOn = 0); r.onkeydown = (e) => { if (e.code === 'Space' && !e.repeat) { audio.start(G.spec).catch(console.warn); G.revOn = 1 } }; r.onkeyup = () => (G.revOn = 0); $('seat').onclick = () => { G.seat = !G.seat; $('seat').textContent = G.seat ? 'Ver exterior' : 'Ver interior' }
   $('codriver').checked = opt.codriver; $('codriver').onchange = () => { co.on = opt.codriver = $('codriver').checked; saveOptions() }; $('vol').value = opt.vol; $('vol').oninput = () => { audio.vol = opt.vol = +$('vol').value; saveOptions() }; co.on = opt.codriver; audio.vol = opt.vol
-  for (const d of document.querySelectorAll('[data-d]')) d.onclick = () => { const a = d.dataset.d; $('pause').close(); $('end').close(); if (daily && a !== 'go') { audio.mute(false); toMenu(); daily.end(G,opt,false); return } if (a === 'go') resume(); if (a === 'again') start(); if (a === 'menu') toMenu(); if (a === 'fix') { G.c.repair(); dent(G.c); if (G.fault) { G.fault = false; hud.alarm(false); G.breakAt = Math.abs(G.prevS - G.stage.a) + breakIn() } G.m.def.update(G.c.lattice); G.pen += 20; hud.msg('Reparado +20 s'); resume() } }
+  for (const d of document.querySelectorAll('[data-d]')) d.onclick = () => { const a = d.dataset.d; if (daily && a === 'menu' && !daily.sure()) return; $('pause').close(); $('end').close(); if (daily && a !== 'go') { audio.mute(false); toMenu(); daily.end(G,opt,false); return } if (a === 'go') resume(); if (a === 'again') start(); if (a === 'menu') toMenu(); if (a === 'fix') { G.c.repair(); dent(G.c); if (G.fault) { G.fault = false; hud.alarm(false); G.breakAt = Math.abs(G.prevS - G.stage.a) + breakIn() } G.m.def.update(G.c.lattice); G.pen += 20; hud.msg('Reparado +20 s'); resume() } }
   $('pause').addEventListener('cancel', (e) => { e.preventDefault(); $('pause').close(); resume() }); $('end').addEventListener('cancel', (e) => e.preventDefault())
 }
-function toMenu() { clearTouch(); state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; $('pads').hidden = true; co.stop(); weather(); place(); best(); G.seat = false; $('seat').textContent = 'Ver interior' }
+function toMenu() { clearTouch(); state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; pads(); awake?.release().catch(() => {}); awake = null; co.stop(); weather(); place(); best(); G.seat = false; $('seat').textContent = 'Ver interior' }
 async function start() {
-  audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; $('pads').hidden = !touch; document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); document.body.className = G.free ? 'race free' : 'race'; if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg('Explora el campus a tu aire', 3.5); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam)
+  audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; settle(); document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); G.aid = null; G.still = 0; document.body.className = G.free ? 'race free' : 'race'; if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg('Explora el campus a tu aire', 3.5); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam); pads(); $('pads').classList.add('tip')
 }
 function pause() { if (state !== 'race' && state !== 'count') return; clearTouch(); G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
 function resume() { audio.start(G.spec).catch(console.warn); state = G.back || 'race'; audio.mute(false); last = performance.now(); document.activeElement?.blur() }
+// Fin de un intento del reto: el coche frena solo mientras se manda el tiempo y luego sale la clasificación
+function over() { clearTouch(); state = 'end'; daily.end(G, opt, true, 1600); setTimeout(() => state === 'end' && toMenu(), 1600) }
 function finish() {
-  if (daily) {
-    co.speak('Meta.', true)
-    daily.end(G,opt,true)
-    toMenu()
-    return
-  }
+  if (daily) { co.speak('Meta.', true); hud.msg(dailyTime(Math.round(G.t * 1000))); return over() }
   clearTouch(); state = 'end'; const t = G.t + G.pen, b = store.get(key()), rec = !b || t < b.t; if (rec) store.set(key(), { t, sp: G.splits }); co.speak('Meta. Buen trabajo.', true); $('et').textContent = rec ? 'Mejor tiempo' : 'Meta'; $('er').textContent = `${fmt(t)}${G.pen ? ` (incluye ${G.pen} s de penalización)` : ''}${b ? ` · ${t < b.t ? '−' : '+'}${Math.abs(t - b.t).toFixed(1).replace('.', ',')} s sobre tu mejor marca` : ''}`; const L = Math.abs(G.stage.b - G.stage.a); $('es').innerHTML = [...G.splits.map((x, i) => `Parcial ${i + 1}: ${fmt(x)}`), `Media: ${Math.round((L / t) * 3.6)} km/h, punta ${Math.round(G.top)} km/h`, `Daños: ${Math.round(G.c.damage * 100)} %`, ...(spm?.kills ? [`Patrullas derribadas: ${spm.kills}`] : [])].map((x) => `<li>${x}</li>`).join(''); setTimeout(() => state === 'end' && $('end').showModal(), 1700) }
 // en exploración se vuelve a la calle más próxima, mirando hacia donde se iba
-function nearby() { const c = G.c, q = W.streets.nearest(c.p[0], c.p[2]), g = { n: [0, 1, 0] }, h = Math.atan2(c.R[2], c.R[8]), yaw = Math.cos(q.yaw - h) < 0 ? q.yaw + Math.PI : q.yaw, x = q.x + Math.cos(yaw) * 1.7, z = q.z - Math.sin(yaw) * 1.7; W.ground(x, z, g, 0); return { x, y: g.h, z, yaw, n: [...g.n] } }
-function recover(pen = 5) {
-  if (daily) { G.sectors.clean=false; daily.end(G,opt,true); toMenu(); return }
-  const q = W.way.project(G.c.p[0], G.c.p[2], {}), s = clamp(campus ? G.prevS : q.d < 60 ? q.s : G.prevS, 12, W.way.L - 12), p = G.free ? nearby() : pose(s, opt.dir), g = (traffic?.clear(p.x, p.z), G.c.lattice), h = G.c.health; G.c.reset(p.x, p.y + 0.05, p.z, p.yaw, p.n); G.c.lattice = g; G.c.health = h; for (const w of G.c.wheels) if (w.broken) { w.broken = false; w.toe *= 0.4 } if (h.engine < 0.35) h.engine = 0.35; if (state === 'race' && !G.free) { G.pen += pen; hud.msg(`Recolocado +${pen} s`) } camI.snap = true; G.prevS = s; skids.last = [null, null, null, null] }
+function nearby() { const c = G.c, q = W.streets.nearest(c.p[0], c.p[2]), g = { n: [0, 1, 0] }, h = Math.atan2(c.R[2], c.R[8]), yaw = Math.cos(q.yaw - h) < 0 ? q.yaw + Math.PI : q.yaw, x = q.x + Math.cos(yaw) * 1.7, z = q.z - Math.sin(yaw) * 1.7; W.ground(x, z, g, 0, c.p[1] + 1); return { x, y: g.h, z, yaw, n: [...g.n] } }
+function recover(pen = 5, why = 'te has salido del recorrido') {
+  if (daily) { G.sectors.fail(why); hud.msg('Vuelta anulada', 1.6); return over() }
+  const q = W.way.project(G.c.p[0], G.c.p[2], {}), s = clamp(W.way.branches ? G.prevS : q.d < 60 ? q.s : G.prevS, 12, W.way.L - 12), p = G.free ? nearby() : pose(s, opt.dir), g = (traffic?.clear(p.x, p.z), G.c.lattice), h = G.c.health; G.c.reset(p.x, p.y + 0.05, p.z, p.yaw, p.n); G.c.lattice = g; G.c.health = h; for (const w of G.c.wheels) if (w.broken) { w.broken = false; w.toe *= 0.4 } if (h.engine < 0.35) h.engine = 0.35; if (state === 'race' && !G.free) { G.pen += pen; hud.msg(`Recolocado +${pen} s`) } camI.snap = true; G.prevS = s; skids.last = [null, null, null, null] }
 // ---------- cámara ----------
 const camI = { p: V(), l: V(), snap: true, mode: 'chase', yaw: 0, h: V(), look: 0, sh: 0 }
 function setCam(m) { camI.mode = opt.cam = m; camI.snap = true; saveOptions(); document.body.classList.toggle('in', m === 'in') }
 const drag = { on: false, a: 0, y: 0, t: 0 }; canvas.addEventListener('pointerdown', (e) => { if (state !== 'menu') return; drag.on = true; drag.x = e.clientX; drag.z = e.clientY; canvas.setPointerCapture(e.pointerId) }); canvas.addEventListener('pointermove', (e) => { if (!drag.on) return; drag.a -= (e.clientX - drag.x) * 0.008; drag.y = clamp(drag.y + (e.clientY - drag.z) * 0.008, -0.9, 2.6); drag.x = e.clientX; drag.z = e.clientY; drag.t = performance.now() }); canvas.addEventListener('pointerup', () => { drag.on = false; drag.t = performance.now() }); canvas.addEventListener('pointercancel', () => (drag.on = false))
 const q0 = new T.Quaternion(), tmp = V(), tmp2 = V()
 function camera(dt) {
-  const c = G.c, R = G.m.root, sp = Math.hypot(...c.v), gy = (x, z) => W.terrain.height(x, z); let fov = 58, near = 0.2
+  const c = G.c, R = G.m.root, sp = Math.hypot(...c.v), Y = c.p[1], gy = (x, z) => W.terrain.floor(x, z, 5, Y + 1), roof = (x, z) => W.terrain.roof(x, z, Y + 0.6) - 0.3; let fov = 58, near = 0.2
   if (state === 'menu') {
     if (G.seat) { const e = G.m.cabin.eye; tmp.set(...e).applyMatrix4(R.matrixWorld); tmp2.set(e[0] + 0.14 + Math.sin(performance.now() / 4200) * 0.35, e[1] - 0.24, e[2] - 1).applyMatrix4(R.matrixWorld); cam.position.copy(tmp); cam.lookAt(tmp2); fov = 72; near = 0.04 }
-    else { const now = performance.now(); if (!drag.on && now - drag.t > 4000) drag.a += (0 - drag.a) * Math.min(1, dt * 0.8); if (G.spec.fire && G.revOn) G.zaga = now + 2600; G.zk = (G.zk || 0) + ((now < (G.zaga || 0) ? 1.72 : 0) - (G.zk || 0)) * Math.min(1, dt * 4.5) // al dar gas, la cámara va a ver el fuego
-      const L = G.spec.dim[2], a = c.yaw0 + Math.PI + 0.72 + Math.sin(now / 9000) * 0.42 * (1 - G.zk / 2) + G.zk + drag.a, d = Math.max(5.4, Math.min(L, 4.3) * 1.42) * (1 + 0.42 * (G.shield?.k || 0)) * clamp((1.26 * innerHeight) / innerWidth, 1.05, 1.6); const o = c.origin(); tmp.set(o[0] + Math.sin(a) * d, o[1] + 1.35 + drag.y, o[2] + Math.cos(a) * d); tmp.y = Math.max(tmp.y, gy(tmp.x, tmp.z) + 0.5); cam.position.copy(tmp); const wide = innerWidth > innerHeight; cam.lookAt(o[0], o[1] + (wide ? 0.1 - G.zk * 0.2 : -1.95), o[2]); if (wide) cam.rotateY(-0.13 - G.zk * 0.07 + 0.09 * (G.shield?.k || 0)); fov = 42 * Math.max(1, (L / 4.3) ** 0.9) }
+    else { const now = performance.now(); if (!drag.on && now - drag.t > 4000) drag.a += (0 - drag.a) * Math.min(1, dt * 0.8); if ((G.spec.fire || G.spec.pilot) && G.revOn) G.zaga = now + 2600; G.zk = (G.zk || 0) + ((now < (G.zaga || 0) ? 1.72 : 0) - (G.zk || 0)) * Math.min(1, dt * 4.5) // al dar gas, la cámara va a ver el fuego
+      const L = G.spec.dim[2], tall = innerHeight > innerWidth, a = c.yaw0 + Math.PI + (tall ? 0.5 + G.zk * 0.13 : 0.72) + Math.sin(now / 9000) * (tall ? 0.28 : 0.42) * (1 - G.zk / 2) + G.zk + drag.a, /* en vertical, más de frente: la cámara va más lejos y de lado se metía entre el público */
+        d = Math.max(5.4, Math.min(L, 4.3) * 1.42) * (1 + 0.42 * (G.shield?.k || 0)) * clamp((1.26 * innerHeight) / innerWidth, 1.05, 1.6); const o = c.origin(); tmp.set(o[0] + Math.sin(a) * d, o[1] + 1.35 + drag.y, o[2] + Math.cos(a) * d); tmp.y = Math.max(tmp.y, gy(tmp.x, tmp.z) + 0.5); cam.position.copy(tmp); const wide = innerWidth > innerHeight; cam.lookAt(o[0], o[1] + (wide ? 0.1 - G.zk * 0.2 : -1.95), o[2]); if (wide) cam.rotateY(-0.13 - G.zk * 0.07 + 0.09 * (G.shield?.k || 0)); fov = 42 * Math.max(1, (L / 4.3) ** 0.9) }
   } else if (camI.mode === 'in' || camI.mode === 'hood') {
     const e = camI.mode === 'in' ? G.m.cabin.eye : [0, G.spec.dim[1] * 0.8, -0.78], g = c.gforce, k = Math.min(1, dt * 7); camI.h.x += (clamp(-g[0] * 0.032, -0.06, 0.06) - camI.h.x) * k; camI.h.y += (clamp((g[1] - 1) * -0.022, -0.035, 0.035) - camI.h.y) * k; camI.h.z += (clamp(-g[2] * 0.034, -0.05, 0.075) - camI.h.z) * k
     const back = input.k.KeyB ? Math.PI : 0, want = sp > 3 ? clamp(-c.delta * 0.75 - c.wl[1] * 0.10, -0.42, 0.42) : 0; camI.look += (want - camI.look) * Math.min(1, dt * 4.5); const y = camI.look + back; tmp.set(e[0] + (camI.mode === 'in' ? camI.h.x : 0), e[1] + (camI.mode === 'in' ? camI.h.y : 0), e[2] + (camI.mode === 'in' ? camI.h.z : 0) - (back && camI.mode === 'hood' ? 1.2 : 0)); if (camI.sh > 0.001) { tmp.x += (Math.random() - 0.5) * camI.sh * 0.3; tmp.y += (Math.random() - 0.5) * camI.sh * 0.3 } cam.position.copy(tmp).applyMatrix4(R.matrixWorld); q0.setFromEuler(new T.Euler(camI.mode === 'in' ? -0.085 : -0.03, y, 0, 'YXZ')); cam.quaternion.copy(R.quaternion).multiply(q0); fov = camI.mode === 'in' ? 68 : 66; near = camI.mode === 'in' ? 0.05 : 0.12
@@ -130,9 +153,11 @@ function camera(dt) {
     const far = camI.mode === 'far', o = c.origin(), fx = -c.R[2], fz = -c.R[8], vy = sp > 5 ? Math.atan2(-c.v[0], -c.v[2]) : null, by = Math.atan2(-fx, -fz); let y = by; if (vy !== null && c.speed > 0) { const d = Math.atan2(Math.sin(vy - by), Math.cos(vy - by)); y = by + clamp(d, -0.75, 0.75) * 0.62 } if (input.k.KeyB) y += Math.PI; if (camI.snap) camI.yaw = y; camI.yaw += Math.atan2(Math.sin(y - camI.yaw), Math.cos(y - camI.yaw)) * Math.min(1, dt * (input.k.KeyB ? 30 : 5.2 + sp * 0.06))
     const big = Math.max(0, G.spec.dim[2] - 4.35) + Math.max(0, G.spec.dim[1] - 1.5) * 2, d = (far ? 7.4 : 5.0) + big + sp * 0.012, h = (far ? 2.4 : 1.55) + Math.max(0, G.spec.dim[1] - 1.5) * 1.5; if (camI.snap) camI.a = 0; camI.a = (camI.a || 0) + (clamp(c.gforce[2] * -0.55, -0.5, 0.5) - (camI.a || 0)) * Math.min(1, dt * 3.5); const ux = Math.sin(camI.yaw), uz = Math.cos(camI.yaw)
     // con la patrulla pegada detrás la cámara se levanta por encima de su techo
-    let up = 0; if (spm?.near && spm.dist < 24) { const q = spm.c.origin(), ax = q[0] - o[0], az = q[2] - o[2], t = ax * ux + az * uz, k = Math.abs(ax * uz - az * ux); up = t > 0 ? clamp((d + 7 - t) / 3.5, 0, 1) * clamp((3.4 - k) / 1.4, 0, 1) : 0 } camI.up = camI.snap ? up : (camI.up || 0) + (up - (camI.up || 0)) * Math.min(1, dt * (up > (camI.up || 0) ? 3.5 : 1.6)); let D = d + camI.a + 1.5 * (c.bufa || 0) + 1.3 * c.taz + 0.7 * (G.shield?.k || 0) + camI.up * (far ? 1.4 : 3.3); for (const q of W.obstacles(o[0] + ux * D * 0.7, o[2] + uz * D * 0.7).circles) { if (q.gone || q.brk) continue; const ax = q.x - o[0], az = q.z - o[2], t = ax * ux + az * uz; if (t > 2 && t < D + 0.8 && Math.abs(ax * uz - az * ux) < q.r + 0.4) D = Math.max(2.6, Math.min(D, t - q.r - 0.4)) }
-    if (camI.snap) camI.d = D; camI.d += (D - camI.d) * Math.min(1, dt * (D < camI.d ? 14 : 2.5)); D = camI.d; tmp.set(o[0] + Math.sin(camI.yaw) * D, 0, o[2] + Math.cos(camI.yaw) * D); const gr = gy(tmp.x, tmp.z), yy = Math.max(o[1] + h + camI.up * (far ? 1.7 : 2.4), gr + 0.7); camI.cy = camI.snap ? yy : lerp(camI.cy, yy, Math.min(1, dt * 9)); tmp.y = Math.max(camI.cy, gr + 0.4)
-    if (camI.sh > 0.001) { tmp.x += (Math.random() - 0.5) * camI.sh; tmp.y += (Math.random() - 0.5) * camI.sh } cam.position.copy(tmp); cam.lookAt(o[0] - Math.sin(camI.yaw) * 1.6, o[1] + (far ? 0.9 : 0.96), o[2] - Math.cos(camI.yaw) * 1.6); fov = 56 + clamp(sp * 0.22, 0, 13) + (7 * (c.bufa || 0) + 11 * c.taz) * c.throttle; if (c.taz > 0.1 && sp > 5) camI.sh = Math.max(camI.sh, 0.01 * c.taz * c.throttle); if (c.bufa > 0.1) camI.sh = Math.max(camI.sh, 0.012 * c.bufa * c.throttle)
+    let up = 0; if (spm?.near && spm.dist < 24) { const q = spm.c.origin(), ax = q[0] - o[0], az = q[2] - o[2], t = ax * ux + az * uz, k = Math.abs(ax * uz - az * ux); up = t > 0 ? clamp((d + 7 - t) / 3.5, 0, 1) * clamp((3.4 - k) / 1.4, 0, 1) : 0 }
+    // y con un coche del tráfico, sólo si está a punto de comerse la cámara (un autobús no se puede ver por encima: ese se oculta en traffic.js)
+    if (traffic) for (const q of traffic.list) { if (!q.on || q.bus || Math.abs((q.y ?? o[1]) - o[1]) > 2.6) continue; const ax = q.x - o[0], az = q.z - o[2], t = ax * ux + az * uz; if (t > 0 && t < d + 4.5) up = Math.max(up, clamp((d + 4.5 - t) / 2, 0, 1) * clamp((2.2 - Math.abs(ax * uz - az * ux)) / 0.8, 0, 1)) } camI.up = camI.snap ? up : (camI.up || 0) + (up - (camI.up || 0)) * Math.min(1, dt * (up > (camI.up || 0) ? 3.5 : 1.6)); let D = d + camI.a + 1.5 * (c.bufa || 0) + 1.3 * c.taz + 0.7 * (G.shield?.k || 0) + camI.up * (far ? 1.4 : 3.3) + 1.1 * (c.kick || 0); for (const q of W.obstacles(o[0] + ux * D * 0.7, o[2] + uz * D * 0.7).circles) { if (q.gone || q.brk) continue; const ax = q.x - o[0], az = q.z - o[2], t = ax * ux + az * uz; if (t > 2 && t < D + 0.8 && Math.abs(ax * uz - az * ux) < q.r + 0.4) D = Math.max(2.6, Math.min(D, t - q.r - 0.4)) }
+    if (camI.snap) camI.d = D; camI.d += (D - camI.d) * Math.min(1, dt * (D < camI.d ? 14 : 2.5)); D = camI.d; tmp.set(o[0] + Math.sin(camI.yaw) * D, 0, o[2] + Math.cos(camI.yaw) * D); const gr = gy(tmp.x, tmp.z), top = roof(tmp.x, tmp.z), yy = Math.min(top, Math.max(o[1] + h + camI.up * (far ? 1.7 : 2.4), gr + 0.7)); camI.cy = camI.snap ? yy : lerp(camI.cy, yy, Math.min(1, dt * 9)); tmp.y = Math.min(top, Math.max(camI.cy, gr + 0.4))
+    if (camI.sh > 0.001) { tmp.x += (Math.random() - 0.5) * camI.sh; tmp.y += (Math.random() - 0.5) * camI.sh } cam.position.copy(tmp); cam.lookAt(o[0] - Math.sin(camI.yaw) * 1.6, o[1] + (far ? 0.9 : 0.96), o[2] - Math.cos(camI.yaw) * 1.6); fov = 56 + clamp(sp * 0.22, 0, 13) + (7 * (c.bufa || 0) + 11 * c.taz) * c.throttle + 8 * (c.kick || 0); if (c.kick > 0.5) camI.sh = Math.max(camI.sh, 0.016 * c.kick); if (c.taz > 0.1 && sp > 5) camI.sh = Math.max(camI.sh, 0.01 * c.taz * c.throttle); if (c.bufa > 0.1) camI.sh = Math.max(camI.sh, 0.012 * c.bufa * c.throttle)
   }
   // balanceo con el apoyo y vibración que crece con la velocidad
   if (state !== 'menu' && (camI.mode === 'chase' || camI.mode === 'far')) { const k = Math.min(1, dt * 3), n = performance.now() / 1000, a = sp * sp * 0.0000011; camI.rl = (camI.rl || 0) + (clamp(c.gforce[0] * 0.022, -0.035, 0.035) - (camI.rl || 0)) * k; cam.rotateZ(-camI.rl + Math.sin(n * 13.1) * a); cam.rotateX(Math.sin(n * 17.3 + 1) * a * 0.8 + Math.sin(n * 1.7) * 0.0012); cam.rotateY(Math.sin(n * 1.1) * 0.0014) }
@@ -140,13 +165,14 @@ function camera(dt) {
 }
 // ---------- mallas y efectos ----------
 function sync(dt) {
-  const c = G.c, m = G.m, R = m.root; poseCar(c, m); if (state === 'menu') c.yaw0 = Math.atan2(c.R[2], c.R[8])
+  const c = G.c, m = G.m, R = m.root; poseCar(c, m); shade(m, state === 'menu' ? !!G.seat : camI.mode === 'in'); if (state === 'menu') c.yaw0 = Math.atan2(c.R[2], c.R[8])
   if (G.spec.id === 'tesla') {
     const menu = state === 'menu'
     m.odor ??= odor(R)
     m.odor(menu, menu ? !G.seat : ['chase', 'far'].includes(camI.mode), Math.hypot(...c.v))
   }
-  m.cabin.steer.rotation.z = -c.delta * (G.spec.steerRatio * 0.62); const L = m.lights, bk = (c.gear < 0 ? input.gas : input.brake) > 0.05 || (state === 'count' || state === 'menu') ? 1 : 0; L.L.brake.value = bk; for (const q of L.brake) q.emissiveIntensity = (q.userData.b0 ??= q.emissiveIntensity) + bk * (q.userData.brake || 2); const on = opt.wet || W.shade ? 1 : 0; for (const q of L.head) q.emissiveIntensity = on ? 6 : 0; R.updateMatrixWorld(true); void dt
+  m.tick?.(dt, c)
+  m.cabin.steer.rotation.z = -c.delta * (G.spec.steerRatio * 0.62); const L = m.lights, bk = (c.gear < 0 ? input.gas : input.brake) > 0.05 || (state === 'count' || state === 'menu') ? 1 : 0; L.L.brake.value = bk; for (const q of L.brake) q.emissiveIntensity = (q.userData.b0 ??= q.emissiveIntensity) + bk * (q.userData.brake || 2); const on = opt.wet || W.shade || (state !== 'menu' && W.terrain.roof(c.p[0], c.p[2], c.p[1] + 1) < 1e8) ? 1 : 0; for (const q of L.head) q.emissiveIntensity = on ? 6 : 0; R.updateMatrixWorld(true); void dt
 }
 let emit = 0
 // La Cápsula: lengua de fuego de hasta metro y medio, con chispas y el escape al rojo
@@ -175,7 +201,7 @@ function effects(dt) {
   if (go && c.scrape > 0.12) for (let i = 0; i < 1 + c.scrape * 6; i++) parts.add(c.hx, c.hy, c.hz, c.v[0] * (0.3 + Math.random() * 0.6) + (Math.random() - 0.5) * 4, Math.random() * 3.4, c.v[2] * (0.3 + Math.random() * 0.6) + (Math.random() - 0.5) * 4, 5, 2.4 + Math.random(), 0.6, 1, 0.022, 0, 0.35 + Math.random() * 0.4, 9.8, 1)
   const J = () => Math.random() - 0.5, tail = (f) => { for (const e of G.m.exhaust) { tmp.set(e[0], e[1], e[2] + 0.1).applyMatrix4(G.m.root.matrixWorld); f(tmp, c.R[2], c.R[8]) } }
   // llamarada sincronizada con cada petardeo que suena
-  const fl = audio.flame || (!audio.ready && c.pop > 0.45 && Math.random() < 0.5 ? 1 : 0); audio.flame = 0; if (G.spec.fire) blaze(fl, dt, go, tail); else if (fl > 0.75 && G.spec.sound.pops > 0.4) tail((p, bx, bz) => { if (Math.random() < 0.25) return; for (let i = 0; i < 5; i++) { const d = i * 0.05 * fl; parts.add(p.x + bx * d, p.y, p.z + bz * d, c.v[0] + bx * 2.5, 0.1, c.v[2] + bz * 2.5, i < 2 ? 3.4 : 4.4, i < 2 ? 2.6 : 1.5, i < 2 ? 3.2 : 0.35, 0.8, (0.09 + Math.random() * 0.1) * fl * (1 - i * 0.12), 1.3, 0.05 + Math.random() * 0.06, 0, 1) } parts.add(p.x, p.y, p.z, c.v[0] * 0.8 + bx, 0.4, c.v[2] * 0.8 + bz, 0.4, 0.4, 0.42, 0.10, 0.16, 1.5, 0.7) })
+  const fl = audio.flame || (!audio.ready && c.pop > 0.45 && Math.random() < 0.5 ? 1 : 0); audio.flame = 0; if (G.spec.fire) blaze(fl, dt, go, tail); else if (G.spec.pilot) c.flare = Math.max(c.flare || 0, fl); else if (fl > 0.75 && G.spec.sound.pops > 0.4) tail((p, bx, bz) => { if (Math.random() < 0.25) return; for (let i = 0; i < 5; i++) { const d = i * 0.05 * fl; parts.add(p.x + bx * d, p.y, p.z + bz * d, c.v[0] + bx * 2.5, 0.1, c.v[2] + bz * 2.5, i < 2 ? 3.4 : 4.4, i < 2 ? 2.6 : 1.5, i < 2 ? 3.2 : 0.35, 0.8, (0.09 + Math.random() * 0.1) * fl * (1 - i * 0.12), 1.3, 0.05 + Math.random() * 0.06, 0, 1) } parts.add(p.x, p.y, p.z, c.v[0] * 0.8 + bx, 0.4, c.v[2] * 0.8 + bz, 0.4, 0.4, 0.42, 0.10, 0.16, 1.5, 0.7) })
   if (G.whirl > 0) { G.whirl -= dt; const o = c.origin(), n = 1.3 - G.whirl; for (let i = 0; i < 9; i++) { const a = n * 15 + i * 0.7 + Math.random() * 0.3, h = Math.random() * 2.1, r = 1.7 + h * 0.75, s = 9; parts.add(o[0] + Math.cos(a) * r, o[1] + 0.1 + h, o[2] + Math.sin(a) * r, c.v[0] - Math.sin(a) * s, 1.4, c.v[2] + Math.cos(a) * s, 0.34, 0.22, 0.12, 0.3, 0.3, 1.1, 0.5) } }
   // modo bufada: humo negro a chorro
   if (G.burst > 0) G.burst -= dt; if (go && c.bufa > 0.05) { const k = c.bufa * (0.35 + 0.65 * c.throttle) + (G.burst > 0 ? 0.9 : 0); tail((p, bx, bz) => { for (let i = 0; i < 4; i++) if (Math.random() < k) { const g = 0.03 + Math.random() ** 2 * 0.16, v = 1.5 + Math.random() * 3, q = Math.random() * dt, w = 0.86 + Math.random() * 0.14; parts.add(p.x + J() * 0.08 - c.v[0] * q, p.y, p.z + J() * 0.08 - c.v[2] * q, c.v[0] * w + bx * v * 0.6 + J() * 1.7, c.v[1] + 0.9 + Math.random() * 2.1, c.v[2] * w + bz * v * 0.6 + J() * 1.7, g, g, g * 1.08, 0.34 + 0.24 * k, 0.26, 3.2 + Math.random() * 2, 1.2 + Math.random() * 1.3) } }) }
@@ -193,11 +219,11 @@ function effects(dt) {
 // ---------- carrera ----------
 const pr = {}
 function race(dt) {
-  const c = G.c, s = G.stage, d = opt.dir; W.way.project(c.p[0], c.p[2], pr); if (G.free) return roam(dt)
-  if (campus && Math.abs(G.prevS - s.b) < 12 && Math.abs(pr.s - s.a) < 12) pr.s = s.b
+  const c = G.c, s = G.stage, d = opt.dir; W.way.project(c.p[0], c.p[2], pr, W.way.branches && !G.free ? Math.round(G.prevS / 2) : -1, c.p[1]); if (G.free) return roam(dt)
+  if (campus && !W.way.open && Math.abs(G.prevS - s.b) < 12 && Math.abs(pr.s - s.a) < 12) pr.s = s.b
   const prog = (pr.s - s.a) * d, L = Math.abs(s.b - s.a)
   if (state === 'count') { G.cd -= dt; const n = Math.ceil(G.cd); if (n !== G.cdn && n <= 3 && n >= 0) { G.cdn = n; if (n > 0) { hud.count(String(n)); co.speak(['', 'uno', 'dos', 'tres'][n]) } else { hud.count('¡Ya!', 1); c.tazOn ? polvora() : co.speak('¡Ya!', true); c.frozen = c.revving = false; state = 'race' } } c.revving = true }
-  if (c.lcEv) { if (c.lcEv === 'arm') hud.msg(state === 'count' ? 'Launch control: aguanta el gas' : 'Launch control: suelta el freno'); else { hud.msg('¡Caballito!'); camI.sh = Math.max(camI.sh, 0.04); input.rumble(0.8, 500) } c.lcEv = null }
+  if (c.lcEv) { if (c.lcEv === 'arm') hud.msg(input.touch.auto ? 'Launch control listo' : state === 'count' ? 'Launch control: aguanta el gas' : 'Launch control: suelta el freno'); else { hud.msg('¡Caballito!'); camI.sh = Math.max(camI.sh, 0.04); input.rumble(0.8, 500) } c.lcEv = null }
   if (state !== 'race') return; G.t += dt; if (campus) {
     // Impide que dar marcha atrás por la línea o cortar la horquilla cuente como vuelta.
     if (pr.d > 16 || Math.abs(pr.s - G.prevS) > 24) {
@@ -207,20 +233,25 @@ function race(dt) {
       return
     }
     G.offTrack = 0
+  } else if (W.way.branches || daily) {
+    // Atajar monte abajo de un ramal a otro no cuenta: se vuelve al punto por el que se salió.
+    if (Math.abs(pr.s - G.prevS) > (daily ? 24 : 40) || (daily && pr.d > 16)) { pr.s = G.prevS; if ((G.offTrack += dt) > 0.8) { G.offTrack = 0; recover() } return }
+    G.offTrack = 0
   }
-  if (daily) G.sectors.pass(prog,pr.d,G.t)
+  if (daily) { G.sectors.pass(prog, pr.d, G.t); if (!G.sectors.clean) return recover() }
   if (pr.d < 40) G.prevS = pr.s; G.top = Math.max(G.top, c.speed * 3.6)
+  if (input.touch.auto && G.t > 3 && Math.abs(c.speed) < 0.7) { if ((G.still += dt) > 2.2) { G.still = 0; hud.msg(rig() === 0 && G.cap < 3 ? 'Gira para adelantar' : 'Mantén Freno para dar marcha atrás', 2.4) } } else G.still = 0
   lore(prog); const sp = Math.max(9, c.speed); while (G.ni < G.notes.length && (G.notes[G.ni].e - pr.s) * d < -2) G.ni++; for (let j = Math.max(G.ni, G.spoken + 1); j < Math.min(G.notes.length, G.ni + 3); j++) { const q = G.notes[j], dist = (q.s - pr.s) * d; if (dist < 28 + sp * 3.1 && dist > -5) { co.speak(say(q)); G.spoken = j } }
   G.sp.forEach((x, i) => { if (G.splits.length === i && (pr.s - x) * d > 0) { const t = G.t + G.pen; G.splits.push(t); hud.split(t, G.best?.sp?.[i]) } }); if (prog >= L && pr.d < 14) return finish()
   const wv = (c.v[0] * pr.tx + c.v[2] * pr.tz) * d; G.wrong = wv < -4 && c.gear > 0 ? G.wrong + dt : 0; if (G.wrong > 1.6) hud.msg('Vas en sentido contrario'); if (pr.d > 45 || c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) { if ((G.out = (G.out || 0) + dt) > 1) { recover(); G.out = 0 } } else G.out = 0
-  if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg('Pulsa R para volver a la carretera'); G.flip = 0 } } else G.flip = 0
+  if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg(`${redo()} para volver a la carretera`); G.flip = 0 } } else G.flip = 0
 }
 // Exploración: sin crono, sin copiloto y sin penalizaciones
 function roam(dt) {
   const c = G.c, v = Math.hypot(c.v[0], c.v[2]); G.t += dt; G.km += v * dt; G.top = Math.max(G.top, c.speed * 3.6); G.prevS = pr.s; lore(G.km)
   if ((G.look = (G.look || 0) - dt) < 0) { G.look = 0.4; const q = W.streets.nearest(c.p[0], c.p[2]); G.zone = W.streets.place(c.p[0], c.p[2]) || (q.d > 25 ? 'Campo a través' : 'Campus de Bellaterra'); if (q.d > 150) hud.msg('Aquí se acaba el campus', 1); if (q.d > 230) recover() }
   if (c.p[1] < W.terrain.height(c.p[0], c.p[2]) - 3) recover()
-  if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg('Pulsa R para volver a la calle'); G.flip = 0 } } else G.flip = 0
+  if (c.R[4] < 0.25 && Math.hypot(...c.v) < 1.2) { if ((G.flip = (G.flip || 0) + dt) > 1.6) { hud.msg(`${redo()} para volver a la calle`); G.flip = 0 } } else G.flip = 0
 }
 // Las patrullas del campus: avisos, voz y sonido
 const any = (l) => l[(Math.random() * l.length) | 0]
@@ -257,13 +288,13 @@ function endShot() {
   document.body.classList.remove('cinematic')
   $('takedown').hidden = true
 }
-$('skip').onclick = endShot
+tap($('skip'), () => endShot())
 function shotCamera() {
   const [x,y,z] = shot.u.c.origin(), { side, front, yaw, time } = shot
   const t = time / SHOT_TIME, a = yaw + side * (Math.PI / 2 - front * (0.32 + t * 0.55))
   const r = (5.3 + t * 1.1) * Math.max(1, 1.35 / cam.aspect)
   cam.position.set(x + Math.sin(a) * r, y + 1.18 + t * 1.05, z + Math.cos(a) * r)
-  cam.position.y = Math.max(cam.position.y, W.terrain.height(cam.position.x, cam.position.z) + 0.65)
+  cam.position.y = Math.min(W.terrain.roof(cam.position.x, cam.position.z, y + 0.6) - 0.3, Math.max(cam.position.y, W.terrain.floor(cam.position.x, cam.position.z, 5, y + 1) + 0.65))
   cam.lookAt(x, y + 0.82, z); cam.rotateZ(side * (0.04 - 0.06 * t))
   cam.fov = 42; cam.near = 0.12; cam.updateProjectionMatrix(); cam.updateMatrixWorld()
 }
@@ -313,11 +344,11 @@ let last = performance.now(), fpsA = 16, slow = 0
 function frame(now) { requestAnimationFrame(frame); tick(now) }
 function tick(now) {
   const raw = Math.max(0, now - last) / 1000; last = now; const dt = Math.min(raw, 0.05); if (!G || state === 'load') return; if (state === 'pause') return input.update(dt)
-  input.update(dt)
+  guide(G.c); input.update(dt)
   if (shot) return playShot(Math.min(raw, 0.1))
   const c = G.c, I = c.input; if (state === 'menu') { c.frozen = true; c.revving = true; I.gas = G.revOn ? 1 : 0; I.brake = 1; I.steer = 0 } else if (state === 'end') { I.gas = 0; I.brake = 0.75; I.steer = input.steer; I.hand = 0 } else { I.gas = input.gas; I.brake = input.brake; I.steer = input.steer; I.hand = input.hand; I.analog = input.analog }
   if (G.spec.id === 'golf') shield(dt, c)
-  acc = Math.min(acc + dt, 0.06); while (acc >= STEP) { c.step(STEP); spm?.step(STEP, c); traffic?.step(STEP); acc -= STEP } if (!Number.isFinite(c.p[0] + c.v[0] + c.q[0])) { console.error('Estado físico no válido'); if (daily && G.sectors) G.sectors.clean=false; c.v = [0, 0, 0]; c.w = [0, 0, 0]; c.lattice.reset(); const p = pose(G.prevS, opt.dir); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair() }
+  acc = Math.min(acc + dt, 0.06); while (acc >= STEP) { c.step(STEP); spm?.step(STEP, c); traffic?.step(STEP); acc -= STEP } if (!Number.isFinite(c.p[0] + c.v[0] + c.q[0])) { console.error('Estado físico no válido'); if (daily && G.sectors) G.sectors.fail('el coche ha dado un salto imposible'); c.v = [0, 0, 0]; c.w = [0, 0, 0]; c.lattice.reset(); const p = pose(G.prevS, opt.dir); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair() }
   sync(dt); if (traffic) { traffic.update(dt, c, spm, cam.position); for (const b of traffic.ev) if (state === 'race' && b.dist < 110) { hud.msg('¡Sale un autobús!', 1.6); co.speak('Ojo, sale un autobús.') } traffic.ev.length = 0 } if (state !== 'menu') race(dt); chase(dt); effects(dt); if (shot) shotCamera(); else camera(dt); render(dt)
   const o = c.origin(), dist = cam.position.distanceTo(tmp.set(...o)), pan = clamp(tmp.sub(cam.position).normalize().dot(tmp2.set(1, 0, 0).applyQuaternion(cam.quaternion)), -1, 1) * 0.5; audio.update(c, state === 'menu' ? (G.seat ? 'in' : 'out') : camI.mode === 'in' ? 'in' : camI.mode === 'hood' ? 'hood' : 'out', dist, pan, 1)
   audio.music(c.tazOn && (state === 'race' || state === 'end' || (state === 'menu' && (G.revOn || now < (G.preview || 0)))), c.throttle, state === 'menu' ? G.seat : camI.mode === 'in', G.cry && now - G.cry < 1500 ? Math.max(0, 1.1 - (now - G.cry) / 1000) : 0)
@@ -349,21 +380,46 @@ function live() {
   const o = G.c.origin(); if (envDirty) { envDirty--; env.all(W, G.m.root, o) } else if (camI.mode === 'in' || G.seat || !opt.gfx ? ++evn % 2 : 1) env.face(W, G.m.root, o)
 }
 const lm = new T.Matrix4(), lmi = new T.Matrix4(), zero = V(), up = V(0, 1, 0), pv = {}; let rain = null, evn = 1
-function makeRain() { const n = 2600, a = new Float32Array(n * 6), b = new Float32Array(n * 2), g = new T.BufferGeometry(); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); a.set([x, y, z, x, y, z], i * 6); b[i * 2 + 1] = 1 } g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('e', new T.BufferAttribute(b, 1)); const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: V() }, t: { value: 0 }, v: { value: V() } }, vertexShader: 'attribute float e;uniform vec3 c,v;uniform float t;varying float a;void main(){vec3 s=vec3(26.,14.,26.);vec3 p=position*s;p.y-=t*11.;p.x+=t*1.5;p=mod(p-c,s)-s*.5+c;p-=(vec3(1.5,-11.,0.)-v)*e*.016;a=1.-e*.8;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;void main(){gl_FragColor=vec4(.72,.77,.82,.30*a);}' })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); return { m, update(dt) { m.visible = !!opt.wet && camI.mode !== 'in'; const u = m.material.uniforms; u.t.value += dt; u.c.value.copy(cam.position); u.v.value.set(...G.c.v) } } }
+function makeRain() { const n = 2600, a = new Float32Array(n * 6), b = new Float32Array(n * 2), g = new T.BufferGeometry(); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); a.set([x, y, z, x, y, z], i * 6); b[i * 2 + 1] = 1 } g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('e', new T.BufferAttribute(b, 1)); const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: V() }, t: { value: 0 }, v: { value: V() } }, vertexShader: 'attribute float e;uniform vec3 c,v;uniform float t;varying float a;void main(){vec3 s=vec3(26.,14.,26.);vec3 p=position*s;p.y-=t*11.;p.x+=t*1.5;p=mod(p-c,s)-s*.5+c;p-=(vec3(1.5,-11.,0.)-v)*e*.016;a=1.-e*.8;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;void main(){gl_FragColor=vec4(.72,.77,.82,.30*a);}' })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); return { m, update(dt) { m.visible = !!opt.wet && camI.mode !== 'in' && W.terrain.roof(cam.position.x, cam.position.z, cam.position.y) > 1e8; const u = m.material.uniforms; u.t.value += dt; u.c.value.copy(cam.position); u.v.value.set(...G.c.v) } } }
 // ---------- mandos ----------
 input.on.key = (k) => { if (state === 'race' || state === 'count') { if (k === 'KeyC') act('cam'); if (k === 'KeyF') act('bufa'); if (k === 'KeyE' || k === 'ShiftLeft') act('up'); if (k === 'KeyQ' || k === 'ControlLeft') act('down'); if (k === 'KeyR') act('reset'); if (k === 'KeyP' || k === 'Escape') act('pause') } else if (state === 'pause' && k === 'KeyP') act('pause') }
-const act = (input.on.act = (a) => { if (a === 'pause') return state === 'pause' ? ($('pause').close(), resume()) : pause(); if (state !== 'race' && state !== 'count') return; if (shot) { if (a === 'cam') endShot(); return } if (a === 'cam') setCam(CAMS[(CAMS.indexOf(camI.mode) + 1) % 4]); if (a === 'bufa' && mode()) bufada(!G.modeOn); if (a === 'up') G.c.shift(G.c.gear + 1); if (a === 'down') G.c.shift(G.c.gear - 1); if (a === 'reset' && state === 'race') recover() })
-const touch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0
-const clearTouch = touch ? bindTouch(input.touch, act) : () => {}
+const act = (input.on.act = (a) => { if (a === 'pause') return state === 'pause' ? ($('pause').close(), resume()) : pause(); if (state !== 'race' && state !== 'count') return; if (shot) { if (a === 'cam') endShot(); return } if (a === 'cam') setCam(CAMS[(CAMS.indexOf(camI.mode) + 1) % 4]); if (a === 'bufa' && mode()) bufada(!G.modeOn); if (a === 'up') G.c.shift(G.c.gear + 1); if (a === 'down') G.c.shift(G.c.gear - 1); if (a === 'reset' && state === 'race') { if (!daily) return recover(); const n = performance.now(); if (n - (G.sure || -1e4) < 2500) return recover(5, 'te has recolocado'); G.sure = n; hud.msg('Recolocarte anula la vuelta: pulsa otra vez', 2.5) } })
+const clearTouch = bindTouch(input.touch, act)
+// Mandos en pantalla mientras se conduzca con los dedos: 0 fácil (gas y frenadas solos), 1 gas automático, 2 gas y freno. Explorando, siempre pedales
+const rig = () => (G?.free ? 2 : opt.mando), redo = () => (input.touch.active ? 'Toca Recolocar' : 'Pulsa R')
+function pads() { const on = !!input.touch.active, p = $('pads'); document.documentElement.classList.toggle('t', on); p.hidden = !on || state === 'menu' || state === 'load'; Object.assign(p.dataset, { m: rig(), g: opt.giro, c: +opt.gearbox }); $('gearbox').options[1].text = on ? 'Manual (− / +)' : 'Manual (Q / E)'; clearTouch() }
+input.touch.active = coarse; input.on.hands = pads; pads()
+addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') input.hands(true) }, true)
+// Lo que ponen los mandos táctiles: los fáciles aceleran y frenan antes de las curvas y detrás de otros coches, y todos acompañan la carretera
+let guideN = 0
+function guide(c) {
+  const t = input.touch, m = rig(), I = c.input; I.lead = 0; t.auto = null; if (!t.active || G.free || (state !== 'race' && state !== 'count')) return
+  if (state === 'count') { if (m < 2) t.auto = { gas: c.lcOn || G.cd < 1.2 ? 1 : 0, brake: 0 }; return }
+  const d = opt.dir, v = Math.max(0, c.speed), A = (G.aid ??= new Ayuda(W.way, d, G.spec.tyre.mu * (W.grip || 1))); if (!(pr.s >= 0)) return
+  const fx = -c.R[2], fz = -c.R[8], tx = pr.tx * d, tz = pr.tz * d; A.border(pr.s, pr.u * d, c.v[2] * tx - c.v[0] * tz)
+  if (m === 1) t.auto = { gas: 1, brake: 0 }
+  if (!m) { if (guideN++ % 4 === 0) G.cap = traffic ? traffic.ahead(W.way, pr.s, d, pr.u, v) : 1e9; t.auto = A.pedals(pr.s, v, 1 + 0.6 * c.taz, Math.abs(t.steer || input.arrow) > 0.25 ? Math.max(G.cap, 3.5) : G.cap) } // girando avanza despacio, para salir a adelantar
+  if (!+opt.assist) return // sin ayudas, el volante es sólo del dedo
+  I.lead = A.lead(pr.s, v, G.spec.wheelbase, Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz))
+}
+// En el móvil: sin barras del navegador, sin que se apague la pantalla y sin que el gesto de «atrás» saque de la carrera
+let awake = null
+function settle() {
+  if (!input.touch.active) return
+  if (/Android/.test(navigator.userAgent) && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {})
+  navigator.wakeLock?.request('screen').then((l) => { awake?.release().catch(() => {}); awake = l }).catch(() => {})
+  if (!history.state?.pista) history.pushState({ pista: 1 }, '')
+}
+addEventListener('popstate', () => { if (state !== 'race' && state !== 'count') return; pause(); history.pushState({ pista: 1 }, '') })
 // La barra de Safari cambia el área de dibujo aunque no se gire el teléfono.
 if ('ResizeObserver' in window) new ResizeObserver(size).observe(canvas)
 else addEventListener('resize', size)
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); last = performance.now() })
 // ---------- arranque ----------
 async function boot() {
-  const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), campus); $('loadt').textContent = 'Preparando el coche…'
-  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); rain = makeRain(); size(); weather(); menuUI(); if (!daily) traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus && !daily) spm = await Squad.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
-  if (touch && !daily) {
+  const pg = (p) => { $('loadb').style.width = p * 100 + '%' }; scene.fog = new T.FogExp2(0xffffff, 0.0002); W = await createWorld(scene, renderer, (p) => pg(p * 0.86), map, { ...MAPS[map], ends: STAGES.filter((s) => s[4] === map).flatMap((s) => [[s[1], -1], [s[2] < 0 ? s[3] + s[2] : s[2], 1]]).filter((e, i, l) => l.findIndex((q) => Math.abs(q[0] - e[0]) < 60) === i) }); $('loadt').textContent = 'Preparando el coche…'
+  env = new LiveEnv(renderer, scene); sun = new T.DirectionalLight(0xfff0d8, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 560 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0003; hemi = new T.HemisphereLight(0xcfe0ff, 0x8a7a5c, 1.45); scene.add(sun, sun.target, hemi); parts = new Particles(scene, 1500); skids = new Skids(scene); leaves = new Leaves(scene); drops = { bill: new Drops(scene, true, 150), coil: new Drops(scene, false, 42) }; hud = new Hud(W); plan = daily ? null : plano(W); rain = makeRain(); size(); weather(); menuUI(); if (!daily) traffic = await Traffic.create(scene, W).catch((e) => (console.warn('Sin tráfico:', e), null)); if (campus && !daily) spm = await Squad.create(scene, W).catch((e) => (console.warn('Sin patrulla:', e), null)); await setCar(opt.car); pg(0.95); toMenu(); G.c.yaw0 = 0; sync(0); camera(0); await renderer.compileAsync(scene, cam).catch(() => { }); render(0.016); pg(1); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500)
+  if (coarse && !daily) {
     const cars = $('cars')
     const selected = cars.querySelector('[aria-checked=true]')
     if (selected) cars.scrollLeft = selected.offsetLeft - (cars.clientWidth - selected.offsetWidth) / 2

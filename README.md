@@ -2,15 +2,24 @@
 
 **Jugar: https://gorkah.github.io/nicunihue-racing/**
 
-Rally para navegador en la carretera de la Rabassada (BP-1417), de Barcelona a Sant Cugat. Son 11,3 km reconstruidos con datos reales. No necesita compilación.
+Rally para navegador por las carreteras de Collserola y el campus de la UAB, reconstruidos con datos reales. No necesita compilación.
 
-## Circuit UAB
+## Mapas y tramos
 
-Selecciona Circuit UAB en Tramo o abre [el campus de Bellaterra](./?map=uab). Una vuelta de 4,6 km en sentido horario o antihorario, con tres parciales. Las vallas cierran las salidas ajenas al circuito en diez rotondas. La de Can Domènech se recorre dos veces.
+| Mapa | Tramos |
+| --- | --- |
+| La Rabassada (BP-1417) | la subida entera de Barcelona a Sant Cugat (11,3 km) y tres tramos |
+| [Carretera d’Horta](./?map=horta) (BV-1415) | Horta a Cerdanyola (5,5 km) y Valldaura a Cerdanyola (4,4 km) |
+| [Tibidabo i Vallvidrera](./?map=tibidabo) (BV-1418) | del cruce de la Rabassada a les Planes pasando por el templo y el pueblo de Vallvidrera (8,0 km) y tres tramos |
+| [Campus de la UAB](./?map=uab) | doce circuitos de 1,0 a 5,3 km y Exploración libre |
 
-El campus tiene además cuatro recorridos cerrados (Font del Carme, 1,9 km; Vila Universitària, 1,0 km; Volta de Bellaterra, 1,7 km; Gran Volta UAB, 4,5 km) y Exploración libre, sin crono ni vallas interiores. En los dos mapas circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte.
+Todos se corren en los dos sentidos. El garaje enseña el plano del tramo, el perfil, las curvas y el desnivel, tu mejor tiempo y el récord del tramo con cualquier coche.
 
-El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. [Datos y elaboración](tools/uab-data.md).
+En el campus, las vallas cierran las salidas ajenas a cada circuito. Se puede pasar por debajo de la Plaça Cívica y por encima, cruzar el puente de la Vila y subir la rampa del Pere Calders. Exploración libre no tiene crono ni vallas interiores.
+
+En todos los mapas circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte. En los tramos de montaña hay público en las curvas cerradas, en la salida y en la meta. En Tibidabo i Vallvidrera pasa además el tren de los FGC, con parada en Baixador de Vallvidrera y en les Planes.
+
+El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. Datos y elaboración: [campus de la UAB](tools/uab-data.md) y [carreteras de Collserola](tools/collserola-data.md).
 
 ## Jugar en local
 
@@ -29,7 +38,27 @@ Abre http://localhost:8224/ con Chrome, Edge o Safari (WebGL 2). Para GitHub Pag
 | R | recolocar en la carretera (+5 s) |
 | P o Esc | pausa |
 
-También funciona con mando (gatillos, palanca izquierda) y con pantalla táctil.
+También funciona con mando (gatillos, palanca izquierda).
+
+### En el móvil
+
+Apoya el pulgar en cualquier punto de la mitad izquierda y deslízalo para girar. En el garaje, y también en la pausa, se elige cuánto haces tú:
+
+| Mandos | Qué haces |
+| --- | --- |
+| Fácil: solo girar | girar; el coche acelera, frena antes de las curvas y no embiste al de delante. Es lo que sale puesto |
+| Gas automático | girar y frenar |
+| Gas y freno | todo |
+
+Con cualquiera de los tres, el volante acompaña la curva y empuja un poco hacia dentro si vas a salirte; con Ayudas en «Solo ABS», no. «Volante» cambia deslizar por dos flechas. Freno mantenido da marcha atrás, y se puede frenar y girar a la vez. Con cambio manual aparecen − y +.
+
+En iPhone, abierto desde el icono se ve a pantalla completa (`app.webmanifest`). En Safari: «···» → Compartir → Ver más → Añadir a pantalla de inicio. El icono guarda sus datos aparte, así que el enlace del reto hay que pegarlo una vez ahí. En Android la pantalla completa se pone sola al salir.
+
+## Reto del día
+
+Tramo, coche, sentido y asfalto iguales para todos, tres salidas y una clasificación que cambia a medianoche de Madrid. Se entra con un enlace personal que queda guardado en el navegador; si se abre desde otro sitio, se puede pegar. Recolocarse o salirse del recorrido anula la vuelta, y el juego dice por qué. Si se corta la conexión al llegar a meta, el tiempo se guarda y se envía al volver.
+
+El cliente es `src/game/daily.js`. El servidor (`supabase/`, fuera de la web publicada) sortea el reto y comprueba los tiempos: doce controles, distancia, reloj y tres salidas.
 
 ## Estructura
 
@@ -38,16 +67,19 @@ También funciona con mando (gatillos, palanca izquierda) y con pantalla táctil
 - `src/cars`: especificaciones (`specs.js`), carrocerías e interiores.
 - `src/audio`: reproductor de ciclos de motor, petardeos y efectos grabados (`synth.js`) y mezcla interior/exterior (`audio.js`). Los bancos de `assets/audio` salen de grabaciones reales con `tools/motor.py` (motores) y `tools/efectos.py` (derrapes, grava, rodadura, chapa, cristal, muelle y motor eléctrico); `node tools/oye.mjs abarth salida.wav` genera una prueba.
 - `src/fx`: postproceso (`post.js`: GTAO, sombras de contacto, reflejos en mojado, rayos de sol, bruma, resplandor, ACES) y reflejos en vivo de la carrocería (`reflect.js`).
-- `src/game`: entrada, notas del copiloto, marcador, partículas.
-- `tools`: generación de datos y pruebas. `node tools/flat.mjs` mide aceleración y frenada; `node tools/crash.mjs`, los choques; `node tools/salida.mjs`, el caballito de la Battle Bus. `tools/pruebas.js` avanza el juego desde la consola sin depender de la animación. `python tools/bodies.py assets/cars focus` genera una carrocería a partir de `tools/coches.py` (perfiles, zonas y líneas trazadas sobre fotos) y `tools/camaras.json` (cámaras de esas fotos); `tools/visor.html?car=focus&v=g0,g3` la muestra.
+- `src/game`: entrada, notas del copiloto, marcador, plano del tramo (`plano.js`), tráfico (`traffic.js`), partículas.
+- `tools`: generación de datos y pruebas. `node tools/flat.mjs` mide aceleración y frenada; `node tools/crash.mjs`, los choques; `node tools/salida.mjs`, el caballito de la Battle Bus. `tools/pruebas.js` avanza el juego desde la consola sin depender de la animación: `partida(19, 1)` juega un tramo entero sin dibujarlo, `vueltas()` y `tramo()` recorren los circuitos de la UAB y las carreteras de montaña, `atasco()` vigila que el tráfico no se bloquee, y `estorbos()`, `copas()`, `carriles()` y `laterales()` buscan objetos, ramas y muros metidos en la calzada o en las calles que salen de ella. `garaje()` busca lo que tape el coche en el garaje. `node tools/golfito.mjs` mide el arranque del Golfito. `node --test tools/test-uab.mjs tools/test-spm.mjs tools/test-brakes.mjs tools/test-touch.mjs tools/test-daily.mjs` comprueba el mapa del campus, las patrullas, los frenos, los mandos táctiles y el reto. `python tools/bodies.py assets/cars focus` genera una carrocería a partir de `tools/coches.py` (perfiles, zonas y líneas trazadas sobre fotos) y `tools/camaras.json` (cámaras de esas fotos); `tools/visor.html?car=focus&v=g0,g3` la muestra.
+- Móvil: `tools/dedo.js` juega un tramo con un dedo simulado y `tools/torpe.js` hace de persona que reacciona tarde. `tools/telefono.html` es el juego con un cartel que enseña lo que llega de los dedos, para un teléfono sin consola.
+- Reto: `tools/reto-local.mjs` levanta en casa el servidor de verdad sobre una base de usar y tirar, y `tools/reto.html` es el juego hablando con él. `tools/test-reto-sql.mjs` prueba las reglas. Los dos necesitan [PGlite](https://pglite.dev) y la carpeta `supabase/`; ninguno toca el servidor publicado.
 
 ## Personalidad de los coches
 
-Hay diez coches. El León FR (1.8 TSI, 180 CV) es «La Cápsula» y el Golf GTI Mk6 (2.0 TSI, 210 CV, zaga del R20 con doble escape central) es el «1 of 1». Los dos se midieron en fotos de los coches reales; las matrículas son inventadas.
+Hay once coches. El León FR (1.8 TSI, 180 CV) es «La Cápsula» y el Golf GTI Mk6 (2.0 TSI, 210 CV, zaga del R20 con doble escape central) es el «1 of 1». Los dos se midieron en fotos de los coches reales; las matrículas son inventadas.
 
 - **León FR «La Cápsula»**: lleva un escape de 21 cm de boca que echa llamaradas al levantar el pie y al cambiar, y suena mucho más fuerte que los demás (`fire` y `sound.loud` en `specs.js`, `blaze` en `main.js`). En el garaje, «Dar gas» gira la cámara para ver el fuego.
 - **Modo Demonio de Tasmania** (La Cápsula): grita «¡Pólvora!», levanta un remolino y entra el hard techno. El coche pasa a 0-100 en unos 2,4 s y 300 km/h, con mucho más agarre, freno y dirección, y el escape se queda encendido como un soplete. Tiempos aparte.
 - **Modo loro** (1 of 1): un guacamayo de energía abraza el coche y lanza por los aires a coches, autobuses y patrullas de la SPM antes de que lo toquen (`src/game/loro.js`). No protege de muros ni árboles. Tiempos aparte.
+- **Golf GT «Golfito»**: un Golf Mk5 GT negro de 140 CV. Sale disparado, 0-70 en menos de un segundo, y a partir de ahí se arrastra (`kick` en `specs.js`). Lleva siempre encendida una llama pequeña en el escape (`pilot`).
 - **Giulietta**: entre 400 m y 1 km después de salir salta el aviso de avería de motor en pantalla y en el cuadro. Es solo el aviso: el coche corre igual. «Reparar» en la pausa lo apaga hasta la siguiente vez.
 - **Audi A3 2.0 TDI de 2004**: con F, o desde el garaje, entra en modo bufada: humo negro, silbido de turbo y muchísimo empuje. Sus tiempos se guardan aparte.
 - **Battle Bus** (Renault Espace de 2010): con el launch control puesto, mantén el gas durante la cuenta atrás y sale haciendo un caballito. En carrera, para, pisa freno y gas a la vez y suelta el freno. Su V6 biturbo de 420 CV es inventado. Los tiempos con launch control se guardan aparte.
@@ -60,6 +92,6 @@ Hay diez coches. El León FR (1.8 TSI, 180 CV) es «La Cápsula» y el Golf GTI 
 
 El «¡Pólvora!» es una nota de voz real, recortada y limpiada con `tools/grito.py`. El hard techno y el graznido están sintetizados en `src/audio/juerga.js`: no hay canciones de nadie. La abolladura y el daño mecánico están rebajados a propósito, más o menos a la mitad de lo que saldría.
 
-El trazado, el relieve, la posición de los árboles y los edificios, los quitamiedos y las señales salen de datos del IGN y OpenStreetMap. Las fachadas, el peralte fino y las especies vegetales son aproximados. Las prestaciones se han ajustado a cifras de catálogo, no a telemetría.
+El trazado, el relieve, la posición de los árboles y los edificios, los quitamiedos y las señales salen de datos del IGN y OpenStreetMap. Las fachadas, el peralte fino y las especies vegetales son aproximados. El templo, la torre de las aguas, las atracciones y la torre de Collserola están modelados a mano, simplificados. Los muros de jardín y los setos de las calles de Vallvidrera son inventados, igual que el público. Los trenes no siguen un horario, y las estaciones, los puentes y los paneles de la C-16 son aproximados. Las prestaciones se han ajustado a cifras de catálogo, no a telemetría.
 
 Fuentes y licencias en [credits.html](credits.html).

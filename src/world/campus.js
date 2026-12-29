@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.js'
-import { Geo, Kit, hex, canvas, noise, NOISE } from './util.js'
+import { Geo, Kit, hex, canvas, noise, NOISE, signMat } from './util.js'
 import { parkedCars } from './campusCars.js'
 
 export function buildCampus(scene, road, {objects, parking, pavements}, obs, terrain) {
@@ -61,15 +61,16 @@ export function buildCampus(scene, road, {objects, parking, pavements}, obs, ter
   }
   walk.mesh(slabs(),scene)
   for (const [, , , s, , name] of objects.filter(o => o[0] === 'bus')) {
+    const board = signMat(canvas(768,240,c=>{
+      c.scale(.75,.75)
+      c.fillStyle='#006649'; c.fillRect(0,0,1024,320)
+      c.fillStyle='white'; c.font='900 100px Arial'; c.fillText('UAB',40,109)
+      c.font='48px Arial'; c.fillText('Campus de Bellaterra',300,98)
+      c.fillRect(40,140,944,4); c.font='bold 80px Arial'; c.fillText(name,40,255,930)
+    }))
     for (const side of [-1,1]) {
       const p = edge(s-side*25,side,2)
-      const map = canvas(1024,320,c=>{
-        c.fillStyle='#006649'; c.fillRect(0,0,1024,320)
-        c.fillStyle='white'; c.font='900 100px Arial'; c.fillText('UAB',40,109)
-        c.font='48px Arial'; c.fillText('Campus de Bellaterra',300,98)
-        c.fillRect(40,140,944,4); c.font='bold 80px Arial'; c.fillText(name,40,255,930)
-      })
-      const sign = new T.Mesh(new T.PlaneGeometry(3.5,1.1),new T.MeshStandardMaterial({map}))
+      const sign = new T.Mesh(new T.PlaneGeometry(3.5,1.1),board)
       sign.position.set(p.x,p.y+2.8,p.z)
       sign.rotation.y=Math.atan2(-side*p.tx,-side*p.tz)
       scene.add(sign)

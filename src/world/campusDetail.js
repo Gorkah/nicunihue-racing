@@ -1,5 +1,6 @@
 import * as T from '../../lib/three.module.js'
-import { Geo, Kit, hex, canvas, rng, pbr } from './util.js'
+import { Geo, Kit, hex, canvas, rng, pbr, signMat } from './util.js'
+import { at, ballast, convoy, mouth, plate, rails, track } from './tren.js'
 
 // Elementos propios del campus de Bellaterra: puente y tren del FGC, pasarelas, columnas de Alfaro, pistas y mobiliario.
 const CONC = hex(0xb3aea2), CONC2 = hex(0x8f8b81), STEEL = hex(0x767d81), DARK = hex(0x2a2e31), GREEN = hex(0x00693f), WOOD = hex(0x8a6844), WHITE = hex(0xe9ebe8), GLASS = hex(0x10181d)
@@ -15,7 +16,7 @@ export function campusDetail(scene, det, road, terrain, obs) {
 }
 
 // barandilla de barrotes a lo largo del eje local z
-function railing(k, x, y0, y1, L, h = 1.1, col = STEEL, gap = 0.16) {
+export function railing(k, x, y0, y1, L, h = 1.1, col = STEEL, gap = 0.16) {
   const at = (z) => y0 + ((y1 - y0) * z) / L, n = Math.max(1, Math.round(L / 2.4)), a = Math.atan2(y1 - y0, L), l = Math.hypot(L, y1 - y0)
   for (let i = 0; i <= n; i++) { const z = (i * L) / n; k.bx(x, at(z) + h / 2, z, 0.05, h, 0.05, col, 0.5, 0.6) }
   for (const u of [0.1, h]) k.bx(x, at(L / 2) + u, L / 2, 0.055, 0.045, l, col, 0.45, 0.6, 0, -a)
@@ -98,24 +99,8 @@ float c=abs(fract(gP.y/1.18)-.5);diffuseColor.rgb*=1.-.22*smoothstep(.5-.012-px*
 }
 
 function railway({ scene, det, r }) {
-  const k = new Kit(), bed = new Kit(), BAL = hex(0x8a8276), path = det.rail.map((a) => { const P = []; for (let i = 0; i < a.length; i += 3) P.push([a[i], a[i + 2], a[i + 1]]); const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2])); return { P, s, L: s.at(-1) } })
-  const at = (t, u) => { const { P, s } = t; let lo = 0, hi = s.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; s[m] <= u ? (lo = m) : (hi = m - 1) } const f = Math.max(0, (u - s[lo]) / (s[lo + 1] - s[lo] || 1)), a = P[lo], b = P[lo + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, Math.atan2(b[0] - a[0], b[2] - a[2])] }
-  const RUST = hex(0x5a4032), SHINE = hex(0xa9adb0), END = 640
-  path.forEach((t, q) => {
-    let prev
-    for (let u = 0; u < Math.min(END, t.L); u += 4) {
-      const [x, y, z, yaw] = at(t, u), c = Math.cos(yaw), s = Math.sin(yaw), row = [[-4.1, -1.15], [-2.3, -0.2], [2.3, -0.2], [4.1, -1.15]].map(([a, b]) => [x + a * c, y + b, z - a * s]); k.at(0, 0, 0)
-      if (prev) { for (let i = 0; i < 3; i++) { const v = 0.9 + r() * 0.2; bed.face(prev[i], row[i], row[i + 1], prev[i + 1], BAL.map((e) => e * v), 1) } }
-      prev = row; k.at(x, y, z, yaw)
-      for (const g of [-0.76, 0.76]) { k.bx(g, -0.08, 2, 0.07, 0.16, 4.06, RUST, 0.8, 0.4); k.bx(g, 0.005, 2, 0.06, 0.012, 4.06, SHINE, 0.25, 0.9) }
-      if (u < 330) for (let j = 0; j < 6; j++) k.bx(0, -0.18, 0.33 + j * 0.667, 2.6, 0.1, 0.26, CONC2, 0.95)
-      if (u % 40 === 20 && u > 24) { const sd = q ? -1 : 1; k.bx(sd * 3.6, 3.1, 0, 0.2, 7.4, 0.2, STEEL, 0.6, 0.5); k.rod([sd * 3.6, 6.4, 0], [0, 6.0, 0], 0.035, STEEL, 0.5, 0.5, 5); k.rod([sd * 3.6, 5.5, 0], [0.4 * sd, 5.45, 0], 0.03, STEEL, 0.5, 0.5, 5) }
-      if (u) { const a = at(t, u), b = at(t, Math.min(t.L, u + 4)); k.at(0, 0, 0); k.rod([a[0], a[1] + 5.35, a[2]], [b[0], b[1] + 5.35, b[2]], 0.012, DARK, 0.5, 0.5, 3); k.rod([a[0], a[1] + 6.0 - 0.5 * Math.sin(((u % 40) / 40 + 0.5) * Math.PI) ** 2, a[2]], [b[0], b[1] + 6.0 - 0.5 * Math.sin((((u + 4) % 40) / 40 + 0.5) * Math.PI) ** 2, b[2]], 0.012, DARK, 0.5, 0.5, 3) }
-    }
-  })
-  // boca del túnel
-  { const a = at(path[0], 1), b = at(path[1], 1), x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2; k.at(x, a[1], z, a[3]); const BLACK = hex(0x050505)
-    for (const q of [-1, 1]) k.bx(q * 6.6, 2.6, -4, 2.6, 7.4, 10, CONC, 0.95); k.bx(0, 6.9, -4, 15.8, 1.6, 10, CONC, 0.95); k.bx(0, 2.6, -8.6, 11, 7.6, 0.4, BLACK, 1); for (const q of [-1, 1]) k.bx(q * 5.26, 2.6, -4.2, 0.06, 7.4, 9.4, BLACK, 1); k.bx(0, 6.06, -4.2, 10.6, 0.06, 9.4, BLACK, 1); for (const q of [-1, 1]) k.bx(q * 9.5, 3, 1.6, 4, 7, 0.5, CONC2, 0.95, q * 0.5) }
+  const k = new Kit(), bed = new Kit(), END = 640, path = det.rail.map((a) => track(a)); path.forEach((t, q) => rails(k, bed, t, { r, to: END, sleepers: 330, mast: q ? -1 : 1 }))
+  { const a = at(path[0], 1), b = at(path[1], 1); mouth(k, (a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, a[3], { d: 5, back: 4, earth: 0 }) }
   // andenes cubiertos de la estación Universitat Autònoma
   det.platforms.forEach(([[ax, az], [bx, bz]], q) => {
     const L = Math.hypot(bx - ax, bz - az), y = RAIL + 0.95; k.at(ax, y, az, Math.atan2(bx - ax, bz - az)); const sd = q ? -1 : 1
@@ -123,37 +108,9 @@ function railway({ scene, det, r }) {
     k.bx(0, 3.75, L / 2, 4.6, 0.22, L - 6, WHITE, 0.6, 0.1); k.bx(0, 3.6, L / 2, 0.4, 0.2, L - 6, hex(0x7ab800), 0.5, 0.2)
     for (let z = 6; z < L - 4; z += 8) { k.rod([0, 0, z], [0, 3.7, z], 0.11, hex(0x7ab800), 0.5, 0.3, 10); k.bx(sd * 0.7, 0.45, z + 3, 0.45, 0.06, 1.8, WOOD, 0.8); k.bx(sd * 0.7, 0.22, z + 3, 0.3, 0.42, 0.1, DARK, 0.6) }
   })
-  k.done(scene)
-  // balasto: piedra suelta con óxido junto a los carriles
-  const stone = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }); stone.onBeforeCompile = (s) => {
-    s.vertexShader = 'varying vec3 wP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=position;')
-    s.fragmentShader = 'varying vec3 wP;float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\n' + s.fragmentShader.replace('#include <map_fragment>', `{vec2 p=wP.xz*17.,i=floor(p);float d=9.,e=9.,id=0.;for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 c=i+vec2(a,b);vec2 o=c+vec2(hh(c),hh(c+7.3))-p;float l=dot(o,o);if(l<d){e=d;d=l;id=hh(c+3.1);}else if(l<e)e=l;}float n=1.-smoothstep(.03,.14,fwidth(wP.x)+fwidth(wP.z));diffuseColor.rgb*=mix(.78,(.45+.75*id)*(.35+.65*smoothstep(0.,.22,sqrt(e)-sqrt(d))),n);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,.86,.68),.35);}`)
-  }; stone.customProgramCacheKey = () => 'balasto'; bed.mesh(stone, scene)
-  const name = new T.MeshStandardMaterial({ roughness: 0.5, map: canvas(1024, 128, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 1024, 128); c.fillStyle = '#ff7a00'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#fff'; c.font = '900 52px Arial'; c.fillText('FGC', 8, 82); c.fillStyle = '#222'; c.font = 'bold 72px Arial'; c.fillText('Universitat Autònoma', 160, 90, 840) }) })
-  det.platforms.forEach(([[ax, az], [bx, bz]], q) => { for (const f of [0.25, 0.7]) for (const e of [0, Math.PI]) { const o = new T.Mesh(new T.PlaneGeometry(4.2, 0.52), name), yaw = Math.atan2(bx - ax, bz - az); o.position.set(ax + (bx - ax) * f, RAIL + 3.75 + 0.2, az + (bz - az) * f); o.rotation.y = yaw + Math.PI / 2 + e; o.translateZ(0.12); scene.add(o)} })
-  // --- tren: cuatro coches con testeros, puertas verdes y banda de ventanas
-  const LIME = hex(0x86bc25), car = (cab) => {
-    const b = new Kit().at(0, 0, 0), L = 19.4, z0 = -L / 2
-    b.bx(0, 0.62, 0, 2.5, 0.5, L - 1.2, DARK, 0.8); b.bx(0, 1.42, 0, 2.74, 1.1, L, WHITE, 0.3, 0.2); b.bx(0, 2.52, 0, 2.7, 1.12, L, GLASS, 0.12, 0.2); b.bx(0, 3.3, 0, 2.72, 0.46, L, WHITE, 0.3, 0.2); b.bx(0, 3.62, 0, 2.3, 0.22, L - 0.5, hex(0xb7babb), 0.6, 0.2); b.bx(0, 3.86, 1.5, 1.7, 0.3, 5, STEEL, 0.6, 0.3)
-    b.bx(0, 0.95, 0, 2.75, 0.14, L, LIME, 0.4, 0.1)
-    for (const s of [-1, 1]) { for (const z of [-6.2, 0, 6.2]) { b.bx(s * 1.36, 2.02, z, 0.04, 2.25, 1.5, LIME, 0.35, 0.1); for (const e of [-0.37, 0.37]) b.bx(s * 1.375, 2.45, z + e, 0.03, 1.1, 0.52, GLASS, 0.1, 0.2) } for (const z of [-9.1, -4.4, -1.8, 1.8, 4.4, 9.1]) b.bx(s * 1.36, 2.52, z, 0.02, 1.12, 0.14, WHITE, 0.4) }
-    for (const z of [-6.6, 6.6]) for (const w of [-1.05, 1.05]) for (const x of [-0.76, 0.76]) b.rod([x - 0.06, 0.42, z + w], [x + 0.06, 0.42, z + w], 0.42, DARK, 0.6, 0.5, 14)
-    for (const z of [-6.6, 6.6]) b.bx(0, 0.5, z, 1.9, 0.34, 2.9, hex(0x3a3d3f), 0.8, 0.2)
-    if (cab) { const e = z0 - 0.02; b.bx(0, 1.9, e - 0.28, 2.6, 2.2, 0.62, hex(0x1a1d1f), 0.3, 0.2); b.bx(0, 2.55, e - 0.6, 2.2, 1.05, 0.06, GLASS, 0.08, 0.2); b.bx(0, 1.2, e - 0.42, 2.66, 0.9, 0.62, LIME, 0.35, 0.1); for (const s of [-0.92, 0.92]) b.bx(s, 1.5, e - 0.75, 0.34, 0.15, 0.05, hex(0xffffff), 0.1); b.bx(0, 3.2, e - 0.5, 1.5, 0.24, 0.2, hex(0xffa62b), 0.5); b.bx(0, 0.72, e - 0.6, 0.5, 0.34, 0.6, DARK, 0.6) }
-    else for (const e of [z0 - 0.2]) b.bx(0, 2, e, 1.9, 2.4, 0.5, DARK, 0.95)
-    return b
-  }
-  const kits = [car(true), car(false)], trains = [0, 1].map((q) => { const g = new T.Group(); scene.add(g); g.visible = false; const cars = [0, 1, 2, 3].map((i) => { const m = kits[i === 0 || i === 3 ? 0 : 1].mesh(pbr(), null); g.add(m); return m }); return { g, cars, t: path[q], dir: q ? -1 : 1, u: 0, on: false } })
-  let next = 0, wait = 2
-  return (dt, cam) => {
-    wait -= dt; const d = Math.hypot(cam.x - (FGC[0] + FGC[2]) / 2, cam.z - (FGC[1] + FGC[3]) / 2)
-    if (wait <= 0 && d < 330 && !trains[next].on) { const t = trains[next]; t.on = true; t.u = t.dir > 0 ? -10 : 300; next = 1 - next; wait = 13 }
-    for (const t of trains) {
-      if (!t.on) continue; t.u += t.dir * 13.5 * Math.min(dt, 0.1); const len = 80
-      if (t.dir > 0 ? t.u > END - 30 + len : t.u < -len) { t.on = false; t.g.visible = false; continue } t.g.visible = d < 900
-      t.cars.forEach((m, i) => { const c = t.u - t.dir * (10 + i * 20), a = c - 6.6, b = c + 6.6; m.visible = a > -7 && b < END; if (!m.visible) return; const A = at(t.t, Math.max(0, a)), B = at(t.t, b), f = i === 0 ? 1 : i === 3 ? -1 : 1, dir = t.dir * f, yaw = Math.atan2(B[0] - A[0], B[2] - A[2]) + (dir > 0 ? Math.PI : 0); m.matrix.makeRotationY(yaw).setPosition((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2); if (a < 0) { const e = at(t.t, 0); m.matrix.setPosition(e[0] + Math.sin(e[3]) * c, e[1], e[2] + Math.cos(e[3]) * c) } m.matrixWorldNeedsUpdate = true })
-    }
-  }
+  k.done(scene); ballast(bed, scene)
+  det.platforms.forEach(([[ax, az], [bx, bz]]) => { for (const f of [0.25, 0.7]) for (const e of [0, Math.PI]) { const o = new T.Mesh(new T.PlaneGeometry(4.2, 0.52), plate('Universitat Autònoma')), yaw = Math.atan2(bx - ax, bz - az); o.position.set(ax + (bx - ax) * f, RAIL + 3.75 + 0.2, az + (bz - az) * f); o.rotation.y = yaw + Math.PI / 2 + e; o.translateZ(0.12); scene.add(o) } })
+  return convoy(scene, path.map((t, q) => ({ t, dir: q ? -1 : 1, from: () => (q ? 300 : -10), to: q ? -80 : END + 50, end: END })), { dist: (cam) => Math.hypot(cam.x - (FGC[0] + FGC[2]) / 2, cam.z - (FGC[1] + FGC[3]) / 2), near: 330, far: 900 })
 }
 
 function pitches({ scene, det, H, obs, road }) {
@@ -213,13 +170,13 @@ function furniture({ scene, det, H, obs, r }) {
 
 // Señales de paso de peatones, ceda y glorieta en los dos sentidos
 function signs({ scene, road, obs, H }) {
-  const tex = (draw) => new T.MeshStandardMaterial({ map: canvas(256, 256, (c) => { c.clearRect(0, 0, 256, 256); draw(c) }), alphaTest: 0.5, roughness: 0.4, side: T.DoubleSide }), tri = (c, y0, y1, w, up, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(128, up ? y0 : y1); c.lineTo(128 + w, up ? y1 : y0); c.lineTo(128 - w, up ? y1 : y0); c.fill() }
+  const tex = (draw) => signMat(canvas(256, 256, (c) => { c.clearRect(0, 0, 256, 256); draw(c) }), false, { alphaTest: 0.5, metalness: 0 }), tri = (c, y0, y1, w, up, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(128, up ? y0 : y1); c.lineTo(128 + w, up ? y1 : y0); c.lineTo(128 - w, up ? y1 : y0); c.fill() }
   const ceda = tex((c) => { tri(c, 20, 240, 126, false, '#c4161c'); tri(c, 48, 182, 78, false, '#fff') }), giro = tex((c) => { c.fillStyle = '#1450a0'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 20; for (let i = 0; i < 3; i++) { const a = i * 2.094; c.beginPath(); c.arc(128, 128, 66, a, a + 1.45); c.stroke(); c.save(); c.translate(128 + Math.cos(a) * 66, 128 + Math.sin(a) * 66); c.rotate(a); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-26, 4); c.lineTo(26, 4); c.lineTo(0, -34); c.fill(); c.restore() } })
   const k = new Kit(), plane = new T.PlaneGeometry(0.72, 0.72)
   for (const j of road.junctions) if (j.main) for (let i = 8; i < road.n - 8; i++) for (const dir of [1, -1]) { // entrar: la distancia baja en el sentido de marcha
     const D = (n) => Math.hypot(road.x[n] - j.x, road.z[n] - j.z), R = j.r + 12; if (!(D(i) >= R && D(i + dir) < R)) continue
     // si ahí desemboca una calle, la señal se adelanta hasta la acera
-    let q = i, p; do { p = road.at(q * 2, dir * (road.w[q] / 2 + 1.0), {}); q -= dir } while (Math.abs(q - i) < 14 && road.streets?.some((v, n, l) => n % 3 === 0 && Math.hypot(v - p.x, l[n + 1] - p.z) < 5.5)); const y = H(p.x, p.z); k.at(p.x, y, p.z); k.rod([0, -0.2, 0], [0, 3.1, 0], 0.035, STEEL, 0.4, 0.7, 6); obs.circle(p.x, p.z, 0.05, y + 3, { kind: 'pole', soft: 0.35 })
+    let q = i, p; do { p = road.at(q * 2, dir * (road.w[q] / 2 + 1.0), {}); q -= dir } while (Math.abs(q - i) < 14 && (road.busy?.(p.x, p.z) || road.streets?.some((v, n, l) => n % 3 === 0 && Math.hypot(v - p.x, l[n + 1] - p.z) < 5.5))); const y = H(p.x, p.z); k.at(p.x, y, p.z); k.rod([0, -0.2, 0], [0, 3.1, 0], 0.035, STEEL, 0.4, 0.7, 6); obs.circle(p.x, p.z, 0.05, y + 3, { kind: 'pole', soft: 0.35 })
     ;[giro, ceda].forEach((m, n) => { const o = new T.Mesh(plane, m); o.position.set(p.x - p.tx * dir * 0.05, y + 2.0 + n * 0.78, p.z - p.tz * dir * 0.05); o.rotation.y = Math.atan2(-p.tx * dir, -p.tz * dir); o.castShadow = true; scene.add(o) })
   }
   k.done(scene)

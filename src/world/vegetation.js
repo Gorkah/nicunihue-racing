@@ -26,7 +26,7 @@ function leafTex(kind) {
       for (let k = 0; k < n; k++) { const a = r() * 6.3, q = Math.floor(r() * 9), d = Math.pow(r(), 0.7) * 95, x = 256 + Math.cos(q * 2.4) * (40 + q * 14) + Math.cos(a) * d, y = 256 + Math.sin(q * 2.4) * (40 + q * 14) + Math.sin(a) * d, s = 80 + r() * 105 + (r() < 0.12 ? 45 : 0), l = L * (0.7 + r() * 0.7); c.save(); c.translate(x, y); c.rotate(r() * 6.3); c.fillStyle = `rgb(${s * (kind === 3 ? 0.97 : 0.95)},${s},${s * (kind === 3 ? 0.62 : 0.76)})`; c.beginPath(); c.ellipse(0, 0, l, l * 0.46, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(30,35,15,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore() } }
   })
 }
-const TALL = [12, 8, 2.6, 9], WIDE = [0.66, 0.92, 1.35, 0.62]
+const TALL = [12, 8, 2.6, 9], WIDE = [0.66, 0.92, 1.35, 0.62], SPREAD = [0.34, 0.5, 0.82, 0.35] // SPREAD: radio de la copa a la altura del coche, por metro de altura
 function make(kind, seed) {
   const r = rng(seed), H = TALL[kind], leaf = { p: [], n: [], c: [], uv: [], i: [] }, wood = { p: [], n: [], c: [], uv: [], i: [] }
   const tube = (pts, r0, r1, seg = 6) => { const b = wood.p.length / 3, n = pts.length; for (let k = 0; k < n; k++) { const q = pts[k], t = pts[Math.min(n - 1, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).normalize(), a = V(1, 0, 0).cross(t).normalize(), e = t.clone().cross(a), R = r0 + ((r1 - r0) * k) / (n - 1); for (let j = 0; j <= seg; j++) { const u = (j / seg) * 6.2832, nx = a.clone().multiplyScalar(Math.cos(u)).addScaledVector(e, Math.sin(u)); wood.p.push(q.x + nx.x * R, q.y + nx.y * R, q.z + nx.z * R); wood.n.push(nx.x, nx.y, nx.z); const s = 0.75 + r() * 0.4; wood.c.push(s, s, s); wood.uv.push((j / seg) * 2, q.y * 0.6); if (k && j) { const v = b + k * (seg + 1) + j; wood.i.push(v - seg - 2, v - 1, v, v - seg - 2, v, v - seg - 1) } } } }
@@ -66,23 +66,36 @@ float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4;transformed.xz+=vec2(sin(
   return m
 }
 export class Vegetation {
-  constructor(buf, terrain, scene, renderer, grassTex) {
-    this.scene = scene; const n = (this.n = buf.byteLength / 10), dv = new DataView(buf); this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n); this.k = new Uint8Array(n); this.col = new Float32Array(n * 3); this.rot = new Float32Array(n); this.d = new Float32Array(n); this.cells = new Map(); this.big = new Map(); const near = {}; const r = rng(3), c = new T.Color(), hsl = {}
+  constructor(buf, terrain, scene, renderer, grassTex, fits) {
+    this.scene = scene; const n = (this.n = buf.byteLength / 10), dv = new DataView(buf); this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.h = new Float32Array(n); this.k = new Uint8Array(n); this.col = new Float32Array(n * 3); this.rot = new Float32Array(n); this.d = new Float32Array(n); this.cells = new Map(); this.big = new Map(); const near = {}, alt = {}, st = {}; const r = rng(3), c = new T.Color(), hsl = {}
     for (let i = 0, o = 0; i < n; i++, o += 10) {
-      const x = (this.x[i] = X0 + dv.getUint16(o, true) / 10), z = (this.z[i] = Z0 + dv.getUint16(o + 2, true) / 10), k = dv.getUint8(o + 5); this.h[i] = (dv.getUint8(o + 4) / 8) * (k === 2 ? 0.9 : 1.04)
-      // junto a la carretera la copa se recorta para que no invada el carril a la altura del coche
-      terrain.road.project(x, z, near); this.d[i] = near.d; if (near.d < 12) this.h[i] = Math.min(this.h[i], Math.max(1.6, (near.d - 2.3) / [0.36, 0.44, 0.6, 0.36][k]))
+      let x = X0 + dv.getUint16(o, true) / 10, z = Z0 + dv.getUint16(o + 2, true) / 10, h, d; const k = dv.getUint8(o + 5); h = (dv.getUint8(o + 4) / 8) * (k === 2 ? 0.9 : 1.04)
+      // junto a la carretera la copa no invade la calzada a la altura del coche: el árbol se aparta lo que haga falta, y se recorta si no cabe. Un pino alto sí cubre el carril por encima, salvo si nace por debajo de la calzada
+      terrain.road.project(x, z, near); d = near.d
+      if (d < 90 && fits) { const q = terrain.road.side(x, z, st); if (q.in > -0.5) { const g = q.in + 0.7, X = x + q.nx * g, Z = z + q.nz * g; if (fits(x, z, X, Z) && terrain.road.project(X, Z, alt).d > terrain.road.lerp(terrain.road.w, alt.i, alt.f) / 2 + 1) { x = X; z = Z; terrain.road.project(x, z, near); d = near.d } else if (q.in > 0.1) h = 0 } }
+      if (d < 14 && fits) {
+        const lim = terrain.road.lerp(terrain.road.w, near.i, near.f) / 2 + 0.1, R = SPREAD[k], low = terrain.raw(x, z) < terrain.road.lerp(terrain.road.y, near.i, near.f) - 0.6, pine = k === 0 && h > 6.2 && !low, want = pine ? Math.max(lim + 1, 4.6) : lim + R * h
+        if (d < want) { const g = Math.min(2.8, want - d), s = near.u < 0 ? -1 : 1, X = x - near.tz * s * g, Z = z + near.tx * s * g; if (fits(x, z, X, Z) && terrain.road.project(X, Z, alt).d > d + g - 0.4) { x = X; z = Z; d = alt.d } }
+        if (k === 0) h = Math.min(h, Math.max(1.6, (d - 2.3) / 0.36)); if (k || h < 6.2 || low) h = Math.min(h, Math.max(k === 2 ? 0.8 : 1.5, (d - lim) / R))
+      } else if (d < 12) h = Math.min(h, Math.max(1.6, (d - 2.3) / [0.36, 0.44, 0.6, 0.36][k]))
+      this.x[i] = x; this.z[i] = z; this.h[i] = h; this.d[i] = d
       this.y[i] = terrain.road.ringAt(x,z) ? terrain.height(x,z)+0.23 : terrain.raw(x, z)-0.05; this.k[i] = k * VAR + Math.floor(r() * VAR); this.rot[i] = r() * 6.28
       // el tono sale de la ortofoto, contenido al rango de la especie
       c.setRGB(dv.getUint8(o + 6) / 255, dv.getUint8(o + 7) / 255, dv.getUint8(o + 8) / 255, T.SRGBColorSpace).getHSL(hsl); const l = Math.max(0.05, Math.min(0.2, hsl.l)), t = 0.8 + 3.1 * l + r() * 0.22, w = (r() - 0.5) * 0.16
       const b = [[0.80, 0.85, 0.62], [0.56, 0.62, 0.46], [0.74, 0.73, 0.54], [0.86, 0.90, 0.54]][k]; this.col.set([b[0] * t * (1 + w), b[1] * t, b[2] * t * (1 - w)], i * 3)
-      for (const [m, s] of [[this.cells, CELL], [this.big, 160]]) { const id = Math.floor(x / s) * 4096 + Math.floor(z / s); m.has(id) ? m.get(id).push(i) : m.set(id, [i]) }
+      for (const [m, s] of [[this.cells, CELL], [this.big, 320]]) { const id = Math.floor(x / s) * 4096 + Math.floor(z / s); m.has(id) ? m.get(id).push(i) : m.set(id, [i]) }
     }
     const bark = canvas(128, 256, (c) => { const q = rng(9); c.fillStyle = '#6d5a48'; c.fillRect(0, 0, 128, 256); for (let i = 0; i < 900; i++) { const s = 40 + q() * 110; c.fillStyle = `rgba(${s * 1.1},${s * 0.9},${s * 0.74},.5)`; c.fillRect(q() * 128, q() * 256, 2 + q() * 6, 6 + q() * 26) } }); bark.wrapS = bark.wrapT = T.RepeatWrapping
     const wood = new T.MeshLambertMaterial({ map: bark, vertexColors: true }); wood.defines = { ...wood.defines, FAR_SH: '0.55' }; wood.customProgramCacheKey = () => 'wood'; wood.onBeforeCompile = fade; this.lod = []
     this.maps = [0, 1, 2, 3].map(leafTex)
     for (let k = 0; k < KIND; k++) { const lm = leafMat(this.maps[k]); for (let v = 0; v < VAR; v++) { const g = make(k, k * 31 + v * 7 + 1), m = new T.InstancedMesh(g, [wood, lm], 900); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(2700), 3); m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: this.maps[k], alphaTest: 0.42, side: T.DoubleSide }); scene.add(m); this.lod.push(m) } }
     this.impostors(renderer); this.grass(grassTex, terrain); this.last = V(1e9, 0, 0)
+  }
+  // poda lo que entra en el paso de estas vías (calles y paseos del campus, que no son la carretera principal)
+  trim(ways) {
+    for (const w of ways) for (let i = 0; i < w.n; i++) { const X = w.x[i], Z = w.z[i], lim = w.w[i] / 2 + 0.1; for (let a = Math.floor((X - 9) / CELL); a <= Math.floor((X + 9) / CELL); a++) for (let b = Math.floor((Z - 9) / CELL); b <= Math.floor((Z + 9) / CELL); b++) for (const q of this.cells.get(a * 4096 + b) || []) {
+      const k = (this.k[q] / VAR) | 0, y = this.y[q] - w.y[i]; let d = Math.hypot(this.x[q] - X, this.z[q] - Z); if (d > 1 && d < lim + 0.3 && y < 2.5 && y > -2.5) { const g = (lim + 0.6 - d) / d; this.x[q] += (this.x[q] - X) * g; this.z[q] += (this.z[q] - Z) * g; d = lim + 0.6 } if (d < 9 && y < 2.5 && y + this.h[q] > 0.4 && !(k === 0 && this.h[q] > 6.2)) this.h[q] = Math.min(this.h[q], Math.max(k === 2 ? 0.4 : 1.5, (d - lim) / SPREAD[k]))
+    } }
   }
   impostors(renderer) { // dos atlas por especie: color y normales, para que de lejos reciban la misma luz que de cerca
     const S = 256, mk = () => new T.WebGLRenderTarget(S * VAR, S * KIND, { samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 4 }), rt = mk(), rn = mk(), sc = new T.Scene(), cam = new T.OrthographicCamera(-0.5, 0.5, 1, 0, -5, 5), cl = renderer.getClearColor(new T.Color()), ca = renderer.getClearAlpha(), auto = renderer.autoClear
@@ -100,7 +113,7 @@ export class Vegetation {
     }
     dep.onBeforeCompile = (s) => vert(s); mat.customProgramCacheKey = () => 'imp'; dep.customProgramCacheKey = () => 'impd'
     const base = new T.PlaneGeometry(1, 1); base.translate(0.5, 0.5, 0); this.far = []
-    for (const l of this.big.values()) { const g = new T.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.normal = base.attributes.normal; g.attributes.uv = base.attributes.uv; const P = new Float32Array(l.length * 4), C = new Float32Array(l.length * 4); let cx = 0, cy = 0, cz = 0; l.forEach((i, j) => { P.set([this.x[i], this.y[i], this.z[i], this.h[i]], j * 4); C.set([this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2], this.k[i]], j * 4); cx += this.x[i]; cy += this.y[i]; cz += this.z[i] }); g.setAttribute('iP', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('iC', new T.InstancedBufferAttribute(C, 4)); g.instanceCount = l.length; g.boundingSphere = new T.Sphere(V(cx, cy, cz).divideScalar(l.length), 150); const m = new T.Mesh(g, mat); m.castShadow = true; m.customDepthMaterial = dep; m.matrixAutoUpdate = false; this.scene.add(m); this.far.push(m) }
+    for (const l of this.big.values()) { const g = new T.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.normal = base.attributes.normal; g.attributes.uv = base.attributes.uv; const P = new Float32Array(l.length * 4), C = new Float32Array(l.length * 4); let cx = 0, cy = 0, cz = 0; l.forEach((i, j) => { P.set([this.x[i], this.y[i], this.z[i], this.h[i]], j * 4); C.set([this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2], this.k[i]], j * 4); cx += this.x[i]; cy += this.y[i]; cz += this.z[i] }); g.setAttribute('iP', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('iC', new T.InstancedBufferAttribute(C, 4)); g.instanceCount = l.length; const o = V(cx, cy, cz).divideScalar(l.length); g.boundingSphere = new T.Sphere(o, Math.max(...l.map((i) => Math.hypot(this.x[i] - o.x, this.y[i] - o.y, this.z[i] - o.z))) + 16); const m = new T.Mesh(g, mat); m.castShadow = true; m.customDepthMaterial = dep; m.matrixAutoUpdate = false; this.scene.add(m); this.far.push(m) }
   }
   grass(tex, terrain) {
     this.terrain = terrain; const g = new T.BufferGeometry(), p = [], n = [], uv = [], ix = []
@@ -113,14 +126,14 @@ export class Vegetation {
     for (let k = b - 6; k < b + 13; k++) { if (k < 0 || k * 12 > R.L) continue; const r = rng(k * 991 + 17)
       for (let j = 0; j < (R.branches ? 560 : 150); j++) {
         const sd = r() < 0.5 ? -1 : 1, u = r(), t = r() < (R.branches ? 0.955 : 0.86) ? 0 : r() < 0.7 ? 1 : 2, a = r(), h0 = r(), rot = r(), sh = r(); R.at((k + a) * 12, 0, o); const lat = sd * (o.hw + (R.branches ? 2.4 + u ** 1.35 * 15 : (t ? 1.5 : 0.35) + u * u * 9)); R.at((k + a) * 12, lat, o); const fl = R.flags[o.i]; if (fl & (sd < 0 ? 4 : 8)) continue
-        const x = o.x, z = o.z, y = this.terrain.height(x, z, 5); if (R.ringAt(x,z,2.2) || this.terrain.pr[5].d < o.hw + (R.branches ? 2.8 : 0.25) || (this.terrain.paved && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].some(([a, b]) => this.terrain.paved(x + a, z + b)))) continue; if (cnt[t] >= this.cap) continue
+        const x = o.x, z = o.z, y = this.terrain.height(x, z, 5); if (R.ringAt(x,z,2.2) || (R.side && R.busy(x, z)) || this.terrain.pr[5].d < o.hw + (R.branches ? 2.8 : 0.25) || (this.terrain.paved && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].some(([a, b]) => this.terrain.paved(x + a, z + b)))) continue; if (cnt[t] >= this.cap) continue
         const h = t ? 0.35 + h0 * 0.95 : (0.14 + h0 * h0 * 0.5) * (R.branches ? 1.15 : 1); P.set(x, y - 0.04, z); S.set(h * (t ? 1.05 : 1.5), h, h * (t ? 1.05 : 1.5)); q.setFromEuler(e.set(0, rot * 6.3, 0)); M.compose(P, q, S); const m = this.tuft[t]; m.setMatrixAt(cnt[t], M); const v = 0.8 + sh * 0.5; const dry = !t && R.branches ? 1.75 + rot * 0.5 : 1; m.instanceColor.setXYZ(cnt[t], v * (t ? 0.7 : 1.3) * dry, v * (t ? 0.7 : 1.12) * dry * (dry > 1 ? 0.95 : 1), v * (t ? 0.5 : 0.62) * dry); cnt[t]++
       } }
     this.tuft.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true })
   }
   update(p, t, s, f, all) { // f: hacia dónde mira la cámara; lo que queda detrás no se dibuja
     wind.value = t; if (s !== undefined) this.tufts(s); lodC.value.copy(p); const L = f ? Math.hypot(f.x, f.z) || 1 : 1, fx = f ? f.x / L : 0, fz = f ? f.z / L : 0
-    if (Math.hypot(p.x - this.last.x, p.z - this.last.z) < 5 && fx * this.fx + fz * this.fz > 0.97 && !all === !this.all && !this.skip === !this.sk) return; const sk = this.sk = this.skip; this.last.copy(p); this.fx = fx; this.fz = fz; this.all = all; for (const m of this.far) m.visible = m.geometry.boundingSphere.center.distanceTo(p) < FAR + 150; this.tuft?.forEach((m, i) => (m.visible = !i || !sk))
+    if (Math.hypot(p.x - this.last.x, p.z - this.last.z) < 5 && fx * this.fx + fz * this.fz > 0.97 && !all === !this.all && !this.skip === !this.sk) return; const sk = this.sk = this.skip; this.last.copy(p); this.fx = fx; this.fz = fz; this.all = all; for (const m of this.far) { const b = m.geometry.boundingSphere; m.gap = b.center.distanceTo(p) - b.radius; m.visible = m.gap < FAR }; this.tuft?.forEach((m, i) => (m.visible = !i || !sk))
     const clear = sk ? Math.max(9.5, Math.hypot(p.x - sk[0], p.z - sk[2]) + 5.5) : 0; const cnt = this.lod.map(() => 0), R = R0 + 5, M = this.M ||= new T.Matrix4(), a = Math.floor((p.x - R) / CELL), b = Math.floor((p.x + R) / CELL), c = Math.floor((p.z - R) / CELL), d = Math.floor((p.z + R) / CELL)
     for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) for (const k of this.cells.get(i * 4096 + j) || []) { const dx = this.x[k] - p.x, dz = this.z[k] - p.z, D = Math.hypot(dx, dz); if (sk && Math.hypot(this.x[k] - sk[0], this.z[k] - sk[2]) < clear || D >= R || (!all && f && D > 26 && dx * fx + dz * fz < D * 0.34)) continue; const v = this.k[k], m = this.lod[v]; if (cnt[v] >= 900) continue; const h = this.h[k], cs = Math.cos(this.rot[k]) * h, sn = Math.sin(this.rot[k]) * h; M.set(cs, 0, sn, this.x[k], 0, h, 0, this.y[k], -sn, 0, cs, this.z[k], 0, 0, 0, 1); m.setMatrixAt(cnt[v], M); m.instanceColor.setXYZ(cnt[v]++, this.col[k * 3], this.col[k * 3 + 1], this.col[k * 3 + 2]) }
     this.lod.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, cnt[i] * 16); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true })

@@ -33,7 +33,7 @@ export class CarAudio {
       this.node.port.close()
       this.splitter.disconnect()
     }
-    this.ready = false
+    this.ready = false; this.torch(spec.pilot)
     const c = this.ctx, n = (this.node = new AudioWorkletNode(c, 'motor', { numberOfInputs: 0, outputChannelCount: [5], processorOptions: { ...spec.sound, top: spec.limit, ev: !!spec.ev } })), s = this.splitter = c.createChannelSplitter(5); this.spec = spec; this.post.gain.value = spec.sound.loud ? 1.4 : 1; if (spec.party) this.prepare(spec.party); n.connect(s); s.connect(this.ex, 0); s.connect(this.en, 1); s.connect(this.ty, 2); s.connect(this.wi, 3); s.connect(this.im, 4); this.ready = true
     n.port.onmessage = (e) => { if (e.data.bad) return console.warn('Audio no válido:', e.data.bad); this.flame = Math.max(this.flame || 0, e.data) }; this.samples(spec, n)
     n.onprocessorerror = () => {
@@ -107,6 +107,7 @@ export class CarAudio {
     if (!this.ready) return; const c = this.ctx, t = c.currentTime, set = (p, v, k = 0.05) => p.setTargetAtTime(v, t, k), W = car.wheels, inside = view === 'in', sl = W.map((w) => { const e = Math.max(0, w.sig - 0.82), sp = Math.min(1, w.slip / 3.2); return w.hit && w.surf === 0 ? Math.min(1, e * 0.85) * sp * Math.min(1.25, w.fz / 4200) : 0 }), gr = W.reduce((a, w) => a + (w.hit && w.surf ? 0.18 + w.surf * 0.07 : 0), 0)
     const m = { rpm: car.rpm, load: Math.max(0.02, car.throttle) * (0.62 + 0.38 * car.boost), boost: car.boost, slip: sl, sig: Math.max(...W.map((w) => Math.min(4, w.sig))), speed: Math.hypot(...car.v), power: car.power || 0, gravel: Math.min(1, gr), scrape: car.scrape || 0, health: car.health.engine, on, bufa: car.bufa || 0, puff: car.puff || 0, bov: car.bov > 0.3 ? car.bov : 0, pop: car.pop }; car.bov = 0; car.pop = 0; car.puff = 0
     if (car.hits?.length) { const h = car.hits.reduce((a, b) => (b[0] > a[0] ? b : a)); m.hit = h[0]; m.kind = h[4]; if (h[0] > 7) m.glass = 1; car.hits.length = 0 } this.node.port.postMessage(m)
+    if (this.to) { set(this.to.g.gain, 0.055 + 0.05 * car.throttle + 0.10 * (car.kick || 0)); set(this.to.f.frequency, 2200 + 1500 * car.throttle + 1800 * (car.kick || 0)) }
     const at = inside ? 1 : 1 / Math.max(1, dist / 5); set(this.exF.frequency, inside ? (this.spec.sound.loud ? 1500 : 820) : 15500 / (1 + dist / 60)); set(this.exB.gain, inside ? 7 : 2); set(this.exG.gain, (inside ? 0.62 : view === 'hood' ? 0.55 : 0.98) * at * (this.duck ? 0.5 : 1)); set(this.enF.frequency, inside ? 3300 : 15000); set(this.enG.gain, (inside ? 0.9 : view === 'hood' ? 1.0 : 0.42) * at); set(this.tyF.frequency, inside ? 1500 : 14000); set(this.tyG.gain, (inside ? 0.62 : 0.8) * at); set(this.wiG.gain, inside ? 0.32 : view === 'hood' ? 0.55 : 0.28); set(this.wiF.frequency, inside ? 900 : 6000); set(this.imG.gain, inside ? 0.95 : at); set(this.revG.gain, inside ? 0.03 : 0.26 + Math.min(0.5, dist / 60)); set(this.pan.pan, inside ? 0 : pan || 0); set(this.master.gain, this.vol)
   }
   one(name, g = 1) { if (this.ready) this.node.port.postMessage({ one: { spring: 'muelle' }[name] || name, g: Math.min(1, g) * 0.6 }) }
@@ -116,6 +117,12 @@ export class CarAudio {
     if (!this.ready || (!on && !this.fo)) return; const c = this.ctx, t = c.currentTime, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k)
     if (!this.fo) { const g = (v) => { const q = c.createGain(); q.gain.value = v; return q }, o = (type, f, to) => { const q = c.createOscillator(); q.type = type; q.frequency.value = f; q.connect(to); q.start(); return q }, F = this.fo = { out: g(0), mix: g(1), eng: g(0.5), horn: g(0), lp: c.createBiquadFilter(), hp: c.createBiquadFilter(), pan: c.createStereoPanner() }; F.lp.type = 'lowpass'; F.hp.type = 'bandpass'; F.hp.frequency.value = 1150; F.hp.Q.value = 0.5; F.a = o('sawtooth', 30, F.eng); F.b = o('square', 60, F.eng); F.c = o('sawtooth', 415, F.horn); F.d = o('sawtooth', 523, F.horn); F.eng.connect(F.lp).connect(F.mix); F.horn.connect(F.hp).connect(F.mix); F.mix.connect(F.pan).connect(F.out).connect(this.master) }
     const F = this.fo, h = rpm / 60; set(F.a.frequency, h); set(F.b.frequency, h * 2.01); set(F.lp.frequency, (240 + rpm * 0.12 + gas * 500) * (inside ? 0.5 : 1)); set(F.horn.gain, horn ? 0.55 : 0, 0.012); set(F.pan.pan, pan); set(F.out.gain, on ? (inside ? 0.2 : 0.34) / Math.max(1, d / 7) : 0)
+  }
+  // Soplete: el siseo de la llama del Golfito, que no se apaga
+  torch(on) {
+    if (!on) { if (this.to) { this.to.s.stop(); this.to.g.disconnect(); this.to = null } return } if (this.to) return
+    const c = this.ctx, n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; l += (Math.random() * 2 - 1 - l) * 0.5; d[i] = l * (0.72 + 0.16 * Math.sin(t * 17) + 0.12 * Math.sin(t * 29)) }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 2600; h.type = 'highpass'; h.frequency.value = 240; g.gain.value = 0.02; s.connect(f).connect(h).connect(g).connect(this.ex); s.start(); this.to = { s, f, g }
   }
   mute(v) { if (this.master) this.master.gain.setTargetAtTime(v ? 0 : this.vol, this.ctx.currentTime, 0.05) }
 }

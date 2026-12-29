@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Prueba de móvil</title>
+<script>
+// El juego tal cual, con un cartel que enseña lo que llega de los dedos: para comprobarlo en un teléfono o en el simulador, donde no hay consola. Solo desarrollo.
+if (!location.search.includes('dbg')) history.replaceState(null, '', location.search ? location.search + '&dbg' : '?dbg')
+fetch('/index.html', { cache: 'no-store' }).then((r) => r.text()).then((t) => {
+  const espia = `<script>{
+    const e = [], q = { izq: 0, der: 0, freno: 0, gas: 0, mano: 0, juntos: 0, dedos: 0, zoom: 1, corre: 0, cancel: 0, ms: 0 }, w = document.createElement('pre')
+    addEventListener('error', (x) => e.push(x.message)); addEventListener('unhandledrejection', (x) => e.push(String(x.reason)))
+    w.style.cssText = 'position:fixed;z-index:9;left:50%;top:calc(env(safe-area-inset-top) + 34%);transform:translateX(-50%);margin:0;padding:3px 7px;font:12px/1.25 ui-monospace,monospace;color:#0f0;background:#000b;pointer-events:none;white-space:pre-wrap;max-width:88vw'
+    addEventListener('DOMContentLoaded', () => document.body.append(w)); const on = new Set()
+    addEventListener('pointerdown', (x) => { on.add(x.pointerId); q.dedos = Math.max(q.dedos, on.size) }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (x) => { on.delete(x.pointerId); if (n[7] === 'c') q.cancel++ }, true)
+    let last = performance.now(), n = 0; const paso = (t) => {
+      requestAnimationFrame(paso); q.ms += (t - last - q.ms) * 0.05; last = t; const D = window.dbg, i = D && D.input && D.input.touch; if (!i) return
+      q.izq = Math.min(q.izq, i.steer); q.der = Math.max(q.der, i.steer); for (const [a, b] of [['freno', 'brake'], ['gas', 'gas'], ['mano', 'hand']]) q[a] = Math.max(q[a], +i[b] || 0); if (Math.abs(i.steer) > 0.2 && i.brake) q.juntos = 1
+      q.zoom = Math.max(q.zoom, visualViewport.scale); q.corre = Math.max(q.corre, scrollX, scrollY, visualViewport.pageTop, visualViewport.pageLeft)
+      if (n++ % 12 === 0) w.textContent = D.state + ' ' + innerWidth + 'x' + innerHeight + ' cuadro ' + q.ms.toFixed(0) + ' ms\\ngiro ' + q.izq.toFixed(2) + ' a ' + q.der.toFixed(2) + ' ahora ' + i.steer.toFixed(2) + '\\nfreno ' + q.freno + ' gas ' + q.gas + ' mano ' + q.mano + ' a la vez ' + q.juntos + '\\ndedos ' + q.dedos + ' zoom ' + q.zoom.toFixed(2) + ' desplaza ' + q.corre.toFixed(0) + ' cortes ' + q.cancel + (e.length ? '\\n' + e.slice(0, 3).join('\\n') : '')
+    }; requestAnimationFrame(paso)
+  }<\/script>`
+  document.open(); document.write(t.replace('<head>', '<head><base href="/">' + espia)); document.close()
+})
+</script>

@@ -38,7 +38,7 @@ export class Patrol {
   bend(s) { const R = this.R; return R.trail ? 0 : abs(R.curv[mod(Math.round(s / 2), R.n)]) }
   // La coloca en un sitio. kind: 'acera' aparcada, 'salida' se te adelanta al verte venir, 'control' cruzada en tu carril, 'ronda' circulando
   reset(dir, { s = POST, kind = 'acera', R = this.W.way || this.W.road } = {}) {
-    const c = this.c, h = R.at(s, 0, {}).hw, across = kind === 'control', p = R.at(s, dir * (kind === 'ronda' ? min(1.7, h * 0.5) : across ? min(1.9, h * 0.52) : h - 0.45), {}), g = { n: [0, 1, 0] }; this.W.ground(p.x, p.z, g, 0); c.reset(p.x, g.h, p.z, atan2(-p.tx * dir, -p.tz * dir) + (across ? 0.95 : 0), g.n); c.repair(); c.impacts.length = 0; c.short = 0; c.frozen = true; Object.assign(c.input, { gas: 0, brake: 1, steer: 0, hand: 0, analog: true })
+    const c = this.c, h = R.at(s, 0, {}).hw, across = kind === 'control', p = R.at(s, dir * (kind === 'ronda' ? min(1.7, h * 0.5) : across ? min(1.9, h * 0.52) : h - 0.45), {}), g = { n: [0, 1, 0] }; this.W.ground(p.x, p.z, g, 0, p.y + 0.6); c.reset(p.x, g.h, p.z, atan2(-p.tx * dir, -p.tz * dir) + (across ? 0.95 : 0), g.n); c.repair(); c.impacts.length = 0; c.short = 0; c.frozen = true; Object.assign(c.input, { gas: 0, brake: 1, steer: 0, hand: 0, analog: true })
     if (this.rim) { const q = this.rim.q; q.free = false; q.g.rotation.order = 'XYZ'; this.m.root.add(q.g); this.rim = null }
     this.pr.R = this.pl.R = null; this.R = R; this.dir = this.d = dir; this.s0 = s; this.kind = kind; this.integrity = 100; this.escape = 0; this.dist = 999; this.clear = 1; this.cooldown = this.wall = this.stun = this.blame = this.lag = this.stuck = 0
     this.play = 'zaga'; this.pt = 0; this.hold = 2.5; this.side = 1; this.slam = 0; this.slams = 0; this.beside = 0; this.seen = this.missed = false; this.burst = this.emit = 0; c.bufaOn = false; c.bufa = 0; c.lastHit = -1
@@ -132,7 +132,7 @@ export class Patrol {
     const q = this.m.wheels[i], c = this.c, w = c.wheels[i]; if (!this.scene || !q.g.parent) return; q.free = true; this.scene.add(q.g); this.rim = { q, t: 0, p: [w.cx, w.cy + 0.12, w.cz], v: [c.v[0] * 1.12 + c.R[0] * w.sd * 2.6, 3.4, c.v[2] * 1.12 + c.R[6] * w.sd * 2.6], tip: 0, a: 0, side: w.sd }
   }
   roll(dt) {
-    const o = this.rim, r = SPEC.tyre.r; if (!o || o.t > 9) return; o.t += dt; const { p, v } = o, g = { n: [0, 1, 0] }, sp = hypot(v[0], v[2]); v[1] -= 9.81 * dt; for (let k = 0; k < 3; k++) p[k] += v[k] * dt; this.W.ground(p[0], p[2], g, 0); const h = g.h + r * (1 - o.tip) + 0.11 * o.tip
+    const o = this.rim, r = SPEC.tyre.r; if (!o || o.t > 9) return; o.t += dt; const { p, v } = o, g = { n: [0, 1, 0] }, sp = hypot(v[0], v[2]); v[1] -= 9.81 * dt; for (let k = 0; k < 3; k++) p[k] += v[k] * dt; this.W.ground(p[0], p[2], g, 0, p[1]); const h = g.h + r * (1 - o.tip) + 0.11 * o.tip
     if (p[1] < h) { p[1] = h; if (v[1] < 0) v[1] = v[1] < -1 ? -v[1] * 0.45 : 0; const k = max(0, 1 - ((4.2 + 9 * o.tip) * dt) / max(sp, 0.1)); v[0] *= k; v[2] *= k; if (sp < 3.2) o.tip = min(1, o.tip + dt * (0.35 + o.tip * 3)) }
     if (sp > 0.3) o.yaw = atan2(-v[0], -v[2]); o.a += (sp / r) * dt; o.q.g.position.set(...p); o.q.g.rotation.set(0, o.yaw || 0, o.tip * 1.5 * o.side, 'YXZ'); o.q.spin.rotation.x = o.q.sd > 0 ? -o.a : o.a
   }
@@ -141,7 +141,7 @@ export class Patrol {
     const c = this.c, I = c.input; let R = this.R, d = this.d; this.t += dt; this.blink += dt; const oa = a.origin(), oc = c.origin(); this.dist = hypot(oa[0] - oc[0], oa[2] - oc[2])
     if (this.live > 0 && this.state !== 'chase') this.live -= dt; if (this.state === 'off') return
     const pr = this.pr, pl = this.pl, along = (x) => { const L = R.L; x = (x * d) % L; return x > L / 2 ? x - L : x < -L / 2 ? x + L : x }; let ahead, gap, v = max(0, c.speed)
-    const locate = () => { R.project(c.p[0], c.p[2], pr, pr.R === R ? pr.i : -1); R.project(a.p[0], a.p[2], pl, pl.R === R ? pl.i : -1); if (!R.trail) { if (pr.d > 14) R.project(c.p[0], c.p[2], pr); if (pl.d > 14) R.project(a.p[0], a.p[2], pl) } pr.R = pl.R = R; ahead = this.ahead = along(pl.s - pr.s); gap = this.gap = ahead - (a.spec.dim[2] + LEN) / 2 }; locate()
+    const locate = () => { R.project(c.p[0], c.p[2], pr, pr.R === R ? pr.i : -1, c.p[1]); R.project(a.p[0], a.p[2], pl, pl.R === R ? pl.i : -1, a.p[1]); if (!R.trail) { if (pr.d > 14) R.project(c.p[0], c.p[2], pr, -1, c.p[1]); if (pl.d > 14) R.project(a.p[0], a.p[2], pl) } pr.R = pl.R = R; ahead = this.ahead = along(pl.s - pr.s); gap = this.gap = ahead - (a.spec.dim[2] + LEN) / 2 }; locate()
     if (this.state === 'wait') {
       c.impacts.length = 0; const near = pl.d < 12 && a.speed > 4, T = this.trail; if (this.kind === 'ronda') this.cruise(pr, v)
       if (!race) return

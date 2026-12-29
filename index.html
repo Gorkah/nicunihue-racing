@@ -6,8 +6,16 @@
 <title>Nicunihue Racing — La Rabassada</title>
 <meta name="description" content="Rally por la carretera de l'Arrabassada, reconstruida con datos reales.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f3b81c'/><path d='M7 26c0-9 18-7 18-20' stroke='%23111' stroke-width='5' fill='none'/></svg>">
-<link rel="stylesheet" href="src/game/ui.css?v=touch1">
-<link rel="stylesheet" href="src/game/daily.css?v=touch1">
+<!-- Añadido a la pantalla de inicio del móvil, el juego se abre a pantalla completa -->
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="assets/icono/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nicunihue">
+<meta name="theme-color" content="#0e1114">
+<link rel="stylesheet" href="src/game/ui.css?v=dedo2">
+<link rel="stylesheet" href="src/game/daily.css?v=dedo2">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -17,11 +25,13 @@
   <section id="card" class="spec"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><button id="bufm" hidden aria-pressed="false"></button></section>
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
-    <a id="openDaily" href="?daily=1"><span>Reto del día</span><small>3 intentos ↗</small></a>
+    <a id="openDaily" href="?daily=1"><span>Reto del día</span><small id="dailyTag">3 salidas ↗︎</small></a>
     <div class="opts">
       <label>Tramo<select id="stage"></select></label>
       <label>Sentido<select id="dir"><option value="1">A Sant Cugat</option><option value="-1">A Barcelona</option></select></label>
-      <label>Ayudas<select id="assist"><option value="0">Ninguna, solo ABS</option><option value="1" selected>Tracción</option><option value="2">Tracción y estabilidad</option></select></label>
+      <label class="tac">Mandos<select data-o="mando"><option value="0">Fácil: solo girar</option><option value="1">Gas automático</option><option value="2">Gas y freno</option></select></label>
+      <label class="tac">Volante<select data-o="giro"><option value="0">Deslizar</option><option value="1">Flechas</option></select></label>
+      <label>Ayudas<select id="assist"><option value="0">Solo ABS</option><option value="1" selected>Tracción</option><option value="2">Tracción + ESP</option></select></label>
       <label>Cambio<select id="gearbox"><option value="1">Automático</option><option value="0">Manual (Q / E)</option></select></label>
       <label>Asfalto<select id="wet"><option value="0">Seco</option><option value="1">Mojado</option></select></label>
       <label id="traf">Tráfico<select id="traffic"><option value="1">Con tráfico</option><option value="0">Sin tráfico</option></select></label>
@@ -32,8 +42,8 @@
   <footer><span id="best"></span><a href="credits.html">Créditos y datos</a></footer>
 </main>
 <dialog id="daily" aria-labelledby="dailyTitle">
-  <header><span>NICUNIHUE <em>RACING</em></span><a href="./">Juego libre ↗</a></header>
-  <div class="dailyTitle"><h2 id="dailyTitle">Reto del día</h2><b id="dailyDate"></b></div>
+  <header><span>NICUNIHUE <em>RACING</em></span><a href="./">Juego libre ↗︎</a></header>
+  <div class="dailyTitle"><h2 id="dailyTitle" tabindex="-1">Reto del día</h2><b id="dailyDate"></b></div>
   <div id="dailyContent">
     <div class="dailyRoute">
       <div><h3 id="dailyStage"></h3><span id="dailyCourse"></span></div>
@@ -50,9 +60,13 @@
     <p id="dailyEmpty">Todavía no hay tiempos. ¡Abre la clasificación!</p>
     <details id="dailyHistory" hidden><summary>Últimos ganadores</summary><table><tbody id="dailyWinners"></tbody></table></details>
     <small id="dailyStatus"></small>
-    <p class="dailyRules">Tres salidas hasta las 00:00 de Madrid. Cuenta tu mejor tiempo. Abandonar gasta un intento y recolocarte invalida la vuelta. Sin tráfico, SPM ni modos especiales.</p>
+    <p class="dailyRules">Tres salidas hasta las 00:00 de Madrid. Cuenta tu mejor tiempo. Abandonar gasta la salida; recolocarte o salirte del recorrido anula la vuelta. Sin tráfico, SPM ni modos especiales.</p>
   </div>
   <p id="dailyNotice" role="status"></p>
+  <form id="dailyJoin" hidden>
+    <label for="dailyLink">Ábrelo una vez en este navegador y se quedará guardado. También puedes pegarlo aquí:</label>
+    <div><input id="dailyLink" required type="text" inputmode="url" placeholder="Tu enlace de piloto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Entrar</button></div>
+  </form>
   <button id="dailyRetry" hidden>Reintentar</button>
   <button id="dailyStart" hidden>Competir</button>
 </dialog>
@@ -77,12 +91,19 @@
   <div><b>SPM</b> <span id="down">FUERA DE SERVICIO</span></div>
   <button id="skip">Saltar <kbd>C</kbd></button>
 </div>
-<div id="pads" hidden><div id="stick"><i></i></div><div class="r"><button data-p="hand">Freno<br>mano</button><button data-p="brake">Freno</button><button data-p="gas">Gas</button></div><div class="t"><button data-a="cam">Cámara</button><button data-a="reset">Recolocar</button></div></div>
+<div id="pads" hidden>
+  <div id="wheel"></div>
+  <div id="stick" aria-hidden="true"><i></i><span>Desliza para girar</span></div>
+  <div id="gears"><button data-a="down" aria-label="Bajar marcha">−</button><button data-a="up" aria-label="Subir marcha">+</button></div>
+  <div id="pedals"><button data-p="hand" tabindex="-1">Freno<br>mano</button><button data-p="brake" tabindex="-1">Freno</button><button data-p="gas" tabindex="-1">Gas</button></div>
+  <div class="t"><button data-a="reset">Recolocar</button><button data-a="cam">Cámara</button></div>
+</div>
 <dialog id="pause"><header><h2>Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Repetir tramo</button><button data-d="fix">Reparar (+20 s)</button><button data-d="menu">Volver al garaje</button>
-  <label class="ck"><input type="checkbox" id="codriver" checked> Copiloto</label><label class="ck">Volumen <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label></div>
+  <label class="ck"><input type="checkbox" id="codriver" checked> Copiloto</label><label class="ck">Volumen <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+  <label class="ck tac">Mandos <select data-o="mando"></select></label><label class="ck tac">Volante <select data-o="giro"></select></label></div>
   <table><tr><th>Flechas / WASD</th><td>conducir</td></tr><tr><th>Espacio</th><td>freno de mano</td></tr><tr><th>Q / E</th><td>marchas</td></tr><tr><th>C</th><td>cámara</td></tr><tr><th>F</th><td>modo especial: Demonio de Tasmania (León), loro (Golf), bufada (A3), launch control (Battle Bus)</td></tr><tr><th>B</th><td>mirar atrás</td></tr><tr><th>R</th><td>recolocar (+5 s)</td></tr><tr><th>P / Esc</th><td>pausa y seguir</td></tr></table></div></dialog>
 <dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
-<script type="module" src="src/main.js?v=touch1"></script>
+<script type="module" src="src/main.js?v=dedo2"></script>
 </body>
 </html>

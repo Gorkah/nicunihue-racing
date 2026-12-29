@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Reto de pruebas</title>
+<script>
+// El juego tal cual, pero hablando con tools/reto-local.mjs en vez de con el servidor de verdad. Solo desarrollo.
+const real = window.fetch
+window.fetch = (u, o) => real(String(u).includes('/functions/v1/nicunihue-daily') ? 'http://localhost:8225/functions/v1/nicunihue-daily' : u, o)
+if (!location.search.includes('daily')) history.replaceState(null, '', '?daily=1' + location.hash)
+real('/index.html', { cache: 'no-store' }).then((r) => r.text()).then((t) => { document.open(); document.write(t.replace('<head>', '<head><base href="/">')); document.close() })
+</script>

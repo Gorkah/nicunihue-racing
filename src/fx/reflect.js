@@ -20,7 +20,7 @@ export class LiveEnv {
   }
   attach(root) { root.traverse((o) => { for (const m of o.isMesh ? [o.material].flat() : []) if (m.isMeshStandardMaterial && !m.userData.noEnv && m.roughness < 0.5) { this.mats.add(m); if (this.out && m.envMap !== this.out.texture) { m.envMap = this.out.texture; m.needsUpdate = true } } }) }
   face(W, root, p) {
-    const r = this.r, { veg, sky } = W, L = [...veg.lod, ...veg.tuft].filter((m) => m.visible), a = r.shadowMap.autoUpdate, lc = veg.cam.value.clone(); this.cube.position.set(p[0], p[1] + 0.55, p[2]); this.cube.updateMatrixWorld(true)
+    const r = this.r, { veg, sky } = W, L = [...veg.lod, ...veg.tuft, ...veg.far.filter((m) => m.gap > 420)].filter((m) => m.visible), a = r.shadowMap.autoUpdate, lc = veg.cam.value.clone(); this.cube.position.set(p[0], p[1] + 0.55, p[2]); this.cube.updateMatrixWorld(true)
     // árboles en versión ligera y sin disco solar: el brillo del sol ya lo pone la luz directa
     for (const m of L) m.visible = false; for (const m of W.dim) m.visible = false; veg.cam.value.copy(this.far); root.visible = false; sky.uniforms.disk.value = 0; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.capture); r.clear(); r.render(this.scene, this.cube.children[this.i])
     r.setRenderTarget(this.rt, this.i); r.render(this.copy, this.cube.children[this.i]); r.setRenderTarget(null)

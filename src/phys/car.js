@@ -2,6 +2,9 @@ import { Lattice } from './lattice.js'
 const { min, max, abs, sign, hypot, sin, cos, atan, atan2, sqrt, PI } = Math
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), G = 9.81
 export const STEP = 1 / 600
+// Freno de servicio común. El agarre limita la frenada con ABS y la presión
+// determina la respuesta antes de llegar al límite de adherencia.
+const BRAKE_GRIP = 1.18, BRAKE_PRESSURE = 2.1
 // Curva tipo Pacejka normalizada: pico 1 en s=1 y caída suave al derrapar.
 const B = 1.32, C = 1.52, E = 0.12
 const raw = (s) => sin(C * atan(B * 1.25 * s - E * (B * 1.25 * s - atan(B * 1.25 * s))))
@@ -45,7 +48,7 @@ export class Car {
     this.mat(); const o = this.rot(0, s.cg, this.zcg)
     this.p = [x + o[0], y + o[1], z + o[2]]; this.v = [0, 0, 0]; this.w = [0, 0, 0]
     for (const w of this.wheels) { w.om = w.u = w.s = 0; w.comp = w.x0 }
-    this.rpm = s.idle; this.om = (s.idle * PI) / 30; this.gear = 1; this.shiftT = 0; this.twist = 0; this.boost = 0; this.cut = 0; this.clutch = 0; this.delta = 0; this.bov = 0; this.pop = 0; this.impact = 0; this.impacts = []; this.time = 0; this.gforce = [0, 0, 0]; this.lastShift = -9; this.stall = 0; this.power = 0; this.lc = 0; this.lcT = 0; this.lcP = 0; this.lcA = 0; this.taz = this.tazOn ? this.taz || 0 : 0; this.shell ||= 0
+    this.rpm = s.idle; this.om = (s.idle * PI) / 30; this.gear = 1; this.shiftT = 0; this.twist = 0; this.boost = 0; this.cut = 0; this.clutch = 0; this.delta = 0; this.bov = 0; this.pop = 0; this.impact = 0; this.impacts = []; this.time = 0; this.gforce = [0, 0, 0]; this.lastShift = -9; this.stall = 0; this.power = 0; this.lc = 0; this.lcT = 0; this.lcP = 0; this.lcA = 0; this.taz = this.tazOn ? this.taz || 0 : 0; this.shell ||= 0; this.sling = this.kick = this.throttle = 0
   }
   repair() {
     this.lattice.reset(); this.health = { engine: 1, steer: 0, coolant: 1 }
@@ -101,7 +104,7 @@ export class Car {
       const wb = s.wheelbase, lim = min(s.lockAngle, atan((wb * G * 1.02 * (1 + 0.6 * this.taz)) / max(v * v, 9)) + 0.118)
       const beta = v > 4 ? clamp(atan2(lv[0] - this.wl[1] * (-wb / 2), max(-lv[2], 4)), -0.6, 0.6) : 0
       const help = [0.35, 0.6, 0.8][this.assist], dead = abs(beta) < 0.02 ? 0 : beta - sign(beta) * 0.02
-      target = clamp(I.steer * lim + dead * help, -s.lockAngle, s.lockAngle)
+      target = clamp(I.steer * lim + dead * help + (I.lead || 0), -s.lockAngle, s.lockAngle)
     }
     const rate = (I.analog ? 9 : 2.4 + 3.4 / (1 + v * 0.06)) * (1 + 0.5 * this.taz) * dt
     this.delta += clamp(target - this.delta, -rate, rate)
@@ -133,7 +136,7 @@ export class Car {
     const bt = thr * clamp((rpm - 1100) / 1500, 0, 1); this.boost += (bt - this.boost) * min(1, dt / (bt > this.boost ? s.lag * (1.3 - 0.8 * clamp(rpm / 5000, 0, 1)) : this.shiftT > 0 ? 0.7 : 0.16))
     if (this.prevThr > 0.6 && thr < 0.2 && this.boost > 0.45) { this.bov = this.boost; if (rpm > 3600) this.pop = max(this.pop, 0.8) } this.prevThr = thr
     this.throttle = thr; this.bufa = (this.bufa || 0) + ((this.bufaOn ? 1 : 0) - (this.bufa || 0)) * dt * 3.5
-    const full = interp(s.torque, rpm) * (1 + 1.6 * this.bufa + 1.4 * Z), Te0 = thr * full * (0.58 + 0.42 * this.boost) * h.engine, fr = (9 + rpm * 0.0052) * s.sound.disp * (1 - thr)
+    const full = interp(s.torque, rpm) * (1 + 1.6 * this.bufa + 1.4 * Z), Te0 = thr * full * (0.58 + 0.42 * this.boost) * h.engine * (s.kick ? 1 - (1 - s.kick.slow) * clamp((sp - s.kick.to / 3.6) / 1.6, 0, 1) : 1), fr = (9 + rpm * 0.0052) * s.sound.disp * (1 - thr)
     let Te = Te0 - fr; if (rpm < s.idle + 40) Te += clamp((s.idle + 40 - rpm) * 0.5, 0, 70)
     if (h.engine < 0.05) Te = -30
     const ratio = this.shiftT > 0 || this.frozen || this.lc === 1 ? 0 : this.ratio(); let Tc = 0, Td
@@ -170,7 +173,7 @@ export class Car {
       const w = W[i], A = this.wheels[i ^ 1]
       if (w.f) { const t = Math.tan(da), k = (w.x * t) / s.wheelbase; w.steer = atan(t / (1 - k)) + w.toe } else w.steer = w.toe
       const r = this.rot(w.x, s.tyre.r - s.cg, w.z - this.zcg), P = [this.p[0] + r[0], this.p[1] + r[1], this.p[2] + r[2]]
-      this.world.ground(P[0], P[2], g, i)
+      this.world.ground(P[0], P[2], g, i, P[1])
       if (i === 2) this.wheels[2].n = [g.n[0], g.n[1], g.n[2]]
       const nn = g.n, al = up[0] * nn[0] + up[1] * nn[1] + up[2] * nn[2], den = max(0.3, al), rad = s.tyre.r * (w.flat ? 0.86 : 1)
       const gap = ((P[1] - g.h - g.bump) * nn[1]) / den, prev = w.comp
@@ -200,7 +203,7 @@ export class Car {
       // Adherencia longitudinal común al frenar. La tracción y el apoyo lateral
       // conservan el neumático de cada coche, también en mojado.
       const pedal = s.patrol ? 0 : min(1, brake * 4)
-      const longitudinal = sx * vl < 0 ? tyreGrip + pedal * (1.035 - tyreGrip) : tyreGrip
+      const longitudinal = sx * vl < 0 ? tyreGrip + pedal * (BRAKE_GRIP - tyreGrip) : tyreGrip
       const contact = surfaceGrip * N * curve(sig), F = tyreGrip * contact
       const Fl = (1.09 * longitudinal * contact * sx) / sig + (w.om * rad - vl) * N * 0.0025
       const Ft = (F * sy) / sig - clamp(vt, -2, 2) * N * 0.012 / (1 + av * 0.2)
@@ -211,7 +214,7 @@ export class Car {
       this.force(nn[0] * N + fx * Fl, nn[1] * N + fy * Fl, nn[2] * N + fz * Fl, c[0], c[1], c[2])
       this.force(lx * Ft, ly * Ft, lz * Ft, c[0] + up[0] * rc, c[1] + up[1] * rc, c[2] + up[2] * rc)
       // Reparto por carga e inercia de la rueda. Compensa el freno motor y la regeneración.
-      const pressure = s.patrol ? s.brake * (w.f ? s.bias : 1 - s.bias) * 0.5 : 1.85 * (N * rad + w.I * G / rad)
+      const pressure = s.patrol ? s.brake * (w.f ? s.bias : 1 - s.bias) * 0.5 : BRAKE_PRESSURE * (N * rad + w.I * G / rad)
       const motor = w.td * sign(vl) * pedal * (1 - gas)
       let bk = max(0, brake * pressure * (1 + 0.55 * Z) + motor) + esc[i]
       if (pedal && vl > 2.5) {
@@ -234,6 +237,7 @@ export class Car {
     // --- Aerodinámica
     const V = hypot(...this.v), q = 0.6 * V; if (V > 0.1) { const k = q * s.cda; this.force(-k * this.v[0], -k * this.v[1], -k * this.v[2], up[0] * 0.05, up[1] * 0.05, up[2] * 0.05); const lift = -q * V * s.lift; this.force(up[0] * -lift, up[1] * -lift, up[2] * -lift, 0, 0, 0) }
     if (this.bufa > 0.02 && this.gear > 0 && !this.frozen && this.grounded > 1 && sp > 1) { const k = this.m * 6.4 * gas * this.bufa * clamp((76 - sp) / 22, 0, 1); this.force(fw[0] * k, fw[1] * k, fw[2] * k, up[0] * -0.2, up[1] * -0.2, up[2] * -0.2) } // empuje del modo bufada
+    if (s.kick) this.slingshot(up, fw, sp, gas, dt)
     if (Z > 0.02 && !this.frozen) this.devil(up, fw, wl, sp, gas, Z)
     if (this.lc === 2) this.wheelie(up, fw, wl, sp, gas, dt)
     this.collide(dt)
@@ -249,6 +253,15 @@ export class Car {
     const [qx, qy, qz, qw] = this.q, [ox, oy, oz] = this.w, k = dt / 2
     this.q = [qx + k * (ox * qw + oy * qz - oz * qy), qy + k * (oy * qw + oz * qx - ox * qz), qz + k * (oz * qw + ox * qy - oy * qx), qw - k * (ox * qx + oy * qy + oz * qz)]
     const n = hypot(...this.q); for (let i = 0; i < 4; i++) this.q[i] /= n
+  }
+  // El Golfito: un tirachinas hasta kick.to km/h. Afloja en pleno apoyo y de lado para que se pueda dirigir, y tras un golpe tarda medio segundo en volver
+  slingshot(up, fw, sp, gas, dt) {
+    const s = this.spec, K = s.kick, V = K.to / 3.6, R = this.R, side = abs(this.v[0] * R[0] + this.v[1] * R[3] + this.v[2] * R[6]) / max(sp, 4)
+    if (this.impacts.length || this.scrape > 0.15) this.sling = -0.5
+    const on = gas > 0.05 && this.gear > 0 && !this.frozen && this.grounded > 1 && (this.shaft * this.ratio() * 30) / PI < s.limit * 1.12
+    this.sling = on || this.sling < 0 ? min(1, (this.sling || 0) + dt * (this.sling < 0 ? 1 : 9)) : 0
+    this.kick = on && this.sling > 0 ? gas * this.sling * clamp((V - sp) / 1.4, 0, 1) * (1 - clamp((abs(this.gforce[0]) - 0.16) / 0.30, 0, 1)) * clamp(1.5 - side * 3, 0, 1) * this.health.engine : 0
+    if (this.kick) { const k = this.m * G * K.g * this.kick; this.force(fw[0] * k, fw[1] * k, fw[2] * k, up[0] * -0.28, up[1] * -0.28, up[2] * -0.28) }
   }
   // Demonio de Tasmania: empuje enorme, pegado al suelo, plano en las curvas y con el morro siempre donde apunta el volante
   devil(up, fw, wl, sp, gas, Z) {
@@ -311,7 +324,7 @@ export class Car {
         const X = x - b.x, Z = z - b.z, A = X * b.fx + Z * b.fz, U = Z * b.fx - X * b.fz, da = b.L - abs(A), du = b.W - abs(U); if (da <= 0 || du <= 0) continue
         if (b.face ? b.face === 1 : da < du) { const s = sign(A) || 1; worst = max(worst, this.hit(a, min(da, 0.8), b.fx * s, 0, b.fz * s, rx, ry, rz, b, 1, dt)) } else { const s = sign(U) || 1; worst = max(worst, this.hit(a, min(du, 0.8), -b.fz * s, 0, b.fx * s, rx, ry, rz, b, 1, dt)) }
       }
-      if (low) { this.world.ground(x, z, g, 4); const d = (g.h - y) * g.n[1]; if (d > 0 && d < 1) worst = max(worst, this.hit(a, d, g.n[0], g.n[1], g.n[2], rx, ry, rz, GROUND, 1.6, dt)) }
+      if (low) { this.world.ground(x, z, g, 4, y); const d = (g.h - y) * g.n[1]; if (d > 0 && d < 1) worst = max(worst, this.hit(a, d, g.n[0], g.n[1], g.n[2], rx, ry, rz, GROUND, 1.6, dt)) }
     }
     const [w, , l] = this.spec.dim
     for (const c of obs.circles) {

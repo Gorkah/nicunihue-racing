@@ -107,12 +107,13 @@ export function campusBuildings(scene, buildings, terrain, obs, road) {
   const walls=facade(), tile=tiles(), equip=new Kit(), rand=rng(5), trim=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.73})
   const cells=new Map(), labels=new Map()
   const stone=hex(0xb9b8ad), graphite=hex(0x41494b)
-  for(const [color,height,roof,outline,holes,name,style=0,pitched=0] of buildings) {
+  for(const [color,height,roof,outline,holes,name,style=0,pitched=0,alt] of buildings) {
     const ring = c => Array.from({length:c.length/2},(_,i)=>new T.Vector2(c[2*i],c[2*i+1]))
     const outer=ring(outline), inner=holes.map(ring), all=[outer,...inner].flat()
     const heights=all.map(v=>terrain.height(v.x,v.y))
-    const low=Math.min(...heights), high=Math.max(...heights)
-    const base=low-1.5, top=(low+high)*.5+height, cap=Math.max(top,high+2.6)
+    // alt = [cota inferior, cota superior]: cuerpos que vuelan sobre una calle o que se cortaron junto a ella
+    const low=alt?alt[0]+1.5:Math.min(...heights), high=Math.max(...heights), flying=alt&&alt[0]>high+1.5
+    const base=low-1.5, top=(low+high)*.5+height, cap=alt?alt[1]:Math.max(top,high+2.6)
     const key=Math.floor(outer[0].x/175)+','+Math.floor(outer[0].y/175)
     if(!cells.has(key))cells.set(key,{wall:new Geo(),bits:new Geo(),teja:new Geo(),bay:[]})
     const {wall,bits,bay,teja}=cells.get(key)
@@ -126,6 +127,7 @@ export function campusBuildings(scene, buildings, terrain, obs, road) {
       bits.n.push(0,1,0); bits.uv.push(0,0); bits.c.push(...capColor)
     }
     for(const [a,b,c] of triangles)bits.i.push(start+a,start+c,start+b)
+    if(flying){const k=bits.p.length/3;for(const v of all){bits.p.push(v.x,base,v.y);bits.n.push(0,-1,0);bits.uv.push(0,0);bits.c.push(.3,.3,.29)}for(const [a,b,c] of triangles)bits.i.push(k+a,k+b,k+c)}
     const mid=road.project(outer[0].x,outer[0].y).d
     if(pitched)gable(teja,wall,bay,outer,cap,rgb,hex(roof),style)
     else if(mid<330&&style!==3)rooftop(equip,outer,triangles,all,cap,rand,style,height)
@@ -159,7 +161,7 @@ export function campusBuildings(scene, buildings, terrain, obs, road) {
       }
       if(p.d<70 && w>6 && style<4)box(w/2-.35,(low+cap)/2,.09,.11,cap-low,.13,graphite)
       const facing=((road.x[p.i]-x)*dz-(road.z[p.i]-z)*dx)/p.d
-      if(w<8 || facing<.35 || p.d>94 || style===3 || style===4)continue
+      if(alt || w<8 || facing<.35 || p.d>94 || style===3 || style===4)continue
       const y=terrain.height(x+dz,z-dx)
       if(cap-y<4)continue
       box(0,y+1.15,.09,3.1,2.65,.23,graphite)
@@ -182,7 +184,8 @@ export function campusBuildings(scene, buildings, terrain, obs, road) {
     bits.mesh(trim,scene)
   }
   for(const [name,q] of labels) {
-    const map=canvas(1024,192,c=>{
+    const map=canvas(683,128,c=>{
+      c.scale(2/3,2/3)
       c.fillStyle='#007357';c.fillRect(0,0,1024,192)
       c.fillStyle='white';c.font='900 88px Arial';c.fillText('UAB',22,125)
       c.font='bold 62px Arial';c.fillText(name,240,116,764)

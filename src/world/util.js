@@ -2,6 +2,10 @@ import * as T from '../../lib/three.module.js'
 export const V = (...a) => new T.Vector3(...a)
 export function rng(s) { return () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 export function canvas(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t }
+// Letrero de una cara, con la chapa gris por detrás; `both` lo repite del derecho en las dos (las paradas de autobús)
+const REAR = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.25,.26,.27);') }
+const BOTH = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,gl_FrontFacing?vMapUv:vec2(1.-vMapUv.x,vMapUv.y));') }
+export function signMat(map, both, o) { const m = new T.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.1, side: T.DoubleSide, ...o }); m.onBeforeCompile = both ? BOTH : REAR; return m }
 // Acumulador de geometría con color por vértice
 export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.i = [] }

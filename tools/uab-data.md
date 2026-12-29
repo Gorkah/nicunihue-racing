@@ -23,7 +23,7 @@ Después de `tools/uab.py`, ejecuta `python3 tools/uab_detall.py CARPETA` con la
 - `near.bin` se corrige bajo la vía del tren. Si ya está corregido, no se vuelve a tocar.
 - `detall.json` guarda vías, andenes, puentes, escaleras, vallas, pistas deportivas, plazas de aparcamiento, farolas y mobiliario.
 
-Si vuelves a ejecutar `tools/uab.py`, ejecuta después `tools/uab_detall.py`. Los trenes, los puentes y las columnas se construyen en `src/world/campusDetail.js`, los coches aparcados en `src/world/campusCars.js` y las fachadas en `src/world/campusBuildings.js`.
+Si vuelves a ejecutar `tools/uab.py`, ejecuta después `tools/uab_detall.py`. Los puentes y las columnas se construyen en `src/world/campusDetail.js`; la vía, los trenes y la boca del túnel, con las piezas de `src/world/tren.js`, que comparte con las carreteras de montaña; los coches aparcados en `src/world/campusCars.js` y las fachadas en `src/world/campusBuildings.js`.
 
 La posición de vías, puentes, escaleras y pistas procede de OpenStreetMap. Un campo de fútbol y una piscina se han desplazado 18 y 12 m porque el circuito dibujado pasaba por encima. Son recreaciones la forma exacta de los puentes, el dibujo de las fachadas, los trenes, las matrículas y los modelos de coches aparcados.
 
@@ -41,7 +41,24 @@ Los caminos y las calles proceden de OpenStreetMap. Las personas y las colas son
 
 ## Calles, recorridos y exploración libre
 
-Después de `tools/uab_vida.py`, ejecuta `python3 tools/uab_carrers.py CARPETA`, una sola vez sobre datos recién generados. Tarda unos 20 s. Hace transitables 12 km de calles de OpenStreetMap: talla la rasante en el terreno, aparta árboles, farolas y aparcados, y escribe `data/uab/carrers.json` y `carrers.bin` con el firme, los cuatro recorridos, sus vallas y su público. `src/world/streets.js` los carga. `W.mode(k)` elige: 0 circuito, 1-4 recorridos, 5 exploración libre; `W.way` es el eje del recorrido activo. La rampa que cierra la Volta de Bellaterra es inventada: en la realidad esas dos calles no se tocan.
+Después de `tools/uab_vida.py`, ejecuta `python3 tools/uab_carrers.py CARPETA`, una sola vez sobre datos recién generados. Tarda unos 20 s. Hace transitables 12 km de calles de OpenStreetMap: talla la rasante en el terreno, aparta árboles, farolas y aparcados, y escribe `data/uab/carrers.json` y `carrers.bin` con el firme, los cuatro recorridos, sus vallas y su público. `src/world/streets.js` los carga. `W.mode(k)` elige el recorrido y `W.way` es su eje. La rampa que cierra la Volta de Bellaterra es inventada: en la realidad esas dos calles no se tocan.
+
+## Dos alturas y circuitos nuevos
+
+Después de `tools/uab_carrers.py`, ejecuta estos dos en orden. Tardan unos 25 s entre los dos.
+
+1. `python3 tools/uab_nivells.py CARPETA`, una sola vez sobre datos recién generados, escribe `data/uab/nivells.json`: los tableros y techos por los que se pasa por encima o por debajo (Plaça Cívica, puente de la Vila, rampa del Pere Calders) y los caminos que llegan a ellos. `src/world/nivells.js` da la altura del suelo según a qué nivel está quien pregunta: `terrain.floor`, `terrain.roof` y `terrain.ground(x, z, g, slot, y)`. `Road.project(x, z, o, from, y)` usa la altura para no confundir la calle de arriba con la de abajo.
+2. `python3 tools/uab_circuits.py CARPETA` añade siete circuitos (del Túnel de la Cívica a La Integral) con sus vallas y su público. Se puede repetir.
+
+La rampa del Pere Calders sube pegada a la calle, sin sitio para un talud: entre los metros 26 y 108 es un tablero (`kind: 'rampa'`) entre dos muros de contención, y el terreno queda por debajo. `terrain.levels.top(x, z)` da su cota.
+
+Nada debe quedar dentro de la calzada. Los generadores lo evitan así:
+
+- `uab_nivells.py` descarta el mobiliario cuya planta pisa un camino y acorta las escaleras que llegan hasta él.
+- `uab_circuits.py` aparta el eje de los recorridos antiguos en las calles de Bellaterra donde una casa estrecha el firme, y saca de la calzada las vallas que hubieran quedado dentro.
+- En el juego, `road.busy(x, z)` dice si un punto está sobre el firme de una calle lateral, para no plantar ahí señales ni paneles de curva, y `Vegetation.trim` recorta las copas que invaden las calles y los paseos.
+
+`W.mode(k)` va entonces de 0 a 11 para los circuitos y 12 es exploración libre. En la consola, `camins()` de `tools/pruebas.js` recorre cada camino de dos niveles en los dos sentidos, y `estorbos({ modo: 7 })`, `copas({ modo: 7 })` y `carriles({ modo: 7 })` listan lo que invade la calzada de un recorrido.
 
 ## Tráfico en movimiento
 

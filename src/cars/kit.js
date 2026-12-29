@@ -38,7 +38,9 @@ clearcoatNormal=normalize(mix(n0,normal,.85));
   depth() { if (this.dm) return this.dm; const U = this.u; this.dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); this.dm.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = 'precision highp sampler3D;uniform sampler3D dfT;uniform vec3 dfMin,dfSize;uniform float dfOn;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nif(dfOn>.5)transformed+=texture(dfT,(clamp((position-dfMin)/dfSize,0.,1.)*(vec3(${NX}.,${NY}.,${NZ}.)-1.)+.5)/vec3(${NX}.,${NY}.,${NZ}.)).xyz;`) }; return this.dm }
 }
 // ---------- Carga del formato compacto ----------
-export async function loadBin(url) {
+const loads = new Map() // las tres patrullas piden el mismo fichero: se descarga y se lee una sola vez
+export function loadBin(url) { if (!loads.has(url)) { loads.set(url, readBin(url)); setTimeout(() => loads.delete(url), 30000) } return loads.get(url) }
+async function readBin(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n
   for (const p of meta.parts) {
     const g = (p.geo = new T.BufferGeometry()), q = new Int16Array(b, o, p.v * 4), f = new Float32Array(p.v * 3); o += p.v * 8; for (let i = 0; i < p.v; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = q[i * 4 + k] / 8000

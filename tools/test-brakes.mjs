@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Car, STEP } from '../src/phys/car.js'
 import { CARS } from '../src/cars/specs.js'
+import { Input } from '../src/game/input.js'
 
 const empty = { segs: [], circles: [] }
 
@@ -21,11 +22,12 @@ function stop(spec, kmh, grip, brake = 1) {
 }
 
 for (const [speed, grip, brake, min, max] of [
-  [60, 1, 1, 12, 13.5],
-  [100, 1, 1, 34, 35.5],
-  [150, 1, 1, 75, 78],
-  [100, 0.72, 1, 47, 48.5],
-  [100, 1, 0.5, 41, 43],
+  [60, 1, 1, 10.8, 11.6],
+  [100, 1, 1, 30, 31],
+  [150, 1, 1, 67, 68.5],
+  [60, 0.72, 1, 15, 16],
+  [100, 0.72, 1, 42, 42.6],
+  [100, 1, 0.5, 36.5, 37.5],
 ]) {
   test('Frenada desde ' + speed + ' km/h, agarre ' + grip + ', pedal ' + brake, () => {
     const distances = CARS.map(spec => stop(spec, speed, grip, brake))
@@ -34,3 +36,25 @@ for (const [speed, grip, brake, min, max] of [
     assert.ok(longest - shortest < (speed > 100 ? 1 : 0.6), JSON.stringify(distances))
   })
 }
+
+test('El freno táctil y el teclado llegan al máximo en 150 ms y permiten toques suaves', t => {
+  const previous = globalThis.addEventListener
+  globalThis.addEventListener = () => {}
+  t.after(() => {
+    if (previous) globalThis.addEventListener = previous
+    else delete globalThis.addEventListener
+  })
+  for (const fps of [60, 120]) {
+    const keyboard = new Input(), mobile = new Input()
+    keyboard.k.KeyS = 1
+    mobile.touch.active = true
+    mobile.touch.brake = 1
+    for (let frame = 1; frame <= fps * 0.15; frame++) {
+      keyboard.update(1 / fps)
+      mobile.update(1 / fps)
+      assert.equal(mobile.brake, keyboard.brake)
+      if (frame === 1) assert.ok(mobile.brake > 0 && mobile.brake < 0.2)
+    }
+    assert.equal(mobile.brake, 1)
+  }
+})
