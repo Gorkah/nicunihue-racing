@@ -12,7 +12,7 @@ const say = (n, r) => console.log(n.padEnd(16), `0-30 ${r.t[30]} · 0-50 ${r.t[5
 const L = run(0); say('llano', L); const M = run(0, { grip: 0.72 }); say('mojado', M); const U = run(0.07); say('subida 7 %', U); const W = run(0.12); say('subida 12 %', W); const D = run(-0.06); say('bajada 6 %', D); const A = run(0, { assist: 0 }); say('sin ayudas', A)
 if (!(L.t[70] < 1.3)) fails.push('el 0-70 no es casi instantáneo: ' + L.t[70]);
 const recovery = L.t[100] - L.t[70]
-if (!(recovery > 5 && recovery < 8)) fails.push('70-100 fuera del intervalo de 5 a 8 s: ' + recovery)
+if (!(recovery > 4 && recovery < 5.3)) fails.push('70-100 fuera del intervalo de 4 a 5,3 s: ' + recovery)
 if (!(U.v > 62 && W.v > 58)) fails.push('no sube las cuestas'); if (L.off > 0.15 || L.pitch > 6) fails.push('se levanta')
 // recién colocado, antes del primer paso, todo lo que miran el dibujo y el sonido ya es un número: si no, la llama se queda apagada para siempre
 for (const spec of CARS) { const c = new Car(spec, world(0)[0]); c.repair(); c.reset(0, 0, 0, 0); for (const k of ['throttle', 'kick', 'rpm', 'boost', 'power', 'delta', 'taz']) if (!Number.isFinite(c[k])) fails.push(spec.id + ': ' + k + ' sin valor al salir') }

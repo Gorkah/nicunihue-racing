@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nicunihue">
 <meta name="theme-color" content="#0e1114">
-<link rel="stylesheet" href="src/game/ui.css?v=ocaso1">
-<link rel="stylesheet" href="src/game/daily.css?v=ocaso1">
+<link rel="stylesheet" href="src/game/ui.css?v=ocaso2">
+<link rel="stylesheet" href="src/game/daily.css?v=ocaso2">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -105,6 +105,16 @@
   <table><tr><th>Flechas / WASD</th><td>conducir</td></tr><tr><th>Espacio</th><td>freno de mano</td></tr><tr><th>Q / E</th><td>marchas</td></tr><tr><th>C</th><td>cámara</td></tr><tr><th>F</th><td>modo especial: Demonio de Tasmania (León), loro (Golf), bufada (A3), launch control (Battle Bus)</td></tr><tr><th>B</th><td>mirar atrás</td></tr><tr><th>R</th><td>recolocar (+5 s)</td></tr><tr><th>P / Esc</th><td>pausa y seguir</td></tr></table></div></dialog>
 <dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
-<script type="module" src="src/main.js?v=ocaso1"></script>
+<script>
+// Si un fichero no llega (GitHub o la red fallan un momento), se vuelve a intentar tres veces y luego se avisa, en vez de dejar la carga parada
+function falla(e) {
+  const t = document.getElementById('loadt'); let n = 3
+  try { n = +sessionStorage.getItem('palms2.carga') || 0; sessionStorage.setItem('palms2.carga', n < 3 ? n + 1 : 0) } catch { }
+  if (n < 3) { t.textContent = 'Ha fallado la descarga. Reintentando…'; return setTimeout(() => location.reload(), 1200 * (n + 1)) }
+  t.textContent = 'No se ha podido cargar el juego' + (e?.message ? ' (' + e.message + ')' : '') + '. Revisa la conexión, o prueba con Chrome, Edge o Safari actualizados. '
+  const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
+}
+</script>
+<script type="module" src="src/main.js?v=ocaso2" onerror="falla()"></script>
 </body>
 </html>

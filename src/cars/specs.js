@@ -124,7 +124,7 @@ export const CARS = [
   },
   {
     id: 'golfito', name: 'Volkswagen Golf GT «Golfito»', short: 'GOLFITO', year: 2007, plate: '0070 KMH', bank: 'giulietta',
-    kick: { to: 70, g: 2.7, slow: 0.56 }, pilot: 1, blurb: '1.4 TSI · de 0 a 70 en un suspiro · luego, paciencia',
+    kick: { to: 70, g: 2.7, slow: 0.74 }, pilot: 1, blurb: '1.4 TSI · de 0 a 70 en un suspiro · luego, paciencia',
     mass: 1335, dim: [1.759, 1.47, 4.24], zoff: -0.065, wheelbase: 2.578, track: [1.539, 1.515], frontWeight: 0.61, cg: 0.51,
     tyre: { r: 0.317, w: 0.225, rim: 17, mu: 1.06 },
     spring: [31000, 29000], arb: [17000, 15000], damp: [3000, 2700], travel: 0.09,
