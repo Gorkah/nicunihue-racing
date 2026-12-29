@@ -134,6 +134,19 @@ export const CARS = [
     drive: 'fwd', diff: { lock: 0.18, preload: 20 }, brake: 6600, bias: 0.7, cda: 0.70, lift: 0.05, steerRatio: 14.2, lockAngle: 0.6,
     sound: { cyl: 4, disp: 1.39, pipe: 2.8, header: 0.44, rough: 0.42, bass: 0.64, bright: 0.72, turbo: 0.55, pops: 0.8, whistle: 0.6, induct: 0.55, uneven: 0.1 },
   },
+  {
+    id: 'suzu', name: 'Suzuki Vitara «Suzu»', short: 'Suzu', year: 2020, plate: '1400 SZU', bank: 'giulietta',
+    blurb: '4×4 · Especialista en tierra · Carrocería reforzada',
+    offroad: true, damageScale: 0.04,
+    mass: 1250, dim: [1.775, 1.61, 4.175], zoff: -0.0325, wheelbase: 2.5, track: [1.535, 1.535], frontWeight: 0.58, cg: 0.56,
+    tyre: { r: 0.345, w: 0.215, rim: 17, mu: 1.06 },
+    spring: [30000, 29000], arb: [21000, 19000], damp: [3300, 3100], travel: 0.14,
+    torque: [[800, 115], [1500, 220], [2000, 256], [3500, 250], [4500, 235], [5500, 201], [6500, 155]],
+    idle: 840, limit: 6300, boost: 1.1, lag: 0.22, inertia: 0.13,
+    gears: [3.62, 2.05, 1.4, 1.04, 0.82, 0.68], final: 4.35, reverse: 3.6, shift: 0.22,
+    drive: 'awd', diff: { lock: 0.36, preload: 64 }, brake: 6800, bias: 0.67, cda: 0.78, lift: 0.02, steerRatio: 14, lockAngle: 0.63,
+    sound: { cyl: 4, disp: 1.4, pipe: 3, header: 0.43, rough: 0.44, bass: 0.58, bright: 0.55, turbo: 0.45, pops: 0.1, whistle: 0.45, induct: 0.5, uneven: 0.1 },
+  },
 ]
 // Patrulla de seguridad del campus (Nissan Qashqai 1.5 dCi, 2014-2017). No sale en el garaje: persigue al jugador en el Circuit UAB.
 export const PATROL = {

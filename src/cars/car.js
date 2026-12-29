@@ -1,5 +1,5 @@
 import { T, V, Deformer } from './kit.js'
-const hatch = () => import('./hatch.js'), BUILD = { abarth: () => import('./abarth.js'), giulietta: () => import('./giulietta.js'), i30n: hatch, focus: hatch, a3: hatch, i20: hatch, tesla: hatch, espace: hatch, leon: hatch, golf: hatch, golfito: hatch, spm: hatch }
+const hatch = () => import('./hatch.js'), BUILD = { abarth: () => import('./abarth.js'), giulietta: () => import('./giulietta.js'), i30n: hatch, focus: hatch, a3: hatch, i20: hatch, tesla: hatch, espace: hatch, leon: hatch, golf: hatch, golfito: hatch, suzu: hatch, spm: hatch }
 let shared
 export async function textures() { if (!shared) { const l = new T.TextureLoader(), t = await l.loadAsync('assets/shield.png'), n = await l.loadAsync('assets/leather_whitenor_gl.webp'); t.colorSpace = T.SRGBColorSpace; t.flipY = true; t.anisotropy = 8; n.wrapS = n.wrapT = T.RepeatWrapping; shared = { shield: t, leather: n } } return shared }
 export async function createCar(spec) {

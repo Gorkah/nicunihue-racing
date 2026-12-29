@@ -17,6 +17,7 @@ export const SURF = [
   { mu: 0.72, roll: 0.035, rough: 0.008, name: 'arcén' },
   { mu: 0.52, roll: 0.09, rough: 0.026, name: 'tierra' },
 ]
+const OFFROAD = [SURF[0], { ...SURF[1], mu: 1.04, roll: 0.014 }, { ...SURF[2], mu: 1.09, roll: 0.016 }]
 function interp(t, x) {
   if (x <= t[0][0]) return t[0][1]
   for (let i = 1; i < t.length; i++) if (x < t[i][0]) { const a = t[i - 1], b = t[i]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]) }
@@ -194,7 +195,7 @@ export class Car {
       const o = this.w, vx = this.v[0] + o[1] * c[2] - o[2] * c[1], vy = this.v[1] + o[2] * c[0] - o[0] * c[2], vz = this.v[2] + o[0] * c[1] - o[1] * c[0]
       const vl = vx * fx + vy * fy + vz * fz, vt = vx * lx + vy * ly + vz * lz, av = abs(vl)
       // deformación de carcasa: longitud de relajación, estable incluso parado
-      const Lx = 0.09, Ly = 0.32, S = SURF[w.surf], loose = w.surf ? 1.5 + w.surf * 0.45 : 1, SX = 0.098 * loose, SY = 0.142 * loose
+      const Lx = 0.09, Ly = 0.32, S = (s.offroad ? OFFROAD : SURF)[w.surf], loose = w.surf && !s.offroad ? 1.5 + w.surf * 0.45 : 1, SX = 0.098 * loose, SY = 0.142 * loose
       w.u += (w.om * rad - vl - (av / Lx) * w.u) * dt; w.s += (-vt - (av / Ly) * w.s) * dt
       let sx = w.u / Lx / SX, sy = w.s / Ly / SY + (w.camber * 0.5) / SY; const sm = hypot(sx, sy), lim = 5
       if (sm > lim) { const k = lim / sm; w.u *= k; w.s *= k; sx *= k; sy *= k }
@@ -373,8 +374,8 @@ export class Car {
     let F = k * d * (vn > 0 ? 0.05 : 1) - (vn < 0 ? vn * 2600 : 0)
     if (vn > 0 && s.kind === 'tree') F = min(F, 3500)
     if (F > Fy) {
-      const crush = min((F - Fy) / k, max(0.03, -vn * dt * 1.15)) * (vn < 0 ? 1 : 0), m = DEEP * L.soft[a], cur = hypot(L.d[i], L.d[i + 1], L.d[i + 2])
-      if (cur < m * 0.98) { const c = this.inv(nx * crush, ny * crush, nz * crush), j = DENT * (1 - 0.8 * this.shell) * (0.86 + 0.28 * (((a * 7919) % 97) / 97)); L.push(a, c[0] * j, c[1] * j, c[2] * j); F = min(F, Fy * (1 + 1.5 * (cur / m) ** 3 + 16 * max(0, d - 0.3))) } else F = min(F * (s.kind === 'tree' ? 3 : 1), Fy * 9)
+      const crush = min((F - Fy) / k, max(0.03, -vn * dt * 1.15)) * (vn < 0 ? 1 : 0), armor = this.spec.damageScale ?? 1, m = DEEP * L.soft[a] * armor, cur = hypot(L.d[i], L.d[i + 1], L.d[i + 2])
+      if (cur < m * 0.98) { const c = this.inv(nx * crush, ny * crush, nz * crush), j = DENT * armor * (1 - 0.8 * this.shell) * (0.86 + 0.28 * (((a * 7919) % 97) / 97)); L.push(a, c[0] * j, c[1] * j, c[2] * j); F = min(F, Fy * (1 + 1.5 * (cur / m) ** 3 + 16 * max(0, d - 0.3))) } else F = min(F * (s.kind === 'tree' ? 3 : 1), Fy * 9)
     }
     const tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, vt = hypot(tx, ty, tz), mu = (s.mu ?? 0.4) * F * min(1, vt * 4), q = vt > 1e-4 ? mu / vt : 0
     this.force(nx * F - tx * q, ny * F - ty * q, nz * F - tz * q, rx, ry, rz); if (B) B.push((tx * q - nx * F) * dt, (tz * q - nz * F) * dt, X, Z, -vn, nx, nz)
