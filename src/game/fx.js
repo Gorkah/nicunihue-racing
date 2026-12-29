@@ -48,7 +48,7 @@ export class Drops {
     else { const pts = []; for (let i = 0; i <= 90; i++) { const a = i / 90, w = a * Math.PI * 2 * 5; pts.push(new T.Vector3(Math.cos(w) * 0.06, (a - 0.5) * 0.21, Math.sin(w) * 0.06)) } g = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 110, 0.0085, 6); m = new T.MeshStandardMaterial({ color: 0xc3121a, roughness: 0.32, metalness: 0.35 }) }
     this.m = new T.InstancedMesh(g, m, n); this.m.frustumCulled = false; this.m.castShadow = true; this.m.count = 0; scene.add(this.m); this.L = []; this.i = 0; this.M = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(); this.p = new T.Vector3(); this.k = new T.Vector3()
   }
-  add(p, v) { const l = { x: p.x, y: p.y, z: p.z, vx: v[0], vy: v[1], vz: v[2], a: Math.random() * 6.3, b: Math.random() * 6.3, wa: (Math.random() - 0.5) * 16, wb: 5 + Math.random() * 10, t: 0, rest: false, sq: 0, g: -1e9 }; this.L[this.i] = l; this.i = (this.i + 1) % this.n }
+  add(p, v) { const l = { x: p.x, y: p.y, z: p.z, vx: v[0], vy: v[1], vz: v[2], a: Math.random() * 6.3, b: Math.random() * 6.3, wa: (Math.random() - 0.5) * 16, wb: 5 + Math.random() * 10, t: 0, rest: false, sq: 0, g: -1e9 }; this.L[this.i] = l; this.i = (this.i + 1) % this.n; return l }
   clear() { this.L.length = 0; this.i = 0; this.m.count = 0 }
   update(dt, ter, c) { // devuelve la fuerza del bote más sonoro
     let boing = 0; if (!this.L.length) return 0; const o = c.origin(), sp = Math.hypot(...c.v)

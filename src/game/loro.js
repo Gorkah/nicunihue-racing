@@ -61,7 +61,7 @@ export class Loro {
     }
     if (spm) for (const p of spm.units) {
       if (p.state === 'off' || p.dist > 14) continue; p.rep = max(0, (p.rep || 0) - dt); if (p.rep > 0) continue; const q = p.c, u = q.origin(), g = hypot(q.R[2], q.R[8]) || 1, r = mira(u[0], u[2], -q.R[2] / g, -q.R[8] / g, q.spec.dim[2] / 2, q.spec.dim[0] / 2, q.v[0], q.v[2]); if (!r) continue
-      const [vx, vz] = sale(r, 0.95), dv = hypot(vx - q.v[0], vz - q.v[2]); p.expel(vx, vz, r.s * (1.4 + Math.random()), 2.6, { x: r.px, y: o[1] + 0.6, z: r.pz }, dv); p.rep = 0.6; this.zas(c, r, 'spm', o)
+      p.by = c; const [vx, vz] = sale(r, 0.95), dv = hypot(vx - q.v[0], vz - q.v[2]); p.expel(vx, vz, r.s * (1.4 + Math.random()), 2.6, { x: r.px, y: o[1] + 0.6, z: r.pz }, dv); p.rep = 0.6; this.zas(c, r, 'spm', o)
     }
   }
   zas(c, r, kind, o) { const p = c.inv(r.px - o[0], 0.5, r.pz - o[2]), s = this.shell.scale, v = new T.Vector3(p[0] / s.x, 0.12, p[2] / s.z).normalize(), H = this.sm.uniforms.hit.value[this.hi = (this.hi + 1) % 4]; H.set(v.x, v.y, v.z, 0); this.flap = 1; this.n++; this.ev.push({ kind, x: r.px, y: o[1] + 0.7, z: r.pz, s: r.s, v: abs(r.near) }) }

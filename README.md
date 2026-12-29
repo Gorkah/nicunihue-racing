@@ -19,7 +19,7 @@ Todos se corren en los dos sentidos. El garaje enseña el dibujo del circuito, l
 
 | Modo | Qué hay que hacer |
 | --- | --- |
-| Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales con tu mismo coche y tres niveles; sin tráfico, SPM ni modos especiales |
+| Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales con tu mismo coche y tres niveles, sin tráfico. **Poderes** y **SPM** se ponen o se quitan en el menú; con los dos en «No» es una carrera limpia |
 | Contrarreloj | bajar tu mejor tiempo, con o sin tráfico |
 | Explorar | conducir sin meta por el campus y el Parc de l’Alba |
 | Con amigos | [sala con enlace](tools/multijugador.md), hasta diez pilotos |
@@ -97,6 +97,8 @@ Hay once coches. El León FR (1.8 TSI, 180 CV) es «La Cápsula» y el Golf GTI 
 - **Tesla Model 3**: eléctrico, una marcha, par inmediato y retención al levantar el pie.
 - **i30 N**: va soltando billetes. **Abarth**: va soltando muelles.
 - **Focus ST**: sale con el lado izquierdo abollado; «Reparar» lo deja igual de abollado.
+- **Superpoderes en carrera y con amigos** (`src/game/poderes.js`): cada coche tiene uno, con una barra que se carga en 18 segundos (antes si vas atrás) y que también usan los rivales y tus amigos. Los muelles del Abarth hacen trompear a quien los pisa, los billetes del i30 N frenan, el escudo del 1 of 1 aparta y los demás corren más. En el reto del día no hay.
+- **SPM en carrera y con amigos** (UAB): cada patrulla elige a uno de los que corren, y el derribo se apunta a quien la embiste.
 - **SPM** (UAB): las patrullas del campus aparecen en sitios distintos cada vez: aparcadas, de ronda o en un control. Te persiguen, se te ponen al lado y te cortan el paso. Ciérrales la puerta contra una farola o embístelas para derribarlas.
 
 ## Qué es real y qué es aproximado

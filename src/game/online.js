@@ -1,4 +1,5 @@
-import {grid,collisions,ghost} from './rivals.js?v=3'
+import {grid,collisions,ghost} from './rivals.js?v=4'
+import {Blanco} from './poderes.js'
 import {ordena,pinta} from './puestos.js'
 import * as T from '../../lib/three.module.js'
 import { dailyTime } from './daily.js'
@@ -6,7 +7,7 @@ const $ = id => document.getElementById(id)
 const randomID = () => 'nr-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('')
 const validID = id => typeof id === 'string' && /^nr-[a-f0-9]{32}$/.test(id)
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.-]{2,16}$/u.test(n) && n.trim() === n
-const rules = o => [o.stage,o.dir,o.wet,o.hora,o.car].join(',')
+const rules = o => [o.stage,o.dir,o.wet,o.hora,o.car,+!!+o.poder,+!!+o.spm].join(',')
 export function roomURL(id, opt) {
   const u = new URL(location.pathname, location.origin)
   const map = new URLSearchParams(location.search).get('map')
@@ -18,10 +19,11 @@ export function roomURL(id, opt) {
 export function readRoom(hash, stages, cars) {
   const q = new URLSearchParams(hash.slice(1)), id = q.get('sala')
   if (id !== 'new' && !validID(id)) return null
-  const [a,b,c,d,car] = (q.get('pista') || '').split(',')
-  const setup = { stage:+a, dir:+b, wet:+c, hora:+d, car, traffic:0 }
+  // poderes y SPM van al final; un enlace antiguo no los trae y corre sin ellos
+  const pista = q.get('pista') || '', [a,b,c,d,car,e='0',f='0'] = pista.split(',')
+  const setup = { stage:+a, dir:+b, wet:+c, hora:+d, car, traffic:0, poder:+e, spm:+f }
   if (!stages[+a] || !Number.isInteger(+a) || ![1,-1].includes(+b) || ![0,1].includes(+c) || ![0,1].includes(+d) ||
-      !cars.some(s => s.id === car) || rules(setup) !== q.get('pista')) return null
+      !cars.some(s => s.id === car) || ![pista,pista+',0,0'].includes(rules(setup))) return null
   return { id, setup }
 }
 export function validPose(a) {
@@ -30,7 +32,8 @@ export function validPose(a) {
 }
 
 // Solo el anfitrión retransmite los estados. Cada conexión tiene un único piloto.
-export function lobby(room, scene, game, world, hud, start, unlock, notify) {
+// patrol: las patrullas, si la sala las lleva. Las mueve el anfitrión y los demás copian lo que manda
+export function lobby(room, scene, game, world, hud, start, unlock, notify, patrol) {
   const host = room.id === 'new', me = randomID(), key = rules(room.setup)
   const players = new Map(), links = new Map(), dialog = $('lobby')
   const contacts = collisions(world,game.spec)
@@ -53,6 +56,7 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
     const p = players.get(id)
     p?.dispose?.()
     players.delete(id)
+    if (started) patrol?.corren([...players.values()])
     links.delete(id)
   }
   function stop(message) {
@@ -95,12 +99,16 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
       game.c.p[0]+=delta[0]; game.c.p[2]+=delta[2]
     }
     // Comparte geometrías y materiales del coche elegido. Nunca clona la física.
-    for (const [id,p] of players) if (id !== me) {
+    for (const [id,p] of players) {
+      p.id=id
+      if (id === me) { p.me=true; p.c=game.c; continue }
       Object.assign(p,ghost(game.m.root,p.name,game.spec.dim[1]))
+      p.b=new Blanco(game.spec)
       scene.add(p.car)
     }
+    patrol?.corren([...players.values()])
   }
-  function receive(id, a, end) {
+  function receive(id, a, end, power) {
     const p = players.get(id)
     if (!started || !p || p.time || !validPose(a)) return
     const seconds=(performance.now()-p.seen)/1000
@@ -109,6 +117,7 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
       if (Math.hypot(vx,vz)<100) { p.vx=vx; p.vz=vz }
     }
     p.a = a
+    p.w = power === 1 && !!+room.setup.poder
     p.seen = performance.now()
     if (end && !game.free && elapsed()>0 && a[7]>.99 && typeof end.penalty === 'number' && Number.isFinite(end.penalty)) {
       p.time = Math.round((elapsed()+Math.min(3600,Math.max(0,end.penalty)))*1000)
@@ -131,7 +140,7 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
         drawLobby()
         relay({type:'grid',list:roster()})
       } else if (m.type === 'ping') send(c,{type:'pong',t:m.t,now:performance.now()})
-      else if (m.type === 'pose') receive(c.peer,m.a,m.end)
+      else if (m.type === 'pose') receive(c.peer,m.a,m.end,m.w)
     })
     c.on('close',()=>{
       clearTimeout(timeout)
@@ -173,10 +182,11 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
       if (m.type === 'left' && m.id !== me) remove(m.id)
       if (m.type === 'frame' && started && Array.isArray(m.rows)) for (const row of m.rows.slice(0,10)) {
         if (!Array.isArray(row)) continue
-        const [id,a,time] = row
-        if (id!==me) receive(id,a)
+        const [id,a,time,power] = row
+        if (id!==me) receive(id,a,null,power)
         if (players.has(id) && Number.isSafeInteger(time) && time>0 && time<86400000) players.get(id).time=time
       }
+      if (m.type === 'frame' && started && m.spm) patrol?.recibe(m.spm)
     })
   }
   document.documentElement.classList.add('online')
@@ -233,6 +243,10 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
       const far = pos.distanceTo(root.position)
       if (!p.time) hud.rivals.push({x:p.a[0],z:p.a[2]})
       p.car.visible = far<300 && now-p.seen<1500 && !p.time
+      // el que se pierde de vista o ya ha llegado no puede tocar a nadie ni lo persiguen
+      p.c = now-p.seen<1500 && !p.time ? p.b : null
+      if (!p.c) p.w=false
+      else p.c.pon(p.a[0]+(p.vx||0)*.06,p.a[1],p.a[2]+(p.vz||0)*.06,p.a.slice(3,7),p.vx||0,p.vz||0)
       if (!p.car.visible) continue
       const lead=Math.min(.09,(now-p.seen)/1000+.035)
       pos.x+=(p.vx||0)*lead
@@ -240,23 +254,28 @@ export function lobby(room, scene, game, world, hud, start, unlock, notify) {
       const k = pos.distanceTo(p.car.position)>7 ? 1 : 1-Math.exp(-24*dt)
       p.car.position.lerp(pos,k)
       p.car.quaternion.slerp(q.fromArray(p.a,3).normalize(),k)
-      if (!finished && far<10 && now-p.seen<350 && (game.free || elapsed()>0)) contacts.add(p)
+      if (!finished && far<10 && now-p.seen<350 && !game.c.loroOn && (game.free || elapsed()>0)) contacts.add(p)
     }
     if (!end && now-last<65) return
     last=now
     const {a,b} = game.stage, progress = Math.max(0,Math.min(1,(game.prevS-a)/(b-a)))
     const pose = [...root.position.toArray(),...root.quaternion.toArray(),finished ? 1 : progress]
     const penalty = finished ? {penalty:game.pen} : null
-    receive(me,pose,host && penalty)
-    if (host) relay({type:'frame',rows:[...players].map(([id,p])=>[id,p.a,p.time])})
-    else if (!finished || !players.get(me)?.time) send(server,{type:'pose',a:pose,end:penalty})
+    const power=+!!game.pod?.on
+    receive(me,pose,host && penalty,power)
+    if (host) relay({type:'frame',rows:[...players].map(([id,p])=>[id,p.a,p.time,+!!p.w]),...(patrol && {spm:patrol.foto()})})
+    else if (!finished || !players.get(me)?.time) send(server,{type:'pose',a:pose,end:penalty,w:power})
     const mine=players.get(me), length=Math.abs(b-a)
-    const rows=ordena([...players.values()].map(p=>({name:p.name,me:p===mine,time:p.time && p.time/1000,prog:p.a?.[7]||0})))
+    const rows=ordena([...players.values()].map(p=>({name:p.name,me:p===mine,time:p.time && p.time/1000,prog:p.a?.[7]||0,w:p.w,f:!p.time && !!patrol?.tras(p)})))
     hud.rows=game.free ? null : rows
     pinta($('positions'),rows,length,game.free)
     if (finished) pinta($('results'),rows,length)
   }
   addEventListener('pagehide',()=>peer?.destroy(),{once:true})
   addEventListener('pageshow',e=>{ if (e.persisted) location.reload() })
-  return {elapsed,update,finish(){ finished=true; $('results').hidden=false; update(0,true) }}
+  return {elapsed,update,host,
+    get me(){ return players.get(me) || {me:true,c:game.c} },
+    get others(){ return [...players.values()].filter(p=>p.car && p.c) },
+    ritmo(){ const n=hud.rows?.findIndex(r=>r.me) ?? 0; return 1+.6*Math.max(0,n)/Math.max(1,players.size-1) },
+    finish(){ finished=true; $('results').hidden=false; update(0,true) }}
 }

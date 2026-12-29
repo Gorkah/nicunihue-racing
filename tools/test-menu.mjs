@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 globalThis.document = { getElementById: () => null }
-const { CARS } = await import('../src/cars/specs.js'), { GARAJE } = await import('../src/cars/garaje.js'), { ordena, puesto } = await import('../src/game/puestos.js'), { grid, botStep } = await import('../src/game/rivals.js?v=3')
+const { CARS } = await import('../src/cars/specs.js'), { GARAJE } = await import('../src/cars/garaje.js'), { ordena, puesto } = await import('../src/game/puestos.js'), { grid, botStep } = await import('../src/game/rivals.js?v=4')
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 const main = read('src/main.js'), menu = read('src/game/menu.js'), html = read('index.html')
 test('Cada circuito tiene silueta y ficha en data/tramos.json', () => {

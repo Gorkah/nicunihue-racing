@@ -49,7 +49,7 @@ export class Car {
     this.mat(); const o = this.rot(0, s.cg, this.zcg)
     this.p = [x + o[0], y + o[1], z + o[2]]; this.v = [0, 0, 0]; this.w = [0, 0, 0]
     for (const w of this.wheels) { w.om = w.u = w.s = 0; w.comp = w.x0 }
-    this.rpm = s.idle; this.om = (s.idle * PI) / 30; this.gear = 1; this.shiftT = 0; this.twist = 0; this.boost = 0; this.cut = 0; this.clutch = 0; this.delta = 0; this.bov = 0; this.pop = 0; this.impact = 0; this.impacts = []; this.time = 0; this.gforce = [0, 0, 0]; this.lastShift = -9; this.stall = 0; this.power = 0; this.lc = 0; this.lcT = 0; this.lcP = 0; this.lcA = 0; this.taz = this.tazOn ? this.taz || 0 : 0; this.shell ||= 0; this.sling = this.kick = this.throttle = 0
+    this.rpm = s.idle; this.om = (s.idle * PI) / 30; this.gear = 1; this.shiftT = 0; this.twist = 0; this.boost = 0; this.cut = 0; this.clutch = 0; this.delta = 0; this.bov = 0; this.pop = 0; this.impact = 0; this.impacts = []; this.time = 0; this.gforce = [0, 0, 0]; this.lastShift = this.lastHit = -9; this.lcDuro = false; this.stall = 0; this.power = 0; this.lc = 0; this.lcT = 0; this.lcP = 0; this.lcA = 0; this.taz = this.tazOn ? this.taz || 0 : 0; this.shell ||= 0; this.sling = this.kick = this.throttle = 0
   }
   repair() {
     this.lattice.reset(); this.health = { engine: 1, steer: 0, coolant: 1 }
@@ -287,7 +287,7 @@ export class Car {
   }
   wheelie(up, fw, wl, sp, gas, dt) {
     const s = this.spec, m = this.m, J = this.I, n = this.wheels[2].n || [0, 1, 0], t = (this.lcT += dt); this.lcFly = this.grounded ? 0 : (this.lcFly || 0) + dt
-    if (t < this.lcEnd - 0.85 && (gas < 0.3 || sp > 33 || this.lcFly > 0.4 || this.time - (this.lastHit ?? -9) < 0.2)) this.lcEnd = t + 0.85
+    if (t < this.lcEnd - 0.85 && (gas < 0.3 || sp > 33 || this.lcFly > 0.4 || (!this.lcDuro && this.time - (this.lastHit ?? -9) < 0.2))) this.lcEnd = t + 0.85
     const e = (x) => x * x * (3 - 2 * x), a = e(clamp(t / 0.95, 0, 1)) * e(clamp((this.lcEnd - t) / 0.85, 0, 1)), want = 0.36 * a
     this.lcA = Math.asin(clamp(fw[0] * n[0] + fw[1] * n[1] + fw[2] * n[2], -1, 1)); this.lcP = 0.17 * a
     const b = s.wheelbase / 2 - this.zcg, rt = this.rot(1, 0, 0), roll = rt[0] * n[0] + rt[1] * n[1] + rt[2] * n[2]

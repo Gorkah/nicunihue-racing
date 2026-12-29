@@ -1,5 +1,6 @@
 // Garaje: modo de juego, circuito, coche y condiciones. Aquí se elige; la carrera la lleva main.js
 import { NIVELES } from './carrera.js'
+import { PODERES } from './poderes.js'
 import { puesto } from './puestos.js'
 import { fmt } from './hud.js?v=3'
 import { GARAJE } from '../cars/garaje.js'
@@ -49,9 +50,12 @@ export function crearMenu(ctx) {
   const desnivel = (i) => { const q = tramos[i], [u, d] = opt.dir > 0 ? [q.sube, q.baja] : [q.baja, q.sube]; return Math.max(u, d) < 25 ? 'Llano' : u > d * 1.6 ? `Sube ${u} m` : d > u * 1.6 ? `Baja ${d} m` : `Sube y baja ${Math.max(u, d)} m` }
   // mejor puesto conseguido en cada nivel: { nivel: puesto }
   const logro = (i) => { const p = store.get('p.' + i, {}); for (let n = NIVELES.length - 1; n >= 0; n--) if (p[n] === 1) return 'Ganado en ' + NIVELES[n][0].toLowerCase(); const b = Math.min(...Object.values(p)); return b < 9 ? 'Mejor puesto: ' + puesto(b) : '' }
+  const varios = () => opt.modo === 'carrera' || opt.modo === 'online'
   const SEG = [
     { k: 'dir', t: () => (opt.modo === 'libre' ? 'Salida' : 'Sentido'), o: () => [[1, sense(opt.stage)[0]], [-1, sense(opt.stage)[1]]] },
     { k: 'nivel', t: () => 'Rivales', o: () => NIVELES.map((n, i) => [i, n[0]]), si: () => opt.modo === 'carrera' },
+    { k: 'poder', t: () => 'Poderes', o: () => [[1, 'Sí'], [0, 'No']], si: varios },
+    { k: 'spm', t: () => 'SPM', o: () => [[1, 'Sí'], [0, 'No']], si: () => varios() && mapOf(opt.stage) === 'uab' },
     { k: 'traffic', t: () => 'Tráfico', o: () => [[1, 'Sí'], [0, 'No']], si: () => opt.modo === 'crono' || opt.modo === 'libre' },
     { k: 'hora', t: () => 'Luz', o: () => [[0, 'Día'], [1, 'Atardecer']] },
     { k: 'wet', t: () => 'Asfalto', o: () => [[0, 'Seco'], [1, 'Mojado']] }
@@ -81,7 +85,7 @@ export function crearMenu(ctx) {
   }
   function coche() {
     const id = opt.car, q = MODES[id], vale = opt.modo === 'crono' || opt.modo === 'libre'
-    $('truco').textContent = q ? (vale ? `${q.name}. ${TRUCO[id]}` : `${q.name}: no vale en ${opt.modo === 'carrera' ? 'carrera' : 'las salas'}, para que todos corran igual.`) : TRUCO[id]
+    $('truco').textContent = !vale && +opt.poder ? `Superpoder: ${PODERES[id].name}. ${PODERES[id].d}` : q ? (vale ? `${q.name}. ${TRUCO[id]}` : 'Sin poderes: gana quien mejor conduzca.') : TRUCO[id]
     $('bufm').hidden = !q || !vale; $('bufm').textContent = (opt[q?.opt] ? 'Desactivar ' : 'Activar ') + (q?.name || '').replace(/^(Modo|Launch)/, (w) => w.toLowerCase())
   }
   function escaparate() {
@@ -106,6 +110,6 @@ export function crearMenu(ctx) {
   function ajustes(enPista) { for (const id of ['assist', 'gearbox']) $(id).disabled = enPista; $('ajNota').hidden = !enPista; $('ajustes').showModal() }
   // el siguiente circuito de la misma zona, del más corto al más largo
   const siguiente = () => { const f = ZONAS.find(([, q]) => q(opt.stage, mapOf(opt.stage)))[1], l = STAGES.map((_, i) => i).filter((i) => i !== libre && f(i, mapOf(i))).sort((a, b) => km(a) - km(b)); return l[(l.indexOf(opt.stage) + 1) % l.length] }
-  const texto = () => [GARAJE[opt.car][0], nombre(opt.stage), sense(opt.stage)[opt.dir > 0 ? 0 : 1], opt.wet ? 'Mojado' : 'Seco', opt.hora ? 'Atardecer' : 'Día'].join(' · ')
+  const texto = () => [GARAJE[opt.car][0], nombre(opt.stage), sense(opt.stage)[opt.dir > 0 ? 0 : 1], opt.wet ? 'Mojado' : 'Seco', opt.hora ? 'Atardecer' : 'Día', +opt.poder ? 'Con poderes' : 'Sin poderes', ...(+opt.spm && mapOf(opt.stage) === 'uab' ? ['Con SPM'] : [])].join(' · ')
   return { pinta, coche, nombre, siguiente, texto, logro, vuelta: (i) => !!tramos[i]?.vuelta, km }
 }

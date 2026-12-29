@@ -12,6 +12,7 @@ function touch(a, b) {
   const box = (c, cut) => { const fl = hypot(c.R[2], c.R[8]) || 1, f = [-c.R[2] / fl, -c.R[8] / fl], o = c.origin(); return { x: o[0], y: o[1], z: o[2], f, r: [-f[1], f[0]], w: c.spec.dim[0] / 2 - 0.03, l: c.spec.dim[2] / 2 - cut } }, A = box(a, 0.03), B = box(b, 0.03 + (b.short || 0)), dx = A.x - B.x, dz = A.z - B.z
   if (abs(A.y - B.y) > 1.4 || hypot(dx, dz) > A.l + B.l + 1) return null
   let d = 9, n = null; for (const u of [A.f, A.r, B.f, B.r]) { const e = (q) => q.l * abs(q.f[0] * u[0] + q.f[1] * u[1]) + q.w * abs(q.r[0] * u[0] + q.r[1] * u[1]), k = dx * u[0] + dz * u[1], o = e(A) + e(B) - abs(k); if (o <= 0) return null; if (o < d) { d = o; const s = sign(k) || 1; n = [u[0] * s, u[1] * s] } }
+  if (!n) return null // posición no válida: que actúe el rescate del juego
   let sx = 0, sz = 0, m = 0; for (const [p, q] of [[A, B], [B, A]]) for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = p.x + p.f[0] * p.l * i + p.r[0] * p.w * j, z = p.z + p.f[1] * p.l * i + p.r[1] * p.w * j, X = x - q.x, Z = z - q.z; if (abs(X * q.f[0] + Z * q.f[1]) < q.l + 0.05 && abs(X * q.r[0] + Z * q.r[1]) < q.w + 0.05) { sx += x; sz += z; m++ } }
   return { n, d, x: m ? sx / m : (A.x + B.x) / 2, y: A.y + 0.55, z: m ? sz / m : (A.z + B.z) / 2 }
 }
@@ -42,7 +43,7 @@ export class Patrol {
     if (this.rim) { const q = this.rim.q; q.free = false; q.g.rotation.order = 'XYZ'; this.m.root.add(q.g); this.rim = null }
     this.skid = 0; this.pr.R = this.pl.R = null; this.R = R; this.dir = this.d = dir; this.s0 = s; this.kind = kind; this.integrity = 100; this.escape = 0; this.dist = 999; this.clear = 1; this.cooldown = this.wall = this.stun = this.blame = this.lag = this.stuck = 0
     this.play = 'zaga'; this.pt = 0; this.hold = 2.5; this.side = 1; this.slam = 0; this.slams = 0; this.beside = 0; this.seen = this.missed = false; this.burst = this.emit = 0; c.bufaOn = false; c.bufa = 0; c.lastHit = -1
-    this.state = 'wait'; this.t = 0; this.live = 0.5; this.gap = 999; this.smoke = 0; this.blink = 0; this.low = 0; this.horn = 0; this.ev = []; this.m.root.visible = true; pose(c, this.m)
+    this.gen = (this.gen || 0) + 1; this.by = this.quien = null; this.state = 'wait'; this.t = 0; this.live = 0.5; this.gap = 999; this.smoke = 0; this.blink = 0; this.low = 0; this.horn = 0; this.ev = []; this.m.root.visible = true; pose(c, this.m)
   }
   // sin sitio donde ponerla
   off() { this.reset(this.dir || 1); this.state = 'off'; this.live = 0; this.dist = 999; this.m.root.visible = false }
@@ -56,6 +57,7 @@ export class Patrol {
       if (l.used || l.t >= 18 || l.g < -1e8 || abs(l.x-c.p[0]) > 3 || abs(l.z-c.p[2]) > 3) continue
       for (const w of c.wheels) {
         if (!w.hit || w.broken || abs(l.y-w.cy) > .27 || (l.x-w.cx)**2 + (l.z-w.cz)**2 > .34**2) continue
+        if (l.c) this.by = l.c
         const side = sign(w.x), force = min(1, speed / 25)
         this.skid = 2.35
         this.stun = 1.25
@@ -73,14 +75,15 @@ export class Patrol {
   step(dt, player, coils) {
     if (this.state === 'off') return
     this.skid = max(0, this.skid - dt)
-    if (this.live > 0) {
+    if (this.live > 0 && !this.eco) {
       this.c.step(dt)
       if (coils?.length) this.springHit(coils)
     }
     this.cooldown = max(0, this.cooldown - dt); this.wall = max(0, this.wall - dt); this.stun = max(0, this.stun - dt); this.blame = max(0, this.blame - dt)
-    const h = this.dist < 14 && touch(player, this.c)
-    if (h) { this.contact(h, player); this.clear = 0 }
-    else this.clear += dt
+    // player: el coche del jugador o, en carrera, la lista de todos los que corren
+    let h = null
+    if (this.dist < 14) for (const a of Array.isArray(player) ? player : (this.uno ||= [], this.uno[0] = player, this.uno)) if (!(this.eco && a.loroOn) && (h = touch(a, this.c))) { this.contact(h, a); break }
+    this.clear = h ? 0 : this.clear + dt
   }
   // trail: en exploración no hay recorrido, sigue el rastro del jugador
   pursue(play = 'zaga', trail = null) {
@@ -100,7 +103,7 @@ export class Patrol {
     b.v[0] -= nx * rebound; b.v[2] -= nz * rebound
     a.v[0] += nx * k; a.v[2] += nz * k
     if (!active || !fresh || vn < 1.6) return
-    if (this.state === 'wait') this.pursue('zaga', this.trail)
+    if (this.state === 'wait' && !this.eco) { this.quien = a; this.pursue('zaga', this.trail) }
     const o = a.origin()
     a.w[1] += clamp(((h.z - o[2]) * nx - (h.x - o[0]) * nz) * k * 0.10, -0.22, 0.22)
     // si embiste ella, a ti te toca poco: la vuelta no se pierde por un golpe suyo
@@ -109,12 +112,12 @@ export class Patrol {
     // de costado, una embestida del jugador o una frenada fuerte sí cuentan.
     const side = abs(nx * b.R[0] + nz * b.R[6]) > 0.68
     const braking = a.input.brake > 0.6 && a.speed > 2 && vn > 8
-    if (attack < 1.1 && !braking) return
+    if (this.eco || (attack < 1.1 && !braking)) return // en una sala, los daños los lleva el anfitrión
     const damage = (vn - (side ? 1.7 : 3)) * (side ? 22 : 6.5) * (attack < 1.1 ? 0.65 : 1)
     if (damage < 8) return
     // El empujón la descoloca un momento: sale de lado y, si acaba contra algo, el derribo es tuyo
     const shove = min(side ? 3.2 : 1.6, vn * (side ? 0.6 : 0.2)); b.v[0] -= nx * shove; b.v[2] -= nz * shove
-    this.stun = min(1.1, 0.4 + vn * 0.06); this.blame = 4; this.slam = 0
+    this.stun = min(1.1, 0.4 + vn * 0.06); this.blame = 4; this.by = a; this.slam = 0
     b.w[1] += clamp(((h.x - b.p[0]) * nz - (h.z - b.p[2]) * nx) * vn * 0.06, -1.5, 1.5)
     this.damage(h, vn, min(vn < 16 ? 64 : 100, damage), 'hit')
   }
@@ -123,7 +126,7 @@ export class Patrol {
     const a = this.c, b = q.c; if (this.state === 'off' || q.state === 'off' || hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) > 5) return; const h = touch(a, b); if (!h) return
     const [nx, nz] = h.n, vn = (b.v[0] - a.v[0]) * nx + (b.v[2] - a.v[2]) * nz; for (const [c, k] of [[a, 1], [b, -1]]) { c.p[0] += nx * h.d * 0.5 * k; c.p[2] += nz * h.d * 0.5 * k; if (vn > 0) { c.v[0] += nx * vn * 0.55 * k; c.v[2] += nz * vn * 0.55 * k } }
     this.live = max(this.live, 2); q.live = max(q.live, 2); const ok = (p) => p.state === 'chase' || p.state === 'wreck'; if (ok(this)) a.frozen = false; if (ok(q)) b.frozen = false
-    if (vn > 2.5 && (this.blame > 0 || q.blame > 0)) { this.blame = q.blame = 3; this.damage({ ...h, n: [-nx, -nz] }, vn, (vn - 1.5) * 12, 'hit'); q.damage(h, vn, (vn - 1.5) * 12, 'hit') }
+    if (vn > 2.5 && (this.blame > 0 || q.blame > 0)) { this.by = q.by = this.blame > 0 ? this.by : q.by; this.blame = q.blame = 3; this.damage({ ...h, n: [-nx, -nz] }, vn, (vn - 1.5) * 12, 'hit'); q.damage(h, vn, (vn - 1.5) * 12, 'hit') }
   }
   // el escudo del loro la despide: sale volando de lado y encaja medio derribo
   expel(vx, vz, w, up, at, v) {
@@ -218,7 +221,7 @@ export class Patrol {
       if (this.skid > 1.4) { I.steer = this.skidSide; I.gas = 0; c.bufaOn = false }
       if ((this.horn -= dt) < -2.6) this.horn = gap < 30 ? 0.7 : 0.35
       // Si ha quedado contra una valla, maniobra marcha atrás antes de volver a apuntar al carril.
-      this.low = v < 1.5 && gap > 8 && this.t > 2 ? this.low + dt : 0; this.stuck = v < 2 && gap > 25 ? this.stuck + dt : 0
+      this.low = v < 1.5 && gap > 8 && this.t > 2 ? this.low + dt : 0; this.stuck = v < 2 && (gap > 25 || (gap < -25 && this.dist > 90)) ? this.stuck + dt : 0
       if (this.low > 1.4) {
         I.gas = 0; I.brake = 0.85; I.steer *= -0.7; c.bufaOn = false
         if (this.low > 2.8) this.low = 0

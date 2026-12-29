@@ -16,25 +16,34 @@ export function botStep(bot,way,stage,dt,wet,pack) {
     const bend=Math.hypot(a.tx-b.tx,a.tz-b.tz)/12
     target=Math.min(target,Math.sqrt((wet?6:8)/Math.max(.001,bend)+dist*12))
   }
-  target *= bot.skill ?? 1
+  target *= (bot.skill ?? 1)*(bot.turbo ? 1.24 : 1)
+  bot.recto = target > bot.pace*(bot.skill ?? 1)*(wet ? .83 : 1)*.86
+  if (bot.ko>0) { bot.ko=Math.max(0,bot.ko-dt); target=Math.min(target,8) }
+  if (bot.lento>0) { bot.lento=Math.max(0,bot.lento-dt); target*=.5 }
+  if (bot.inm>0) bot.inm-=dt
   const lane = Math.max(.25,Math.min(1.55,p.hw-1))
   let aim = bot.side*lane
   for (const other of pack) {
     if (other===bot || other.time) continue
     const gap = (other.s-bot.s)*d
+    // una patrulla parada se rodea sin frenar
+    if (other.estorbo) { if (gap>-3 && gap<34 && Math.abs(other.u-aim)<2.3) aim=other.u>0 ? -lane : lane; continue }
     if (gap<=0 || gap>18 || Math.abs(other.u-bot.u)>2) continue
     const clear = pack.every(o=>o===bot || o.time || Math.abs(o.s-bot.s)>7 || Math.abs(o.u+aim)>2)
     if (clear && lane>1.1 && gap>7) { bot.side *= -1; aim=-aim }
     if (gap<10) target=Math.min(target,Math.max(0,other.v+(gap-5)*2))
   }
-  bot.v=clamp(bot.v+clamp(target-bot.v,-9*dt,bot.acc*dt),0,58)
+  bot.v=clamp(bot.v+clamp(target-bot.v,-9*dt,bot.acc*(bot.turbo ? 2.3 : 1)*dt),0,62)
   bot.u=clamp(bot.u+clamp(aim-bot.u,-2*dt,2*dt)+bot.drift*dt,-lane,lane)
   bot.drift*=Math.exp(-4*dt)
   bot.s+=d*Math.min(Math.abs(stage.b-bot.s),bot.v*dt)
   const q=way.at(bot.s,bot.u), next=way.at(bot.s+d*2,bot.u)
-  const yaw=Math.atan2(-q.tx*d,-q.tz*d)
-  const rot=new T.Quaternion().setFromEuler(new T.Euler(Math.atan2(next.y-q.y,2),yaw,0,'YXZ'))
-  return [q.x,q.y+.015,q.z,...rot.toArray(),(bot.s-stage.a)/(stage.b-stage.a)]
+  let yaw=Math.atan2(-q.tx*d,-q.tz*d)
+  // trompo: una vuelta entera hacia el lado del golpe
+  if (bot.ko>0) { const k=1-bot.ko/1.5; yaw-=(bot.lado||1)*Math.PI*2*k*k*(3-2*k) }
+  bot.alza=(bot.alza||0)+((bot.turbo && bot.morro ? .3 : 0)-(bot.alza||0))*Math.min(1,dt*4)
+  const rot=new T.Quaternion().setFromEuler(new T.Euler(Math.atan2(next.y-q.y,2)+bot.alza,yaw,0,'YXZ'))
+  return [q.x,q.y+.015+Math.sin(bot.alza)*1.35,q.z,...rot.toArray(),(bot.s-stage.a)/(stage.b-stage.a)]
 }
 
 // La física local usa las mismas cajas orientadas que el tráfico.

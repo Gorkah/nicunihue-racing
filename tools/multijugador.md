@@ -13,7 +13,9 @@ Para correr solo contra tres rivales, elige **Carrera** en el garaje: no hace fa
 - La web es estática. Servir desde localhost o HTTPS con los archivos de lib, incluida la licencia MIT de PeerJS 1.5.5. El botón abre el mismo juego con online=1 y un fragmento con los ajustes de la sala.
 - PeerJS Cloud gestiona la señalización y el navegador usa STUN de Google. Solo se carga PeerJS al enviar el formulario. La partida usa canales WebRTC directos entre cada invitado y el anfitrión. No hay servidor TURN. Si la red impide una conexión directa, probad con otra red.
 - Cada navegador simula su coche. El anfitrión distribuye posiciones, orientación, progreso y tiempos de llegada. Cada cliente estima el desfase del reloj con mensajes de ida y vuelta. Los tiempos dependen de la latencia hasta el anfitrión. No hay validación competitiva de la conducción.
-- Los contactos usan cajas orientadas en cada navegador. La latencia puede provocar diferencias entre pilotos. No se sincronizan daños ni obstáculos. Se desactivan tráfico, SPM y poderes.
+- Los contactos usan cajas orientadas en cada navegador. La latencia puede provocar diferencias entre pilotos. No se sincronizan daños ni obstáculos. No hay tráfico.
+- **Poderes** y **SPM** (solo UAB) son ajustes de la sala y viajan al final del enlace; los enlaces antiguos, sin ellos, abren una carrera limpia. Cada navegador anuncia cuándo tiene puesto su poder y decide solo lo que le pasa a su coche: si pisa un muelle, si coge un billete o si un escudo lo aparta.
+- Las patrullas las mueve el navegador del anfitrión, que manda su posición, a quién persiguen, su daño y quién las ha derribado. Los invitados solo las copian y descartan los datos que no cuadran. Siguen en marcha si el anfitrión pausa o llega a meta, pero se paran si oculta la pestaña
 - Sin cuentas ni escritura en Supabase. Los enlaces del reto diario son independientes. El enlace de sala da acceso a cualquiera que lo tenga. Los pares pueden conocer sus direcciones IP.
 
 ## Prueba local

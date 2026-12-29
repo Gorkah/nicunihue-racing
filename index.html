@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nicunihue">
 <meta name="theme-color" content="#0e1114">
-<link rel="stylesheet" href="src/game/ui.css?v=3">
+<link rel="stylesheet" href="src/game/ui.css?v=4">
 <link rel="stylesheet" href="src/game/daily.css?v=3">
 <link rel="stylesheet" href="src/game/online.css?v=4">
 <link rel="stylesheet" href="src/game/menu.css?v=1">
@@ -130,7 +130,7 @@
   <div id="shareRoom" hidden><input readonly aria-label="Enlace de la sala" id="invite"><button id="copyRoom">Copiar enlace</button></div>
   <p id="network" role="status"></p><ol id="gridList"></ol>
   <button id="launchRoom" hidden>Dar la salida</button>
-  <p class="rules">Carreras con contacto, todos con el mismo coche y hasta 10 pilotos. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final.</p>
+  <p class="rules">Carreras con contacto, todos con el mismo coche y hasta 10 pilotos. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final, con la pestaña a la vista.</p>
   <p class="rules">Solo para amigos. Quien tenga el enlace puede entrar. La conexión directa por WebRTC puede mostrar tu IP a los participantes. PeerJS gestiona la conexión.</p>
 </dialog>
 <ol id="positions" class="puestos" hidden></ol>
@@ -148,6 +148,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=carrera2" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=poder1" onerror="falla()"></script>
 </body>
 </html>

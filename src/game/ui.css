@@ -36,7 +36,7 @@ body.in #dash{opacity:0}
 .corre #time,.online #time{top:calc(var(--e) + clamp(62px,7.4vw,100px))}.corre #clock,.online #clock{font-size:clamp(28px,2.9vw,40px)}.free #puesto{display:none}.online .free #time{top:var(--e)}
 .puestos{list-style:none;padding:0;font-variant-numeric:tabular-nums;font-weight:700}
 .puestos li{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 10px}.puestos b{font-weight:900;font-style:italic}.puestos span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.puestos i{font-style:normal;font-weight:600}.puestos .yo{background:var(--km);color:var(--ink)}
-#positions{position:fixed;z-index:2;left:max(var(--e),var(--safe-l));top:calc(var(--e) + clamp(62px,7.4vw,100px) + 118px);width:clamp(170px,17vw,228px);background:var(--pan);border-radius:4px;overflow:hidden;font-size:16px;line-height:1.25;pointer-events:none}.cinematic #positions{visibility:hidden}
+#positions{position:fixed;z-index:2;left:max(var(--e),var(--safe-l));top:calc(var(--e) + clamp(62px,7.4vw,100px) + 118px);width:clamp(206px,18.5vw,240px);background:var(--pan);border-radius:4px;overflow:hidden;font-size:16px;line-height:1.25;pointer-events:none}.cinematic #positions{visibility:hidden}
 /* presentación durante la cuenta atrás */
 #salida{position:absolute;left:50%;bottom:var(--e);transform:translateX(-50%);width:max-content;max-width:min(640px,calc(100vw - 2*var(--dw) - 90px));background:var(--pan);border-radius:4px;padding:14px 20px;text-shadow:none}#salida h2{font-size:clamp(20px,2vw,28px)}#salO{font-size:17px;font-weight:600;margin-top:5px}#salida .teclas{margin-top:12px;grid-template-columns:repeat(2,auto)}body:has(#salida:not([hidden])) #bufa{visibility:hidden}
 .teclas{list-style:none;padding:0;display:grid;gap:8px 22px;align-content:start;font-size:16px;font-weight:600}.teclas li{display:flex;align-items:center;gap:10px}.teclas span{display:flex;gap:4px;min-width:62px}.teclas kbd{min-width:28px;text-align:center;padding:2px 7px;font-size:15px;background:var(--paper);color:var(--ink)}
@@ -202,7 +202,7 @@ html.t #salida{max-width:min(330px,40vw);padding:9px 14px;bottom:14px}html.t #sa
   html.t #puesto{left:var(--e);top:104px}html.t .corre #map,html.t.online #map{top:158px}html.t #positions{top:calc(var(--safe-t) + var(--e) + 156px)}
   html.t #salida{max-width:none;bottom:290px}
 }
-@media(max-width:620px){#positions{width:150px;font-size:14px}}
+@media(max-width:620px){#positions{width:172px;font-size:14px}}
 #pause .col button,#end .col button{min-height:44px}
 @media(max-height:560px){#end header{margin-bottom:8px}#ep{font-size:58px}#end h2{font-size:32px}#results li{padding:3px 10px;font-size:16px}#es{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-bottom:9px}#es div{padding:2px 0;font-size:14.5px}#end .col{grid-template-columns:repeat(3,minmax(0,1fr))}#end .col button{font-size:15px;padding:6px 8px}#end{width:min(640px,96vw)}}
 /* color de cada rival, el mismo en el coche, el mapa y la lista */
@@ -211,3 +211,13 @@ html.t #salida{max-width:min(330px,40vw);padding:9px 14px;bottom:14px}html.t #sa
 dialog .col [data-d=go],#end .col [data-d=again]{background:var(--km);color:var(--ink);font-weight:900}@media(hover:hover){dialog .col [data-d=go]:hover,#end .col [data-d=again]:hover{background:#ffcf47}}
 #salida .teclas{gap:9px 26px}#salida .teclas li{white-space:nowrap}
 body:has(#salida:not([hidden])) #dmg{visibility:hidden}
+
+/* Superpoderes: el botón es también la barra de carga */
+#bufa.poder{background:linear-gradient(90deg,var(--red) calc(var(--k,0)*100%),var(--pan) 0);color:#fff;overflow:hidden}
+#bufa.poder.lista{background:var(--km);color:var(--ink);animation:lista 1s ease-in-out infinite alternate}
+#bufa.poder.puesto{background:linear-gradient(90deg,var(--km) calc(var(--k,0)*100%),var(--pan) 0);color:#fff;text-shadow:0 1px 3px #000}
+@keyframes lista{to{box-shadow:0 0 0 5px #f3b81c66}}
+.puestos li.poder{box-shadow:inset 5px 0 var(--red)}
+.puestos li.spm i::before{content:"SPM";margin-right:6px;padding:0 5px;border-radius:3px;background:#ff8a12;color:#111;font-size:.72em;font-weight:900;font-style:italic;vertical-align:.1em;animation:sirena .6s steps(2) infinite}
+@keyframes sirena{50%{background:#f4f2ec}}
+@media(prefers-reduced-motion:reduce){#bufa.poder.lista,.puestos li.spm i::before{animation:none}}
