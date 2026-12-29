@@ -27,8 +27,30 @@ export class Hud {
     const L0 = Math.abs(this.s.b - this.s.a), done = Math.max(0, Math.min(L0, (pr.s - this.s.a) * opt.dir)); $('prog').firstElementChild.style.width = (done / L0) * 100 + '%'; $('kms').textContent = G.free ? G.zone || '' : `${(done / 1000).toFixed(1).replace('.', ',')} / ${(L0 / 1000).toFixed(1).replace('.', ',')} km`
     for (const p of this.stops) if (!this.seen.has(p.n) && Math.hypot(p.x - c.p[0], p.z - c.p[2]) < 25) { this.seen.add(p.n); $('place').textContent = p.n; $('place').className = 'on'; this.pt = 3.2 }
     if (G.free) this.follow(c); else this.track(c)
+    if (this.rivals?.length) this.markRivals(c,G.free)
     if (opt.cam !== 'in') this.dash(c, G.spec, opt)
     const w = $('dmg').querySelectorAll('rect'), col = (v) => (v > 0.66 ? '#ff4a3a' : v > 0.25 ? '#ffb43a' : '#ffffffc0'); c.wheels.forEach((q, i) => (w[i].style.fill = q.broken ? '#ff4a3a' : q.flat ? '#ffb43a' : '#ffffffc0')); $('db').style.fill = col(Math.max(c.damage, 1 - c.health.engine))
+  }
+  markRivals(c,free) {
+    const m=this.m, [x,z]=free?[150,150]:this.pj(c.p[0],c.p[2])
+    m.save()
+    const used=[[x,z]]
+    for (const r of this.rivals) {
+      let [u,v]=free?[150+.36*(r.x-c.p[0]),150+.36*(r.z-c.p[2])]:this.pj(r.x,r.z)
+      const angle=Math.atan2(r.z-c.p[2],r.x-c.p[0])
+      const range=Math.min(135,Math.max(19,Math.hypot(u-x,v-z)))
+      if (free || Math.hypot(u-x,v-z)<19) { u=x+range*Math.cos(angle); v=z+range*Math.sin(angle) }
+      const baseX=u, baseZ=v
+      for (let i=0;i<12 && used.some(([a,b])=>Math.hypot(a-u,b-v)<16);i++) {
+        const t=angle+(i+1)*.86
+        u=Math.max(9,Math.min(291,baseX+18*Math.cos(t))); v=Math.max(9,Math.min(291,baseZ+18*Math.sin(t)))
+      }
+      used.push([u,v])
+      m.fillStyle=r.bot?'#ff7b32':'#26e1ff'
+      m.strokeStyle='#101419'; m.lineWidth=3
+      m.beginPath(); m.arc(u,v,8,0,7); m.fill(); m.stroke()
+    }
+    m.restore()
   }
   track(c) {
     const m = this.m, p = this.pj(c.p[0], c.p[2]), st = this.pj(...['x', 'z'].map((a) => this.W.way[a][Math.round(this.s.b / 2)])); m.clearRect(0, 0, 300, 300); m.lineJoin = 'round'; m.strokeStyle = '#0009'; m.lineWidth = 11; m.stroke(this.path); m.strokeStyle = '#f4f2ec'; m.lineWidth = 5; m.stroke(this.path); m.fillStyle = '#d3261c'; m.fillRect(st[0] - 7, st[1] - 7, 14, 14); m.fillStyle = '#f3b81c'; m.strokeStyle = '#111'; m.lineWidth = 3; m.beginPath(); m.arc(p[0], p[1], 10, 0, 7); m.fill(); m.stroke()

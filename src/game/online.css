@@ -19,3 +19,8 @@
 .online [data-d=again],.online #menu{display:none!important}
 @media(max-aspect-ratio:1/1) and (max-height:690px){#modes{grid-area:daily}}
 @media(pointer:coarse),(max-width:620px){#positions{font-size:11px}}
+#menu #modes #openRoom{font-size:clamp(13px,1.15vw,17px)}
+#lobby #soloRace{background:#263339;color:var(--km);border:1px solid var(--km)}
+html.t.online #map{display:block}
+html.t.online #positions{left:auto;right:var(--e);top:calc(var(--e) + 52px);max-height:30vh;line-height:1.28}
+@media(max-height:345px){html.t.online #map{width:64px;top:76px}}

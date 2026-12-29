@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0e1114">
 <link rel="stylesheet" href="src/game/ui.css?v=ocaso2">
 <link rel="stylesheet" href="src/game/daily.css?v=ocaso2">
-<link rel="stylesheet" href="src/game/online.css">
+<link rel="stylesheet" href="src/game/online.css?v=2">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -26,7 +26,7 @@
   <section id="card" class="spec"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><button id="bufm" hidden aria-pressed="false"></button></section>
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
-    <div id="modes"><a id="openDaily" href="?daily=1"><span>Reto del día</span><small id="dailyTag">3 salidas ↗︎</small></a><button id="openRoom">Multijugador</button></div>
+    <div id="modes"><a id="openDaily" href="?daily=1"><span>Reto del día</span><small id="dailyTag">3 salidas ↗︎</small></a><button id="openRoom">Multijugador · IA</button></div>
     <div class="opts">
       <label>Tramo<select id="stage"></select></label>
       <label>Sentido<select id="dir"><option value="1">A Sant Cugat</option><option value="-1">A Barcelona</option></select></label>
@@ -108,10 +108,11 @@
     <input id="nickname" required maxlength="16" minlength="2" autocomplete="nickname" placeholder="Piloto">
     <button id="connectRoom">Crear sala</button>
   </form>
+  <button id="soloRace" hidden>Correr contra 3 rivales de IA</button>
   <div id="shareRoom" hidden><input readonly aria-label="Enlace de la sala" id="invite"><button id="copyRoom">Copiar enlace</button></div>
   <p id="network" role="status"></p><ol id="gridList"></ol>
   <button id="launchRoom" hidden>Dar la salida</button>
-  <p class="rules">De 2 a 10 pilotos con el mismo coche. Sin tráfico ni choques entre jugadores. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final.</p>
+  <p class="rules">Carreras con contacto y el mismo coche. Hasta 10 amigos o 3 rivales de IA en los tramos cronometrados. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final.</p>
   <p class="rules">Solo para amigos. Quien tenga el enlace puede entrar. La conexión directa por WebRTC puede mostrar tu IP a los participantes. PeerJS gestiona la conexión.</p>
 </dialog>
 <div id="positions" hidden></div>
@@ -131,6 +132,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=salas1" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=salas2" onerror="falla()"></script>
 </body>
 </html>

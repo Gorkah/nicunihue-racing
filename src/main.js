@@ -1,4 +1,4 @@
-import { lobby, readRoom, roomURL } from './game/online.js'
+import { lobby, readRoom, roomURL } from './game/online.js?v=2'
 import { restorePosts, updateFlights } from './world/breakables.js'
 import * as T from '../lib/three.module.js'
 import { createWorld } from './world/world.js'
@@ -19,7 +19,7 @@ import { Input, bindTouch, tap } from './game/input.js?v=dedo2'
 import { Ayuda } from './game/ayuda.js'
 import { paceNotes, say, CoDriver } from './game/notes.js'
 import { dailyMode, dailyTime, invited } from './game/daily.js?v=dedo2'
-import { Hud, fmt } from './game/hud.js'
+import { Hud, fmt } from './game/hud.js?v=2'
 import { plano } from './game/plano.js'
 import { Loro } from './game/loro.js'
 const $ = (i) => document.getElementById(i), V = (...a) => new T.Vector3(...a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t
@@ -467,7 +467,7 @@ async function boot() {
     const selected = cars.querySelector('[aria-checked=true]')
     if (selected) cars.scrollLeft = selected.offsetLeft - (cars.clientWidth - selected.offsetWidth) / 2
   }
-  if (room) online = lobby(room, scene, G, start, () => audio.resume(), text => hud.msg(text, 5))
+  if (room) online = lobby(room, scene, G, W, hud, start, () => audio.resume(), text => hud.msg(text, 5))
   daily?.bind(start)
   if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get traffic() { return traffic }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ }, parts, drops, skids, paso(dt) { last = 0; tick(dt * 1000) }, bufada, polvora, place, startShot, set state(v) { state = v } }
 }

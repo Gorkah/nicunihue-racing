@@ -26,3 +26,32 @@ test('Las posiciones exigen coordenadas finitas, rotación unitaria y progreso v
     assert.equal(validPose(data),false)
   }
 })
+
+import {grid,botStep,collisions} from '../src/game/rivals.js'
+import {Car,STEP} from '../src/phys/car.js'
+import * as T from '../lib/three.module.js'
+
+const way={at:(s,u=0)=>({x:u,y:0,z:-s,tx:0,tz:-1,hw:3.5})}
+test('Parrilla separada y rivales que completan ambos sentidos',()=>{
+  for (const stage of [{a:2,b:502},{a:502,b:2}]) {
+    const slots=Array.from({length:10},(_,i)=>grid(way,stage,i))
+    for (const [i,p] of slots.entries()) for(const q of slots.slice(i+1))
+      assert.ok(Math.abs(p.s-q.s)>5 || Math.abs(p.u-q.u)>2)
+    const bot={...slots[1],side:Math.sign(slots[1].u),v:0,drift:0,pace:30,acc:4}
+    for(let i=0;i<1800;i++) assert.ok(validPose(botStep(bot,way,stage,1/60,false,[])))
+    assert.equal(bot.s,stage.b)
+  }
+})
+test('Una embestida deforma el coche y transfiere impulso al rival',()=>{
+  const world={ground(){},obstacles:()=>({circles:[],segs:[]})},spec=CARS[0]
+  const c=new Car(spec,world), contacts=collisions(world,spec)
+  c.repair()
+  const rival={car:new T.Group(),bot:true,v:0,dir:1,drift:0}
+  rival.car.position.z=-spec.dim[2]-.1
+  contacts.add(rival)
+  c.v[2]=-22
+  for(let i=0;i<35;i++) c.step(STEP)
+  assert.ok(c.damage>0 && rival.v>0 && c.v[2]>-21)
+  contacts.clear()
+  assert.equal(world.obstacles(0,0).boxes,undefined)
+})
