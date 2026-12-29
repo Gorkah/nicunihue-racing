@@ -1,3 +1,4 @@
+import { Escort, ram } from './escort.js'
 // Tráfico de todos los mapas: coches a paso tranquilo y autobuses que salen de la parada, repartidos al azar en cada salida.
 // Los que quedan atrás vuelven a aparecer más adelante, siempre fuera de la vista.
 // Circulan sobre el eje del recorrido; al recibir un golpe pasan a ser un cuerpo suelto que resbala, se para y pone las luces de avería.
@@ -86,6 +87,7 @@ export class Traffic {
   }
   // reparte los vehículos al azar. `from`: metro de la salida. Cada vez cambian cuántos, cuáles, dónde, en qué sentido y a qué velocidad
   reset(mode, dir, on = true, from = dir > 0 ? 0 : this.W.way.L) {
+    this.escort = new Escort()
     const { W } = this, S = W.streets, free = !!S && mode === S.free, R = W.way, L = R.L; this.time = 0; this.ev.length = 0; this.mode = mode; this.dir = dir; this.free = free; this.ways = free ? [W.road, ...S.routes.filter((q) => !q.narrow), ...(S.albaRoute ? [S.albaRoute] : [])] : [R]; this.stops = new Map(this.ways.map((q) => [q, this.stopsOn(q)])); this.on = on && !this.off
     // en recorridos largos se reparte lo que hay por delante y se va reponiendo; en los cortos, toda la vuelta
     this.span = free ? 0 : L > 2600 || !this.ring(R) ? min(VIEW, L / 2 - 60) : 0; const len = this.span || L - 200, mix = (l) => l.map((q) => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), cars = mix(this.list.filter((c) => !c.bus)), buses = this.list.filter((c) => c.bus)
@@ -132,7 +134,7 @@ export class Traffic {
     for (const c of this.list) { if (!c.on) { if (c.lost) c.lost = !this.move(c, ps, o, foes); continue } const a = this.along(c.s - ps), rest = this.ring(R) ? 1e9 : this.left(c), d = hypot(c.x - o[0], c.z - o[2]), end = (rest < 75 && c.v < 0.2) || (rest < 230 && d > 260); // cerca de los extremos, fuera antes de que se vea la cola
       if ((d > SEEN - 40 && (a < -260 || a > this.span + 260)) || (end && d > 120)) c.lost = !this.move(c, ps, o, foes) }
   }
-  heal(c) { c.hop = c.vy = c.tum = c.rep = 0; c.land = false; c.oy = 0; c.lame = 0; c.over = null; c.rev = c.fin = false; c.jam = c.stuck = c.give = 0; c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
+  heal(c) { c.guard = false; c.target = null; c.hop = c.vy = c.tum = c.rep = 0; c.land = false; c.oy = 0; c.lame = 0; c.over = null; c.rev = c.fin = false; c.jam = c.stuck = c.give = 0; c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
   hw(c) { return c.R0.at(c.s, 0, tmp).hw }
   lane(c) { const h = this.hw(c); return c.dir * (min(h * 0.5, 2.3) + (c.off0 || 0)) }
   kerb(c) { return c.dir * (this.hw(c) - 1.42) }
@@ -140,12 +142,26 @@ export class Traffic {
   // (x, z ya las ha movido la física en los coches cercanos)
   pin(c) { const R = c.R0, h = c.spec.wb / 2, a = R.at(mod(c.s + c.dir * h, R.L), c.u, A), b = R.at(mod(c.s - c.dir * h, R.L), c.u - (c.du || 0) * c.spec.wb, B); c.x = (a.x + b.x) / 2; c.z = (a.z + b.z) / 2; const y = atan2(b.x - a.x, b.z - a.z); c.turn = ang(y - c.yaw); c.yaw = y; if (c.bus) { c.x += Math.sin(y) * 0.24; c.z += Math.cos(y) * 0.24 } if (c.oy) { c.x += c.ox; c.z += c.oz; c.yaw = y + c.oy } c.px = c.x; c.pz = c.z; c.py = c.yaw; c.y = (a.y + b.y) / 2; c.frame() }
   // un paso de física, solo para lo que el jugador puede tocar
-  step(dt) { for (const c of this.list) if (c.on && (c.near || c.loose)) c.step(dt, this.W) }
+  step(dt) {
+    for (const c of this.list) if (c.on && (c.near || c.loose)) {
+      if (c.guard && !c.loose) ram(c)
+      c.step(dt, this.W)
+    }
+  }
   // decide velocidad y carril una vez por fotograma. `others`: coches con física propia (jugador y patrulla)
-  update(dt, player, foe, seen) {
+  update(dt, player, foe, seen, bills) {
     this.time += dt; const oth = [player]; const foes = foe ? (foe.units || [foe]).filter((q) => q.state !== 'off' && (q.live > 0 || q.dist < 400)) : [], hunt = foes.filter((q) => q.state === 'chase'); for (const q of foes) oth.push(q.c); this.renew(player.origin(), foes)
+    if (bills && this.escort.update(player,this.list,bills,hunt)) this.ev.push({escort:true})
     for (const c of this.list) {
       if (!c.on) continue; const R = c.R0, o = player.origin(), gone = hypot(o[0] - c.x, o[2] - c.z); c.dist = gone; c.near = gone < 40 || foes.some((q) => q.near && hypot(q.c.p[0] - c.x, q.c.p[2] - c.z) < 30); c.t = (c.t || 0) + dt
+      if (c.guard && bills && (!c.loose || c.rest > .8)) {
+        c.loose=false
+        c.rest=c.dv=0
+        c.bump(this.fixed(c.x,c.z))
+        this.escort.drive(c,player,dt)
+        this.show(c,dt,seen)
+        continue
+      }
       if (c.loose) {
         c.bump(this.fixed(c.x, c.z)); if (c.hp && c.hv > 2.5) this.dent(c); c.hp = null; c.hv = 0; c.stopOn = true; c.blink = c.rest > 0.4 || hypot(c.vx, c.vz) < 3 ? 3 : 0
         if (c.rest > 3.2) { const X = o[0] - c.x, Z = o[2] - c.z, l = c.spec.dim[2] / 2; if (gone > l + 3.4 || X * c.box.fx + Z * c.box.fz < -l - 1.6) this.recover(c) }
@@ -171,7 +187,7 @@ export class Traffic {
       }
       // hueco por delante: otros vehículos y los coches con física
       let face = false, back = false, tail = 1e9, nose = false; const fx = c.box.fx, fz = c.box.fz, half = c.spec.dim[2] / 2, ahead = (x, y, z, l, vx, vz, W) => { if (abs(y - c.y) > 2.8) return; const X = x - c.x, Z = z - c.z, a = X * fx + Z * fz, u = abs(Z * fx - X * fz); if (a < 0 || a > 34 || u > (c.spec.dim[0] + W) / 2 + 0.25 + a * 0.012) return; const g = a - half - l / 2, w = vx * fx + vz * fz; want = min(want, max(0, w > 0 ? w + (g - 5) * 0.5 : (g - 5 + w * 1.2) * 0.45)) }
-      for (const q of this.list) if (q.on && q !== c) if (q.R0 === R && !q.loose) { // por la misma calle se mide a lo largo de ella, que en las curvas no es lo mismo que en línea recta
+      for (const q of this.list) if (q.on && q !== c) if (q.R0 === R && !q.loose && !q.guard) { // por la misma calle se mide a lo largo de ella, que en las curvas no es lo mismo que en línea recta
         const a = mod((q.s - c.s) * c.dir, R.L), lap = abs(q.u - c.u) < (c.spec.dim[0] + q.spec.dim[0]) / 2 + 0.15, len = half + q.spec.dim[2] / 2; if (lap && R.L - a < 40) tail = min(tail, R.L - a - len); if (a > 60 || q === c.over || !lap) continue; const g = a - len; want = min(want, max(0, q.dir === c.dir ? q.v + (g - (q.bus && (q.phase === 'wait' || q.phase === 'in' || q.v < 2) ? 11.5 : 5)) * 0.5 : (g - (q.over ? 24 : 5)) * 0.4)); if (q.dir !== c.dir && g < 12) face = true; if (q.dir === c.dir && q.rev && g < 7) back = true } else { ahead(q.x, q.y, q.z, q.spec.dim[2], q.vx, q.vz, q.spec.dim[0]); if (this.free && !q.loose && this.yields(c, q, dt)) want = min(want, sqrt(3 * max(0, this.cut - half - q.spec.dim[0] / 2 - 1.5))) } for (const q of oth) { const p = q.origin(), X = p[0] - c.x, Z = p[2] - c.z, a = X * fx + Z * fz; ahead(p[0], p[1], p[2], q.spec.dim[2], q.v[0], q.v[2], q.spec.dim[0]); if (a > 0 && a < half + q.spec.dim[2] / 2 + 6 && abs(Z * fx - X * fz) < (c.spec.dim[0] + q.spec.dim[0]) / 2 + 0.3 && hypot(q.v[0], q.v[2]) < 1.2) nose = true }
       // con la patrulla detrás a toda prisa, se arrima
       if (hunt.length && !c.bus) { if (hunt.some((q) => hypot(q.c.p[0] - c.x, q.c.p[2] - c.z) < 60)) { c.u1 = c.dir * (this.hw(c) - 0.95); want = min(want, 5); c.blink = 1 } else c.blink = 0 } else if (!c.bus) c.blink = 0
