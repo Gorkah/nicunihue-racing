@@ -32,7 +32,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   let done = 0; const tick = (p) => p.then((v) => (progress(++done / 26), v)), tl = new T.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   const tex = (u, srgb = true, rep = true) => tick(tl.loadAsync(u)).then((t) => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; return t })
   const A = 'assets/', D = map ? `data/${map}/` : 'data/', S = campus ? D : 'data/', [rb, gb, nb, fb, tb, W, o0, o1, o2, o3, far, floor, floorN, rock, rockN, asphalt, asphaltN, g0, g1, g2, hdr] = await Promise.all([...[D + 'road.bin', D + 'terrain.bin', D + 'near.bin', S + 'far.bin', D + 'trees.bin'].map((f) => tick(bin(f))), tick(fetch(D + 'world.json').then((r) => r.json())), ...['00', '10', '01', '11'].map((k) => tex(`${S}orto_${k}.webp`, true, false)), tex(S + 'orto_far.webp', true, false), tex(A + 'forest_floorDiffuse.webp'), tex(A + 'forest_floornor_gl.jpg', false), tex(A + 'rock_face_03Diffuse.webp'), tex(A + 'rock_face_03nor_gl.webp', false), tex(A + 'asphalt_02Diffuse.webp'), tex(A + 'asphalt_02nor_gl.jpg', false), tex(A + 'grass_medium_01.webp', true, false), tex(A + 'shrub_04.webp', true, false), tex(A + 'shrub_02.webp', true, false), tick(new RGBELoader().loadAsync(A + 'sky.hdr'))])
-  const [det, vida, car, niv, carb, alba, patch, detailMap, surface, land] = campus ? await Promise.all([...['detall', 'vida', 'carrers', 'nivells'].map((f) => fetch(`${D}${f}.json`).then((r) => r.json())), bin(D + 'carrers.bin'), fetch(D+'alba.json').then(r=>r.json()), bin(D+'alba.bin'),fetch(D+'alba-detall.json').then(r=>r.json()),bin(D+'alba-firme.bin'),tl.loadAsync(D+'alba-sols.webp')]) : [], sols = campus && (await tl.loadAsync(D + 'sols.webp'))
+  const [det, vida, car, niv, carb, alba, patch, detailMap, surface, land, races] = campus ? await Promise.all([...['detall', 'vida', 'carrers', 'nivells'].map((f) => fetch(`${D}${f}.json`).then((r) => r.json())), bin(D + 'carrers.bin'), fetch(D+'alba.json').then(r=>r.json()), bin(D+'alba.bin'),fetch(D+'alba-detall.json').then(r=>r.json()),bin(D+'alba-firme.bin'),tl.loadAsync(D+'alba-sols.webp'),fetch(D+'alba-routes.json').then(r=>r.json())]) : [], sols = campus && (await tl.loadAsync(D + 'sols.webp'))
   const t = { orto: [o0, o1, o2, o3], far, floor, floorN, rock, rockN, asphalt, asphaltN, wet: { value: 0 } }
   hdr.mapping = T.EquirectangularReflectionMapping; scene.background = hdr; scene.backgroundRotation.y = scene.environmentRotation.y = 0; scene.environment = hdr
   // posición real del sol dentro del cielo HDR
@@ -42,7 +42,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   const road = new Road(rb, campus || extra, extra), terrain = new Terrain(gb, nb, fb, road), obs = new Obstacles(), step = () => new Promise((r) => setTimeout(r))
   let detail, streets, shut
   if (campus) {
-    prepareAlba(terrain,car,W,patch)
+    prepareAlba(terrain,car,W,patch,races)
     road.junctions = W.junctions; road.streets = car.net; terrain.levels = new Levels(niv, W.buildings)
     shut = roundabouts(scene, road, obs, t, car.stubs)
   }

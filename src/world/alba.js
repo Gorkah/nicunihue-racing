@@ -34,7 +34,14 @@ function bridge(terrain,k,obs) {
   }
 }
 
-export function prepareAlba(terrain,car,world,patch) {
+export function prepareAlba(terrain,car,world,patch,races) {
+  for(const race of races){
+    race.y=race.k.map((_,i)=>{
+      const x=race.p[i*3]-X,z=race.p[i*3+1]-Z
+      return onBridge(x,z)?deck(z):0
+    })
+    car.routes.push(race)
+  }
   const view=new DataView(patch)
   for(let o=4;o<patch.byteLength;o+=2182){
     const i=view.getUint16(o,true),j=view.getUint16(o+2,true)

@@ -39,6 +39,17 @@ const MAPS = {
 }
 // una subida no tiene sentido horario, y los que se cruzan por encima de sí mismos, tampoco
 const SENSE = { 9: ['Campus UAB', 'Stradivarius HQ'], 12: ['Normal', 'Inverso'], 14: ['Subida', 'Bajada'], 16: ['Normal', 'Inverso'] }
+// Los tramos locales se añaden al final para conservar los índices del reto diario.
+const albaStages = [
+  ['Circuit · Avinguda de la Ciència',2266], ['Circuit · Stradivarius',1512], ['Circuit · Sener i ALBA',1610],
+  ['Sprint · Pont de la UAB',1300,'Al Sincrotró','Al campus'],
+  ['Sprint · Creu Casas',1206,'A la BP-1413','A Stradivarius'],
+  ['Sprint · BP-1413',1854,'Al Castell','A Sant Cugat']
+]
+albaStages.forEach(([name,length,to,from], i) => {
+  SENSE[STAGES.length] = to ? [to,from] : ['Normal','Inverso']
+  STAGES.push([name,to?22:2,to?-22:-2,length,'uab',12+i])
+})
 const sense = (i) => SENSE[i] || MAPS[mapOf(i)].dirs
 const daily = await dailyMode(STAGES, CARS, (i, d) => sense(i)[d > 0 ? 0 : 1])
 const asked = new URLSearchParams(location.search).get('map') || '', map = daily ? mapOf(daily.setup?.stage) : Object.hasOwn(MAPS, asked) ? asked : '', campus = map === 'uab'

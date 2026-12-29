@@ -100,3 +100,5 @@ Para reconstruir la extensión desde la raíz con NumPy, SciPy y Shapely, conser
 El relieve se suaviza y ajusta en los accesos del puente y las explanadas. Las alturas y acabados de los edificios, los enlaces cortos, el mobiliario y la vegetación son aproximaciones en `src/world/alba.js`.
 
 Después ejecuta `python3 tools/alba_detall.py CARPETA` con Shapely 2.1 y Pillow. Conserva juntos `alba-detall.json`, `alba-firme.bin` y `alba-sols.webp`. El binario contiene cuatro pares de recuentos de vértices y triángulos, las cuatro mallas y un byte por vértice de asfalto con la distancia al borde.
+
+Para regenerar los tres circuitos y los tres sprints del Parc, ejecuta `python3 tools/alba_routes.py` después de `tools/alba.py`. Los índices de vía corresponden al orden de `alba.json`. Un índice negativo invierte el sentido de la vía. El generador suaviza los giros, muestrea el eje cada dos metros y cierra las salidas laterales. El juego asigna la cota del puente al cargar la ruta. Los recorridos ocupan los puestos 23 a 28 del menú interno y quedan fuera del sorteo diario.

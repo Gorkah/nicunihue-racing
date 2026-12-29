@@ -57,3 +57,23 @@ test('Las cuatro mallas del Parc encajan en el binario y tienen índices válido
     assert.ok(Math.hypot(loop.p[i]-loop.p[j],loop.p[i+1]-loop.p[j+1])<2.2)
   }
 })
+
+test('Tres circuitos y tres sprints con salida despejada y vallas fuera del eje', () => {
+  const routes=JSON.parse(readFileSync(new URL('../data/uab/alba-routes.json',import.meta.url)))
+  const menu=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
+  assert.equal(routes.length,6)
+  routes.forEach(({name,p,k,open,close},i)=>{
+    assert.equal(open,i>=3)
+    assert.equal(p.length,k.length*3)
+    assert.ok(menu.includes(`['${name}',${2*(k.length-Number(open))}`))
+    assert.ok(close.length>0)
+    for(let j=0;j<p.length;j+=3){
+      const x=p[j],z=p[j+1],next=(j+3)%p.length
+      if(next || !open)assert.ok(Math.hypot(x-p[next],z-p[next+1])<2.1,name)
+      for(const [a,b,u,v] of close){
+        const dx=u-a,dz=v-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+        assert.ok(Math.hypot(x-a-dx*t,z-b-dz*t)>5.9,name)
+      }
+    }
+  })
+})
