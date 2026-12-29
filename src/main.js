@@ -44,7 +44,8 @@ const albaStages = [
   ['Circuit · Avinguda de la Ciència',2266], ['Circuit · Stradivarius',1512], ['Circuit · Sener i ALBA',1610],
   ['Sprint · Pont de la UAB',1300,'Al Sincrotró','Al campus'],
   ['Sprint · Creu Casas',1206,'A la BP-1413','A Stradivarius'],
-  ['Sprint · BP-1413',1854,'Al Castell','A Sant Cugat']
+  ['Sprint · BP-1413',1854,'Al Castell','A Sant Cugat'],
+  ['Gran Circuit · UAB + Alba',9068]
 ]
 albaStages.forEach(([name,length,to,from], i) => {
   SENSE[STAGES.length] = to ? [to,from] : ['Normal','Inverso']

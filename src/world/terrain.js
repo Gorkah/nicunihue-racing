@@ -51,6 +51,7 @@ export class Terrain {
     let nx = (h - hx) / e, nz = (h - hz) / e; const l = 1 / Math.hypot(nx, 1, nz); g.h = h; g.n[0] = nx * l; g.n[1] = l; g.n[2] = nz * l
     if (r.ring) g.surf = 0
     else { const a = r.d < 40 ? Math.abs(r.u) - this.road.lerp(this.road.w, r.i, r.f) / 2 : 9; g.surf = a < 0.15 || ((r.d > 7 || this.road.side) && this.paved?.(x, z)) ? 0 : a < 1.3 ? 1 : 2 }
+    if (g.surf && this.tourJoin?.(x,z)) g.surf = 0
     // textura fina del firme para suspensión y sonido
     const rg = [0.0011, 0.006, 0.02][g.surf]
     g.bump = rg * (Math.sin(x * 5.1 + z * 2.3) + Math.sin(z * 7.7 - x * 3.1) * 0.7 + Math.sin(x * 1.3 + z * 1.9) * 1.6)

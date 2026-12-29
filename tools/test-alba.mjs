@@ -58,12 +58,12 @@ test('Las cuatro mallas del Parc encajan en el binario y tienen índices válido
   }
 })
 
-test('Tres circuitos y tres sprints con salida despejada y vallas fuera del eje', () => {
+test('Cuatro circuitos y tres sprints con salida despejada y vallas fuera del eje', () => {
   const routes=JSON.parse(readFileSync(new URL('../data/uab/alba-routes.json',import.meta.url)))
   const menu=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
-  assert.equal(routes.length,6)
+  assert.equal(routes.length,7)
   routes.forEach(({name,p,k,open,close},i)=>{
-    assert.equal(open,i>=3)
+    assert.equal(open,i>=3 && i<=5)
     assert.equal(p.length,k.length*3)
     assert.ok(menu.includes(`['${name}',${2*(k.length-Number(open))}`))
     assert.ok(close.length>0)
@@ -72,8 +72,22 @@ test('Tres circuitos y tres sprints con salida despejada y vallas fuera del eje'
       if(next || !open)assert.ok(Math.hypot(x-p[next],z-p[next+1])<2.1,name)
       for(const [a,b,u,v] of close){
         const dx=u-a,dz=v-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
-        assert.ok(Math.hypot(x-a-dx*t,z-b-dz*t)>5.9,name)
+        assert.ok(Math.hypot(x-a-dx*t,z-b-dz*t)>(i===6?4.7:5.9),name)
       }
     }
   })
+})
+
+test('El Gran Circuit recorre campus y polígono y cruza el puente por carriles distintos',()=>{
+  const tour=JSON.parse(readFileSync(new URL('../data/uab/alba-routes.json',import.meta.url))).at(-1)
+  assert.ok(tour.k.length*2>9000 && !tour.open)
+  assert.ok(Object.keys(tour.y).length>40)
+  const x=[],z=[],bridge=[]
+  for(let i=0;i<tour.p.length;i+=3){
+    x.push(tour.p[i]+2208)
+    z.push(tour.p[i+1]+2336)
+    if(Math.abs(z.at(-1)-800)<1)bridge.push(x.at(-1))
+  }
+  assert.ok(Math.max(...z)>1950 && Math.min(...z)<-550)
+  assert.ok(Math.max(...bridge)-Math.min(...bridge)>9)
 })

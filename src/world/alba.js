@@ -35,10 +35,17 @@ function bridge(terrain,k,obs) {
 }
 
 export function prepareAlba(terrain,car,world,patch,races) {
+  // Los bordes de la máscara del campus dejan huecos al empalmar las calles.
+  // Limitar la corrección a los tres enlaces y al modo de la vuelta completa.
+  const tourMode=car.routes.length+races.length
+  terrain.tourJoin=(x,z)=>terrain.tourActive===tourMode && (
+    ((z-Z-662)**2<36 && ((x-X-91)**2<10 || (x-X-76)**2<10)) ||
+    (x-X-52)**2+(z-Z-651)**2<10 ||
+    (x-X+566)**2+(z-Z-374)**2<12)
   for(const race of races){
     race.y=race.k.map((_,i)=>{
       const x=race.p[i*3]-X,z=race.p[i*3+1]-Z
-      return onBridge(x,z)?deck(z):0
+      return onBridge(x,z)?deck(z):race.y?.[i] || 0
     })
     car.routes.push(race)
   }
