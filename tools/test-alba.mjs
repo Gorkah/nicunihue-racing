@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+const read = file => readFileSync(new URL('../data/uab/alba.' + file, import.meta.url))
+test('Parc de l’Alba conserva las fachadas y las dos calzadas del puente', () => {
+  const {roads, buildings} = JSON.parse(read('json'))
+  for (const key of ['stradivarius','sener','natura','castell']) {
+    const p = buildings[key]
+    assert.ok(p.length >= 4)
+    assert.deepEqual(p[0], p.at(-1))
+  }
+  for (const z of [720,800,875]) {
+    const offsets = []
+    for (const [name,,p] of roads) {
+      if (name !== 'Avinguda de la Ciència') continue
+      for (let i=1;i<p.length;i++) {
+        const [x0,z0]=p[i-1], [x1,z1]=p[i]
+        if ((z0>z) === (z1>z)) continue
+        offsets.push(x0+(x1-x0)*(z-z0)/(z1-z0) - (90+(z-713)*0.135))
+      }
+    }
+    for (const dir of [-1,1]) assert.ok(offsets.some(x=>x*dir>3 && x*dir<9))
+  }
+})
+test('El relieve del Parc de l’Alba no tiene grietas entre teselas', () => {
+  const bin=read('bin'), points=new Map()
+  assert.equal(bin.length,4+2182*bin.readUInt32LE(0))
+  assert.equal(bin.readUInt32LE(0),500)
+  for(let o=4;o<bin.length;o+=2182) {
+    const x=bin.readUInt16LE(o)*32, z=bin.readUInt16LE(o+2)*32
+    for(let i=0;i<33;i++) for(const j of [0,32]) for(const [a,b] of [[i,j],[j,i]]) {
+      const key=(x+a)+','+(z+b), h=bin.readUInt16LE(o+4+2*(33*b+a))
+      if(points.has(key)) assert.equal(h,points.get(key),key)
+      points.set(key,h)
+    }
+  }
+})

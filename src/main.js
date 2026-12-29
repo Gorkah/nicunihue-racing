@@ -38,7 +38,7 @@ const MAPS = {
   uab: { name: 'Campus de la UAB', road: 'UAB', from: 'Campus de Bellaterra', dirs: ['Horario', 'Antihorario'], key: 'uab2.' }
 }
 // una subida no tiene sentido horario, y los que se cruzan por encima de sí mismos, tampoco
-const SENSE = { 12: ['Normal', 'Inverso'], 14: ['Subida', 'Bajada'], 16: ['Normal', 'Inverso'] }
+const SENSE = { 9: ['Campus UAB', 'Stradivarius HQ'], 12: ['Normal', 'Inverso'], 14: ['Subida', 'Bajada'], 16: ['Normal', 'Inverso'] }
 const sense = (i) => SENSE[i] || MAPS[mapOf(i)].dirs
 const daily = await dailyMode(STAGES, CARS, (i, d) => sense(i)[d > 0 ? 0 : 1])
 const asked = new URLSearchParams(location.search).get('map') || '', map = daily ? mapOf(daily.setup?.stage) : Object.hasOwn(MAPS, asked) ? asked : '', campus = map === 'uab'
@@ -59,7 +59,9 @@ if (!STAGES[opt.stage] || mapOf(opt.stage) !== map) opt.stage = STAGES.findIndex
 document.title = 'Nicunihue Racing — ' + MAPS[map].name
 document.querySelector('.km b').textContent = MAPS[map].road
 document.querySelector('.km span').textContent = MAPS[map].from
-function senses() { sense(opt.stage).forEach((t, i) => ($('dir').options[i].text = t)) }
+function senses() {
+  $('dir').parentNode.firstChild.textContent = isFree() ? 'Salida' : 'Sentido'
+  sense(opt.stage).forEach((t, i) => ($('dir').options[i].text = t)) }
 // recorrido vallado del campus que toca: 0 el circuito, 1… los demás
 const fenced = () => (isFree() ? W.streets.free : STAGES[opt.stage][5])
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, traffic = null, state = 'load', scaleQ = 1, acc = 0, archs = []
@@ -89,7 +91,13 @@ async function setCar(id) {
   if (G) { G.m.cabin && (G.m.cabin.steer.rotation.z = 0); scene.remove(G.m.root) } const c = new Car(spec, W); c.repair(); dent(c); G = { ...(G || {}), spec, m, c, dirt: 0, shield: null, whirl: 0, fire: 0 }; m.def.update(c.lattice); m.def.u.dirt.value = 0; scene.add(m.root); env.attach(m.root); place(); envDirty = 2; paintUI(); if (audio.ctx) audio.start(spec).catch(console.warn)
 }
 const stage = () => { const [n, a, b] = STAGES[opt.stage], B = b < 0 ? W.way.L + b : b; return opt.dir > 0 ? { n, a, b: B } : { n, a: B, b: a } }
-function pose(s, dir) { const lane = dir * Math.max(0, W.way.at(s, 0, {}).hw * 0.45), p = W.way.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0, p.y + 0.6); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
+function pose(s, dir) {
+  if (isFree() && dir < 0) {
+    const x=-2208+150, z=-2336+1190, g={n:[0,1,0]}
+    W.ground(x,z,g,0)
+    return {x,y:g.h,z,yaw:Math.atan2(-.139,-1),n:g.n}
+  }
+  const lane = dir * Math.max(0, W.way.at(s, 0, {}).hw * 0.45), p = W.way.at(s, lane, {}), yaw = Math.atan2(-p.tx * dir, -p.tz * dir), g = { n: [0, 1, 0] }; W.ground(p.x, p.z, g, 0, p.y + 0.6); return { x: p.x, y: g.h, z: p.z, yaw, n: [...g.n] } }
 function place() { restorePosts(W.obs); endShot(); $('pursuit').hidden = true; if (campus) W.mode(fenced()); const s = stage(), p = pose(s.a, opt.dir), c = G.c; traffic?.reset(campus ? fenced() : 0, opt.dir, !!+opt.traffic, s.a); c.reset(p.x, p.y, p.z, p.yaw, p.n); c.repair(); dent(c); c.frozen = true; c.revving = false; G.fault = false; hud.alarm(false); bufada(mode() && !!opt[mode().opt], true); c.assist = +opt.assist; c.auto = !!+opt.gearbox; G.m.def.update(c.lattice); skids.clear(); drops.bill.clear(); drops.coil.clear(); G.offTrack = 0; G.prevS = s.a; for (const a of archs) scene.remove(a); const title = STAGES[opt.stage][0].toUpperCase(); archs = campus && !W.way.open ? (isFree() ? [] : [arch(W.way, 0, opt.stage === 4 ? title + ' · META' : title, '#007750')]) : [arch(W.way, s.a + 8 * opt.dir, 'SALIDA · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), campus ? '#007750' : '#d3261c'), arch(W.way, s.b, 'META · ' + (campus ? title : MAPS[map].arc ?? MAPS[map].name.toUpperCase()), '#14181b')]; for (const a of archs) scene.add(a); W.obs.m.forEach((q) => q.circles.forEach((o) => (o.gone = false))); spm?.reset(opt.dir, isFree()) }
 // ---------- menú ----------
 const power = (s) => s.hp || Math.round(Math.max(...s.torque.map(([r, t]) => (r * t) / 7023.5)))
@@ -137,7 +145,7 @@ function menuUI() {
 }
 function toMenu() { clearTouch(); state = 'menu'; document.body.className = 'menu'; $('menu').hidden = !!daily; $('hud').hidden = true; pads(); awake?.release().catch(() => {}); awake = null; co.stop(); weather(); place(); best(); G.seat = false; $('seat').textContent = 'Ver interior' }
 async function start() {
-  audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; settle(); document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); G.aid = null; G.still = 0; document.body.className = G.free ? 'race free' : 'race'; if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg('Explora el campus a tu aire', 3.5); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam); pads(); $('pads').classList.add('tip')
+  audio.start(G.spec).catch((e) => console.warn('Sin sonido:', e)); $('menu').hidden = true; $('hud').hidden = false; settle(); document.activeElement?.blur(); place(); const s = stage(); G.free = campus && isFree(); G.km = 0; G.notes = G.free ? [] : paceNotes(W.way, s.a, s.b, opt.dir); G.ni = 0; G.spoken = -1; G.t = 0; G.pen = 0; G.cd = 4.2; G.cdn = 9; G.splits = []; G.sp = [0.25, 0.5, 0.75].map((f) => s.a + (s.b - s.a) * f); G.stage = s; G.best = daily ? null : store.get(key()); daily?.begin(G); G.wrong = 0; G.top = 0; G.breakAt = breakIn(); G.bufaUsed = G.modeOn; $('bufa').hidden = !mode(); $('bufa').firstElementChild.textContent = mode()?.name || ''; G.dirt = 0; G.m.def.u.dirt.value = 0; hud.reset(s, opt.dir); state = 'count'; weather(); G.aid = null; G.still = 0; document.body.className = G.free ? 'race free' : 'race'; if (G.free) { state = 'race'; G.c.frozen = G.c.revving = false; hud.msg(opt.dir < 0 ? 'Parc de l’Alba' : 'Explora el campus a tu aire', 2); if (G.c.tazOn) polvora() } camI.snap = true; setCam(opt.cam); pads(); $('pads').classList.add('tip')
 }
 function pause() { if (state !== 'race' && state !== 'count') return; clearTouch(); G.back = state; state = 'pause'; audio.mute(true); co.stop(); const L = Math.abs(G.stage.b - G.stage.a); $('pinfo').textContent = G.free ? `${G.stage.n} · ${(G.km / 1000).toFixed(1).replace('.', ',')} km recorridos` : `${G.stage.n} · ${fmt(G.t + G.pen)} · km ${(clamp((G.prevS - G.stage.a) * opt.dir, 0, L) / 1000).toFixed(1).replace('.', ',')}`; $('pause').showModal() }
 function resume() { audio.start(G.spec).catch(console.warn); state = G.back || 'race'; audio.mute(false); last = performance.now(); document.activeElement?.blur() }

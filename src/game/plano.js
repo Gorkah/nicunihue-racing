@@ -24,7 +24,7 @@ export function plano(W) {
     let d = ''; if (net) for (let i = 0; i < net.length; i += 3) d += (i && Math.hypot(net[i] - net[i - 3], net[i + 1] - net[i - 2]) < 13 ? 'L' : 'M') + at(net[i], net[i + 1]).map((v) => v.toFixed(1)).join(' '); else d = line(P.map((p) => at(p[0], p[1])))
     const A = at(P[0][0], P[0][1]), B = at(P[n][0], P[n][1]), g = `fill="none" stroke-linejoin="round" stroke-linecap="round"`
     let h = `<svg class="pl" width="${pw.toFixed(0)}" height="${ph.toFixed(0)}" aria-hidden="true"><path d="${d}" ${g} stroke="#000a" stroke-width="${net ? 3 : 6}"/><path d="${d}" ${g} stroke="#f4f2ec" stroke-width="${net ? 1.4 : 2.6}"/>${net ? '' : `<path d="M${B[0] - 4.5} ${B[1] - 4.5}h9v9h-9z" fill="#d9281d" stroke="#101315" stroke-width="1.5"/><circle cx="${A[0]}" cy="${A[1]}" r="4.2" fill="#f3b81c" stroke="#101315" stroke-width="1.5"/>`}</svg>`
-    if (free) h += '<p><b>Campus entero</b></p>'
+    if (free) h += '<p><b>UAB · Parc de l’Alba</b></p>'
     else {
       // desnivel acumulado: solo cuenta lo que pasa de medio metro, que el resto es ruido del perfil
       let up = 0, dn = 0, ref = R.y[i0]; const st = Math.sign(i1 - i0) || 1; for (let i = i0; i !== i1; i += st) { const e = R.y[i] - ref; if (Math.abs(e) > 0.5) { e > 0 ? (up += e) : (dn -= e); ref = R.y[i] } }

@@ -86,3 +86,15 @@ En exploración libre hay dos. Solo te persiguen si pasas cerca a más de 45 km/
 El coche es un Nissan Qashqai J11: `CARS['spm']` en `tools/coches.py`, `PATROL` en `src/cars/specs.js` y el vinilo en `src/cars/hatch.js`. Se genera con `python3 tools/bodies.py assets/cars spm`. El logotipo sigue la foto del usuario; los textos pequeños de la puerta no se leían y son inventados.
 
 `node tools/test-spm.mjs` comprueba los golpes, los puestos y el rastro. En la consola, `manada('i30n', { seed: 3 })` de `tools/pruebas.js` corre un recorrido entero con todas las patrullas sin dibujar, `duelo('i30n', { lado: -1 })` mide un cierre de puerta y `caza('abarth', { dir: 1, push: 0.8 })` de `tools/pruebas.js` corre la persecución sin dibujar, y con `con: false` repite el tramo sin patrulla.
+
+## Parc de l’Alba
+
+En exploración libre, selecciona Campus UAB o Stradivarius HQ como salida. El puente sur cruza la AP-7 por encima de la calzada. La carrera del campus mantiene su trazado.
+
+Para reconstruir la extensión desde la raíz con NumPy, SciPy y Shapely, conserva los originales de cada descarga en una carpeta fuera del repositorio.
+
+- Guarda el [extracto de OpenStreetMap](https://api.openstreetmap.org/api/0.6/map?bbox=2.100,41.484,2.117,41.496) como `alba.osm`. Las vías y plantas provienen de © colaboradores de OpenStreetMap, ODbL. Revisa los identificadores en `tools/alba.py` si una vía se ha dividido.
+- Guarda la [respuesta WCS del MDT02 del IGN](https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Elevacion4258_2&FORMAT=application/asc&SUBSET=long%282.100,2.117%29&SUBSET=lat%2841.482,41.496%29) como `alba.asc`.
+- Ejecuta `python3 tools/alba.py CARPETA`. Lee también `near.bin` y `terrain.bin` del campus y genera `data/uab/alba.json` y `data/uab/alba.bin`.
+
+El relieve se suaviza y ajusta en los accesos del puente y las explanadas. Las alturas y acabados de los edificios, los enlaces cortos, el mobiliario y la vegetación son aproximaciones en `src/world/alba.js`.

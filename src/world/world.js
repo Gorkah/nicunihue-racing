@@ -1,3 +1,4 @@
+import { buildAlba, prepareAlba } from './alba.js'
 import { bindParts } from './breakables.js'
 import { roundabouts } from './roundabouts.js'
 import { campusBuildings } from './campusBuildings.js'
@@ -31,7 +32,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   let done = 0; const tick = (p) => p.then((v) => (progress(++done / 26), v)), tl = new T.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   const tex = (u, srgb = true, rep = true) => tick(tl.loadAsync(u)).then((t) => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; return t })
   const A = 'assets/', D = map ? `data/${map}/` : 'data/', S = campus ? D : 'data/', [rb, gb, nb, fb, tb, W, o0, o1, o2, o3, far, floor, floorN, rock, rockN, asphalt, asphaltN, g0, g1, g2, hdr] = await Promise.all([...[D + 'road.bin', D + 'terrain.bin', D + 'near.bin', S + 'far.bin', D + 'trees.bin'].map((f) => tick(bin(f))), tick(fetch(D + 'world.json').then((r) => r.json())), ...['00', '10', '01', '11'].map((k) => tex(`${S}orto_${k}.webp`, true, false)), tex(S + 'orto_far.webp', true, false), tex(A + 'forest_floorDiffuse.webp'), tex(A + 'forest_floornor_gl.jpg', false), tex(A + 'rock_face_03Diffuse.webp'), tex(A + 'rock_face_03nor_gl.webp', false), tex(A + 'asphalt_02Diffuse.webp'), tex(A + 'asphalt_02nor_gl.jpg', false), tex(A + 'grass_medium_01.webp', true, false), tex(A + 'shrub_04.webp', true, false), tex(A + 'shrub_02.webp', true, false), tick(new RGBELoader().loadAsync(A + 'sky.hdr'))])
-  const [det, vida, car, niv, carb] = campus ? await Promise.all([...['detall', 'vida', 'carrers', 'nivells'].map((f) => fetch(`${D}${f}.json`).then((r) => r.json())), bin(D + 'carrers.bin')]) : [], sols = campus && (await tl.loadAsync(D + 'sols.webp'))
+  const [det, vida, car, niv, carb, alba, patch] = campus ? await Promise.all([...['detall', 'vida', 'carrers', 'nivells'].map((f) => fetch(`${D}${f}.json`).then((r) => r.json())), bin(D + 'carrers.bin'), fetch(D+'alba.json').then(r=>r.json()), bin(D+'alba.bin')]) : [], sols = campus && (await tl.loadAsync(D + 'sols.webp'))
   const t = { orto: [o0, o1, o2, o3], far, floor, floorN, rock, rockN, asphalt, asphaltN, wet: { value: 0 } }
   hdr.mapping = T.EquirectangularReflectionMapping; scene.background = hdr; scene.backgroundRotation.y = scene.environmentRotation.y = 0; scene.environment = hdr
   // posición real del sol dentro del cielo HDR
@@ -41,6 +42,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   const road = new Road(rb, campus || extra, extra), terrain = new Terrain(gb, nb, fb, road), obs = new Obstacles(), step = () => new Promise((r) => setTimeout(r))
   let detail, streets, shut
   if (campus) {
+    prepareAlba(terrain,car,W,patch)
     road.junctions = W.junctions; road.streets = car.net; terrain.levels = new Levels(niv, W.buildings)
     shut = roundabouts(scene, road, obs, t, car.stubs)
   }
@@ -56,7 +58,8 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   }
   if (campus) { const [a, b] = det.rail; terrain.open((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(a[3] - a[0], a[4] - a[1]), a[2] - 0.6, 6.9, 6.6, 3) }
   terrain.build(scene, t); const upper = campus ? terrain.levels.over(terrain) : terrain; progress(0.84); await step(); if (campus) { streets = new Streets(scene, car, carb, terrain, t, obs, road); streets.own(0, shut, scene); road.busy = (x, z) => streets.on(x, z) } buildRoad(scene, road, terrain, t, W.roads); progress(0.88); await step(); buildRails(scene, road, obs, t); buildWalls(scene, W.walls, terrain, obs, t, road); terrain.levels?.build(scene, terrain, road, obs); (campus ? campusBuildings : buildBuildings)(scene, W.buildings, terrain, obs, road); progress(0.92); await step(); const { lamps } = buildObjects(scene, W, road, terrain, obs, info.road); if (campus) { buildCampus(scene, road, W, obs, upper); detail = campusDetail(scene, det, road, upper, obs); vida.cross = W.objects.filter((o) => o[0] === 'cross').map((o) => o[3]); const life = campusLife(scene, det, vida, road, upper, obs, streets), train = detail.tick; detail = { life, tick: (dt, cam, car) => { train(dt, cam); life.tick(dt, cam, car) } } } else { const cima = tibidabo(scene, terrain, t, obs, road), tren = W.tren && line(scene, W, terrain, obs, road); detail = { waiting: tren?.waiting, tick: (dt, cam) => { cima.tick(dt, cam); tren?.tick(dt, cam) } } }
-  const veg = new Vegetation(tb, terrain, scene, renderer, [g0, g1, g2], campus ? null : gap(road.side, obs)); if (campus) veg.trim(streets.routes); progress(0.98)
+  const trees = campus ? buildAlba(scene,terrain,t,obs,car,alba,tb) : tb
+  const veg = new Vegetation(trees, terrain, scene, renderer, [g0, g1, g2], campus ? null : gap(road.side, obs)); if (campus) veg.trim(streets.routes); progress(0.98)
   for (let i = 0; i < veg.n; i++) { const k = Math.floor(veg.k[i] / 3); if (!veg.h[i] || (k === 2 && veg.h[i] < 3.4)) continue; if (veg.d[i] < 34) obs.circle(veg.x[i], veg.z[i], 0.09 + veg.h[i] * 0.013, veg.y[i] + veg.h[i], { kind: 'tree', soft: k === 2 ? 0.25 : 1.3 }) }
   if (!campus) { const crowd = audience(scene, road, terrain, obs, info.ends, detail.waiting), cima = detail.tick; detail.tick = (dt, cam, car) => { cima(dt, cam); crowd.tick(dt, cam, car) } }
   const seen = new Set(), stops = W.objects.filter((q) => q[0] === 'bus' && q[5] && !seen.has(q[5]) && seen.add(q[5])).map((q) => ({ s: q[3], n: q[5], dir: campus ? 1 : q[4] }))
