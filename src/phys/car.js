@@ -4,7 +4,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), G = 9.81
 export const STEP = 1 / 600
 // Freno de servicio común. El agarre limita la frenada con ABS y la presión
 // determina la respuesta antes de llegar al límite de adherencia.
-const BRAKE_GRIP = 1.18, BRAKE_PRESSURE = 2.1
+const BRAKE_GRIP = 1.28, BRAKE_PRESSURE = 2.28
 // Curva tipo Pacejka normalizada: pico 1 en s=1 y caída suave al derrapar.
 const B = 1.32, C = 1.52, E = 0.12
 const raw = (s) => sin(C * atan(B * 1.25 * s - E * (B * 1.25 * s - atan(B * 1.25 * s))))
@@ -106,7 +106,8 @@ export class Car {
       const help = [0.35, 0.6, 0.8][this.assist], dead = abs(beta) < 0.02 ? 0 : beta - sign(beta) * 0.02
       target = clamp(I.steer * lim + dead * help + (I.lead || 0), -s.lockAngle, s.lockAngle)
     }
-    const rate = (I.analog ? 9 : 2.4 + 3.4 / (1 + v * 0.06)) * (1 + 0.5 * this.taz) * dt
+    if (!s.patrol) target = clamp(target * 1.09, -s.lockAngle, s.lockAngle)
+    const rate = (s.patrol ? 1 : 1.22) * (I.analog ? 9 : 2.4 + 3.4 / (1 + v * 0.06)) * (1 + 0.5 * this.taz) * dt
     this.delta += clamp(target - this.delta, -rate, rate)
   }
   step(dt = STEP) {
@@ -175,7 +176,7 @@ export class Car {
       const r = this.rot(w.x, s.tyre.r - s.cg, w.z - this.zcg), P = [this.p[0] + r[0], this.p[1] + r[1], this.p[2] + r[2]]
       this.world.ground(P[0], P[2], g, i, P[1])
       if (i === 2) this.wheels[2].n = [g.n[0], g.n[1], g.n[2]]
-      const nn = g.n, al = up[0] * nn[0] + up[1] * nn[1] + up[2] * nn[2], den = max(0.3, al), rad = s.tyre.r * (w.flat ? 0.86 : 1)
+      const nn = g.n, al = up[0] * nn[0] + up[1] * nn[1] + up[2] * nn[2], den = max(0.3, al), rad = s.tyre.r * (w.flat ? 0.96 : 1)
       const gap = ((P[1] - g.h - g.bump) * nn[1]) / den, prev = w.comp
       let comp = w.x0 + rad - gap; const droop = -0.02
       w.surf = g.surf; w.hit = comp > 0 && al > 0.2 // tumbado de lado, la suspensión ya no apoya
@@ -199,14 +200,14 @@ export class Car {
       if (sm > lim) { const k = lim / sm; w.u *= k; w.s *= k; sx *= k; sy *= k }
       const sig = max(1e-6, hypot(sx, sy)), lr = N / (this.m * G / 4)
       const tyreGrip = s.tyre.mu * (1.045 - 0.075 * lr)
-      const surfaceGrip = S.mu * (w.flat ? 0.62 : 1) * (this.world.grip || 1) * (1 + 0.6 * Z) * (1 - 0.1 * clamp((60 - w.temp) / 40, 0, 1) - 0.12 * clamp((w.temp - 115) / 60, 0, 1))
+      const surfaceGrip = S.mu * (w.flat ? 0.86 : 1) * (this.world.grip || 1) * (1 + 0.6 * Z) * (1 - 0.1 * clamp((60 - w.temp) / 40, 0, 1) - 0.12 * clamp((w.temp - 115) / 60, 0, 1))
       // Adherencia longitudinal común al frenar. La tracción y el apoyo lateral
       // conservan el neumático de cada coche, también en mojado.
       const pedal = s.patrol ? 0 : min(1, brake * 4)
       const longitudinal = sx * vl < 0 ? tyreGrip + pedal * (BRAKE_GRIP - tyreGrip) : tyreGrip
       const contact = surfaceGrip * N * curve(sig), F = tyreGrip * contact
       const Fl = (1.09 * longitudinal * contact * sx) / sig + (w.om * rad - vl) * N * 0.0025
-      const Ft = (F * sy) / sig - clamp(vt, -2, 2) * N * 0.012 / (1 + av * 0.2)
+      const Ft = ((s.patrol ? 1 : 1.14) * F * sy) / sig - clamp(vt, -2, 2) * N * 0.012 / (1 + av * 0.2)
       w.sx = w.u / Lx; w.sy = w.s / Ly; w.sig = sig; w.slip = hypot(w.om * rad - vl, vt); w.fl = Fl; w.ft = Ft
       w.temp += ((F * w.slip) / 26000 - (w.temp - 45) * 0.012 * (1 + av * 0.03)) * dt * 2.2
       // el lateral actúa a la altura del centro de balanceo
@@ -230,7 +231,7 @@ export class Car {
         bk *= w.abs
       }
       if (!w.f && I.hand) bk += I.hand * 2600
-      bk += S.roll * N * rad * (1 + (w.flat ? 7 : 0)) + (w.broken ? 1100 : 0)
+      bk += S.roll * N * rad * (1 + (w.flat ? 3 : 0)) + (w.broken ? 210 : 0)
       const free = w.om + ((w.td - Fl * rad) / w.I) * dt, db = (bk / w.I) * dt
       w.om = abs(free) <= db ? 0 : free - sign(free) * db; w.ang += w.om * dt
     }
@@ -328,8 +329,8 @@ export class Car {
     }
     const [w, , l] = this.spec.dim
     for (const c of obs.circles) {
-      if (this.p[1] - half > c.top || c.gone) continue
-      if (R[4] < 0.6) { // volcado: contacto nodo a nodo con el tronco
+      if (this.p[1] - half > c.top || this.p[1] + half < c.bot || c.gone) continue
+      if (!c.brk && R[4] < 0.6) { // volcado: contacto nodo a nodo con el tronco
         if (hypot(c.x - this.p[0], c.z - this.p[2]) > l * 0.6 + c.r) continue
         for (const a of L.surface) {
           const i = a * 3, lx = L.rest[i] + L.d[i], ly = L.rest[i + 1] + L.d[i + 1] - this.spec.cg, lz = L.rest[i + 2] + L.d[i + 2] + this.zoff - this.zcg
@@ -345,7 +346,15 @@ export class Car {
       const px = w / 2 + c.r - abs(cx) - max(0, -sign(cx) * D[0]), pz = l / 2 + c.r - abs(cz) - max(0, -sign(cz) * D[2])
       if (px <= 0 || pz <= 0) continue
       const side = this.time - (c.t0 ?? -9) < 0.25 && this.time >= c.t0 ? c.side : px < pz, d = min(side ? px : pz, 0.9); c.t0 = this.time; c.side = side
-      if (c.brk && V > 2) { c.gone = true; c.vel = [this.v[0] * 0.8, 2 + V * 0.1, this.v[2] * 0.8]; this.impacts.push([V * 0.15, c.x, this.p[1], c.z, c.kind]); const q = 1 - c.brk * (1 - 0.8 * this.shell); this.v[0] *= q; this.v[2] *= q; continue }
+      if (c.brk && V > 1.2) {
+        c.gone = true
+        c.launch(this.v, cx)
+        this.impacts.push([min(6, V * 0.15), c.x, this.p[1], c.z, c.kind])
+        const q = 1 - c.brk * (1 - 0.8 * this.shell)
+        this.v[0] *= q
+        this.v[2] *= q
+        continue
+      }
       const n = side ? this.rot(-sign(cx), 0, 0) : this.rot(0, 0, -sign(cz)), nl = hypot(n[0], n[2]) || 1; n[0] /= nl; n[2] /= nl
       let best = [], q = side ? cz : cx
       for (const a of L.surface) { const i = a * 3, y = L.rest[i + 1]; if (y > 0.9) continue; if (side ? sign(L.rest[i]) !== sign(cx) || abs(L.rest[i]) < w * 0.45 : abs(L.rest[i + 2] - sign(cz) * l / 2) > 0.05) continue; best.push([abs((side ? L.rest[i + 2] : L.rest[i]) - q), a]) }
@@ -378,10 +387,11 @@ export class Car {
     const L = this.lattice, o = [0, 0, 0], h = this.health
     for (const w of this.wheels) {
       L.sample(w.x, 0.35, w.z - this.zoff, o); const m = hypot(o[0], o[2])
-      w.toe = clamp((w.f ? o[0] : o[0] * 0.6) * 0.5 + o[2] * w.sd * 0.16, -0.16, 0.16); w.camber = clamp(o[0] * 0.8, -0.2, 0.2)
-      if (m > 0.3) w.flat = true; if (m > 0.44) w.broken = true
+      // La malla conserva el golpe completo. Solo una parte llega a la dirección.
+      w.toe = 0.32 * clamp((w.f ? o[0] : o[0] * 0.6) * 0.5 + o[2] * w.sd * 0.16, -0.16, 0.16); w.camber = 0.35 * clamp(o[0] * 0.8, -0.2, 0.2)
+      if (m > 0.4) w.flat = true; if (m > 0.56) w.broken = true
     }
-    L.sample(0, 0.5, -this.spec.dim[2] * 0.42, o); const f = max(0, o[2]); h.coolant = min(h.coolant, 1 - clamp((f - 0.22) * 1.8, 0, 1)); h.engine = min(h.engine, 1 - clamp((f - 0.28) * 1.2, 0, 0.5))
+    L.sample(0, 0.5, -this.spec.dim[2] * 0.42, o); const f = max(0, o[2]); h.coolant = min(h.coolant, 1 - clamp((f - 0.22) * 1.8, 0, 1)); h.engine = min(h.engine, 1 - clamp((f - 0.32) * 0.6, 0, 0.23))
     h.steer = clamp((this.wheels[0].toe + this.wheels[1].toe) * 0.22, -0.05, 0.05)
   }
   get damage() { const d = this.lattice.d; let s = 0; for (let i = 0; i < d.length; i += 3) s += hypot(d[i], d[i + 1], d[i + 2]); return max(0, min(1, s / (d.length / 3) / 0.16) - (this.d0 || 0)) }

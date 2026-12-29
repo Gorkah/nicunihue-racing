@@ -1,10 +1,11 @@
+import { loosePost, markPart } from './breakables.js'
 import * as T from '../../lib/three.module.js'
 import { V, Geo, Kit, hex, canvas, rng, signMat } from './util.js'
 import { material } from './terrain.js'
 import { X0, Z0 } from './road.js'
 const M4 = (x, y, z, yaw = 0, pitch = 0, roll = 0) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ')), V(1, 1, 1))
 export class Obstacles {
-  constructor() { this.m = new Map(); this.S = 16; this.none = { segs: [], circles: [], boxes: [] }; this.memo = new Map() }
+  constructor() { this.flights = []; this.m = new Map(); this.S = 16; this.none = { segs: [], circles: [], boxes: [] }; this.memo = new Map() }
   add(x, z, type, o) { const k = Math.floor(x / this.S) * 8192 + Math.floor(z / this.S); if (!this.m.has(k)) this.m.set(k, { segs: [], circles: [], boxes: [] }); const a = this.m.get(k)[type]; if (!a.includes(o)) a.push(o); if (this.memo.size) this.memo.clear() }
   seg(ax, az, bx, bz, bot, top, o = {}) { const len = Math.hypot(bx - ax, bz - az); if (len < 0.05) return; const s = { ax, az, bx, bz, len, bot, top, pad: 0, mu: 0.4, ...o }; for (let t = 0; t <= len + 4; t += 4) { const f = Math.min(1, t / len); this.add(ax + (bx - ax) * f, az + (bz - az) * f, 'segs', s) } }
   // vehículo: caja orientada (x, z = centro; fx, fz = dirección; L, W = semiejes). La física elige la cara por la que se entra
@@ -181,11 +182,17 @@ export function buildObjects(scene, W, road, terrain, obs, ref = 'BP-1417') {
     walled = (x, z) => obs.near(x, z).segs.some((q) => { const f = Math.max(0, Math.min(1, ((x - q.ax) * (q.bx - q.ax) + (z - q.az) * (q.bz - q.az)) / q.len ** 2)); return q.kind === 'wall' && Math.hypot(q.ax + (q.bx - q.ax) * f - x, q.az + (q.bz - q.az) * f - z) < 0.5 }),
     // en la boca de una calle lateral el poste se corre a lo largo de la carretera hasta salir de su firme
     up = (s0, side, d) => { let s = s0; if (road.side) for (let k = 1; k < 48; k++) { road.at(s, 0, o); road.at(s, side * (o.hw + d), o); if (!road.busy(o.x, o.z)) break; s = s0 + (k & 1 ? -1 : 1) * Math.ceil(k / 2) } road.at(s, 0, o); const hw = o.hw; road.at(s, side * (hw + d), o); if (d > 0.9 && walled(o.x, o.z)) road.at(s, side * (hw + 0.7), o); o.y = terrain.height(o.x, o.z); return o }
-  const plate = (mat, x, y, z, yaw, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x + Math.sin(yaw) * 0.05, y, z + Math.cos(yaw) * 0.05); m.rotation.y = yaw; m.castShadow = true; scene.add(m); return m } // por delante del poste
-  const pole = (x, y, z, h, r = 0.06, col = POST, brk = 0.06) => { G.box(M4(x, y + h / 2, z), r, h, r, col); return obs.circle(x, z, r, y + h, { brk: 0, kind: 'pole', soft: brk > 0.1 ? 1 : 0.35 }) }
+  let prop, first
+  const plate = (mat, x, y, z, yaw, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x + Math.sin(yaw) * 0.05, y, z + Math.cos(yaw) * 0.05); m.rotation.y = yaw; m.castShadow = true; scene.add(m); markPart(m,0,prop); return m } // por delante del poste
+  const pole = (x, y, z, h, r = 0.06, col = POST, brk = 0.06) => {
+    first = G.i.length
+    prop = loosePost(obs,x,y,z,h,r,brk > 0.1 ? 0.055 : 0.025)
+    G.box(M4(x, y + h / 2, z),r,h,r,col)
+  }
   const face = (p, dir) => Math.atan2(-p.tx * dir, -p.tz * dir) // mira al que llega circulando en dirección dir
   const km = {}, lamps = [], zebra = []
   for (let [k, x, z, s, side, val] of W.objects) {
+    prop = null
     const p = { ...road.at(s, 0, {}) }, hw = p.hw
     if (k === 'lamp' && road.side) { // las de las calles laterales van a su borde, y si ese sitio es otra calle, no van
       const q = road.side(x, z, {}); if (q.in > -0.5) { x += q.nx * (q.in + 0.65); z += q.nz * (q.in + 0.65); road.project(x, z, q); if (road.busy(x, z) || q.d < road.lerp(road.w, q.i, q.f) / 2 + 0.9) continue }
@@ -197,6 +204,7 @@ export function buildObjects(scene, W, road, terrain, obs, ref = 'BP-1417') {
     if (k === 'light') { const q = up(s, side, 0.9); pole(q.x, q.y, q.z, 3.2, 0.1, [0.12, 0.16, 0.12], 1); const f = face(q, side), S = Math.sin(f), Q = Math.cos(f), at = (u, y, w) => [q.x + Q * u + S * w, q.y + y, q.z - S * u + Q * w]; G.box(M4(q.x, q.y + 2.9, q.z, f), 0.32, 0.95, 0.24, [0.05, 0.05, 0.05])
       // tres focos con visera; el verde, encendido
       for (const [y, c] of [[3.2, [0.3, 0.015, 0.015]], [2.9, [0.32, 0.17, 0.01]], [2.6, [0.08, 1.5, 0.55]]]) { const P = (i) => at(Math.cos((i * Math.PI) / 4) * 0.105, y + Math.sin((i * Math.PI) / 4) * 0.105, 0.128); for (let i = 0; i < 8; i += 2) G.quad(at(0, y, 0.128), P(i), P(i + 1), P(i + 2), c, undefined, [S, 0, Q]); G.box(M4(...at(0, y + 0.13, 0.2), f), 0.26, 0.025, 0.17, [0.05, 0.05, 0.05]) } }
+    if (prop) markPart(G,first,prop)
     if (k === 'bin') { if (!road.junctions) { const u = (x - p.x) * -p.tz + (z - p.z) * p.tx, tap = (q) => walled(p.x - p.tz * q * (hw + 1.25), p.z + p.tx * q * (hw + 1.25)), lib = Math.abs(u) > hw + 0.9; let sd = Math.sign(u) || side; if (!lib) { if (tap(sd)) sd = -sd; if (tap(sd)) continue; x = p.x - p.tz * sd * (hw + 1.05); z = p.z + p.tx * sd * (hw + 1.05) } } const y = terrain.height(x, z); const a = Math.atan2(p.tx, p.tz), C = Math.cos(a), S = Math.sin(a), col = [[0.06, 0.2, 0.09], [0.52, 0.4, 0.05], [0.05, 0.12, 0.33]][Math.abs(x | 0) % 3], dk = col.map((v) => v * 0.55), rub = [0.03, 0.03, 0.032], b = (u, h, w, sx, sy, sz, c, rx = 0, rz = 0) => G.box(M4(x + u * C + w * S, y + h, z - u * S + w * C, a, rx, rz), sx, sy, sz, c)
       // contenedor de recogida: cuba sobre patas, nervios, tapa a dos aguas y bocas
       b(0, 0.72, 0, 1.08, 1.14, 1.62, col); b(0, 0.2, 0, 0.94, 0.12, 1.46, dk); for (const u of [-1, 1]) { for (const w of [-0.62, 0.62]) b(u * 0.4, 0.07, w, 0.12, 0.16, 0.12, rub); for (const w of [-0.78, -0.4, 0, 0.4, 0.78]) b(u * 0.55, 0.7, w, 0.05, 1.08, 0.06, dk); b(u * 0.29, 1.4, 0, 0.66, 0.06, 1.74, dk, 0, u * -0.32); b(u * 0.5, 1.13, 0, 0.12, 0.2, 0.62, rub); b(u * 0.565, 0.78, 0.2, 0.012, 0.3, 0.3, [0.7, 0.7, 0.68]) } b(0, 1.32, 0, 0.9, 0.16, 1.6, col); b(0, 1.54, 0, 0.1, 0.08, 0.5, rub); obs.box(x, z, p.tx, p.tz, 0.84, 0.58, y - 0.3, y + 1.5, { kind: 'pole', soft: 0.5 }) }
@@ -208,8 +216,8 @@ export function buildObjects(scene, W, road, terrain, obs, ref = 'BP-1417') {
   const wL = warn(true), wR = warn(false); wL.alphaTest = wR.alphaTest = 0.5
   let i = 20; while (i < road.n - 20) {
     if (Math.abs(road.curv[i]) < 1 / 46) { i++; continue } const a = i, sg = Math.sign(road.curv[i]); while (i < road.n - 20 && road.curv[i] * sg > 1 / 60) i++
-    const out = -sg; for (let k = a - 3; k <= i + 3; k += 4) { if (k < 0 || k >= road.n || road.ringAt(road.x[k], road.z[k], 18) || road.flags[k] & (out < 0 ? 4 : 8)) continue; const q = up(k * 2, out, 1.3); if (road.busy?.(q.x, q.z)) continue; for (const dir of [1, -1]) { const m = plate(chev, q.x + q.tx * dir * -0.01, q.y + 1.15, q.z + q.tz * dir * -0.01, face(q, dir), 0.62, 0.62); if (sg * dir < 0) m.rotation.z = Math.PI; m.updateMatrix() } G.box(M4(q.x, q.y + 0.45, q.z), 0.07, 1.4, 0.05, POST) }
-    if (i - a > 9) for (const [k, dir] of [[a - 45, 1], [i + 45, -1]]) if (k > 5 && k < road.n - 5 && !(road.flags[k] & (dir > 0 ? 8 : 4)) && Math.abs(road.curv[k]) < 0.012) { const q = up(k * 2, dir, 1.3); if (road.busy?.(q.x, q.z)) continue; pole(q.x, q.y, q.z, 2.5); plate(sg * dir > 0 ? wR : wL, q.x, q.y + 2.25, q.z, face(q, dir), 0.8, 0.72) }
+    const out = -sg; for (let k = a - 3; k <= i + 3; k += 4) { if (k < 0 || k >= road.n || road.ringAt(road.x[k], road.z[k], 18) || road.flags[k] & (out < 0 ? 4 : 8)) continue; const q = up(k * 2, out, 1.3); if (road.busy?.(q.x, q.z)) continue; pole(q.x,q.y,q.z,1.4,0.07); markPart(G,first,prop); for (const dir of [1, -1]) { const m = plate(chev, q.x + q.tx * dir * -0.01, q.y + 1.15, q.z + q.tz * dir * -0.01, face(q, dir), 0.62, 0.62); if (sg * dir < 0) m.rotation.z = Math.PI; m.updateMatrix() } }
+    if (i - a > 9) for (const [k, dir] of [[a - 45, 1], [i + 45, -1]]) if (k > 5 && k < road.n - 5 && !(road.flags[k] & (dir > 0 ? 8 : 4)) && Math.abs(road.curv[k]) < 0.012) { const q = up(k * 2, dir, 1.3); if (road.busy?.(q.x, q.z)) continue; pole(q.x, q.y, q.z, 2.5); markPart(G,first,prop); plate(sg * dir > 0 ? wR : wL, q.x, q.y + 2.25, q.z, face(q, dir), 0.8, 0.72) }
     i += 4
   }
   G.mesh(metal, scene); return { lamps }

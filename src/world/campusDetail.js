@@ -1,3 +1,4 @@
+import { loosePost, markPart } from './breakables.js'
 import * as T from '../../lib/three.module.js'
 import { Geo, Kit, hex, canvas, rng, pbr, signMat } from './util.js'
 import { at, ballast, convoy, mouth, plate, rails, track } from './tren.js'
@@ -153,7 +154,7 @@ function steps({ scene, det, H }) {
 
 function furniture({ scene, det, H, obs, r }) {
   const cells = new Map(), K = (x, z) => { const id = Math.floor(x / 160) + ',' + Math.floor(z / 160); if (!cells.has(id)) cells.set(id, new Kit()); return cells.get(id) }
-  for (const [x, z] of det.lamps) { const y = H(x, z), k = K(x, z).at(x, y, z, r() * 6); k.rod([0, -0.2, 0], [0, 4.1, 0], 0.06, DARK, 0.5, 0.5, 8, 0.04); k.rod([0, 0, 0], [0, 0.5, 0], 0.1, DARK, 0.5, 0.5, 8); k.rod([0, 4.1, 0], [0, 4.22, 0], 0.09, WHITE, 0.3, 0, 10, 0.3); k.disc([0, 4.24, 0], 'y', 0.33, DARK, 0.5, 0.4, 12); obs.circle(x, z, 0.08, y + 4, { kind: 'pole', soft: 0.35 }) }
+  for (const [x, z] of det.lamps) { const y = H(x, z), k = K(x, z).at(x, y, z, r() * 6), first = k.i.length; k.rod([0, -0.2, 0], [0, 4.1, 0], 0.06, DARK, 0.5, 0.5, 8, 0.04); k.rod([0, 0, 0], [0, 0.5, 0], 0.1, DARK, 0.5, 0.5, 8); k.rod([0, 4.1, 0], [0, 4.22, 0], 0.09, WHITE, 0.3, 0, 10, 0.3); k.disc([0, 4.24, 0], 'y', 0.33, DARK, 0.5, 0.4, 12); markPart(k,first,loosePost(obs,x,y,z,4.2,0.08,0.04)) }
   const RACK = hex(0xa7acb0), kinds = {
     bench: (k) => { for (let i = 0; i < 4; i++) k.bx(-0.18 + i * 0.12, 0.45, 0, 0.1, 0.045, 1.8, WOOD, 0.75); for (let i = 0; i < 2; i++) k.bx(0.3 + i * 0.035, 0.63 + i * 0.16, 0, 0.04, 0.12, 1.8, WOOD, 0.75, 0, 0, 0, -0.2); for (const e of [-0.7, 0.7]) { k.bx(0, 0.21, e, 0.46, 0.44, 0.07, DARK, 0.5, 0.4); k.bx(0.3, 0.6, e, 0.05, 0.5, 0.06, DARK, 0.5, 0.4, 0, 0, -0.2) } },
     bin: (k) => { k.rod([0, 0.12, 0], [0, 0.86, 0], 0.21, GREEN, 0.5, 0.3, 14); k.rod([0, 0.86, 0], [0, 0.92, 0], 0.235, DARK, 0.5, 0.3, 14); k.disc([0, 0.9, 0], 'y', 0.2, hex(0x0a0a0a), 1); k.rod([0.26, 0, 0], [0.26, 1.02, 0], 0.03, DARK, 0.5, 0.5, 6) },
@@ -164,7 +165,7 @@ function furniture({ scene, det, H, obs, r }) {
     bollard: (k) => { k.rod([0, 0, 0], [0, 0.85, 0], 0.07, DARK, 0.5, 0.5, 10); k.rod([0, 0.68, 0], [0, 0.76, 0], 0.074, WHITE, 0.4, 0, 10); k.disc([0, 0.85, 0], 'y', 0.07, DARK) },
   }
   function bici(k, z, col) { for (const x of [-0.52, 0.52]) { for (let j = 0; j < 12; j++) { const a = (j / 12) * 6.2832, b = ((j + 1) / 12) * 6.2832; k.rod([x + Math.cos(a) * 0.33, 0.34 + Math.sin(a) * 0.33, z], [x + Math.cos(b) * 0.33, 0.34 + Math.sin(b) * 0.33, z], 0.016, DARK, 0.8, 0, 3) } } for (const [a, b] of [[[-0.52, 0.34], [-0.12, 0.3]], [[-0.12, 0.3], [-0.24, 0.8]], [[-0.24, 0.72], [0.36, 0.78]], [[-0.12, 0.3], [0.38, 0.7]], [[0.52, 0.34], [0.34, 0.92]], [[-0.52, 0.34], [-0.22, 0.7]]]) k.rod([a[0], a[1], z], [b[0], b[1], z], 0.018, col, 0.4, 0.4, 4); k.bx(-0.25, 0.84, z, 0.24, 0.05, 0.12, DARK, 0.7); k.rod([0.34, 0.94, z - 0.24], [0.34, 0.94, z + 0.24], 0.014, DARK, 0.5, 0.5, 4) }
-  det.items.forEach(([t, x, z, yaw], n) => { const y = H(x, z); kinds[t](K(x, z).at(x, y, z, yaw), n); const solid = { bench: 0.6, bin: 0.24, recycling: 1.3, picnic: 0.8, gate: 0.25, bollard: 0.08 }[t]; if (solid) obs.circle(x, z, solid, y + 1, { kind: 'pole', soft: t === 'recycling' ? 1 : 0.3 }) })
+  det.items.forEach(([t, x, z, yaw], n) => { const y = H(x, z); const kit = K(x,z), first = kit.i.length; kinds[t](kit.at(x,y,z,yaw),n); const solid = { bench: 0.6, bin: 0.24, recycling: 1.3, picnic: 0.8, gate: 0.25, bollard: 0.08 }[t]; if (t === "bin" || t === "bollard") markPart(kit,first,loosePost(obs,x,y,z,1,solid,0.02)); else if (solid) obs.circle(x, z, solid, y + 1, { kind: 'pole', soft: t === 'recycling' ? 1 : 0.3 }) })
   for (const k of cells.values()) k.done(scene)
 }
 
@@ -176,8 +177,8 @@ function signs({ scene, road, obs, H }) {
   for (const j of road.junctions) if (j.main) for (let i = 8; i < road.n - 8; i++) for (const dir of [1, -1]) { // entrar: la distancia baja en el sentido de marcha
     const D = (n) => Math.hypot(road.x[n] - j.x, road.z[n] - j.z), R = j.r + 12; if (!(D(i) >= R && D(i + dir) < R)) continue
     // si ahí desemboca una calle, la señal se adelanta hasta la acera
-    let q = i, p; do { p = road.at(q * 2, dir * (road.w[q] / 2 + 1.0), {}); q -= dir } while (Math.abs(q - i) < 14 && (road.busy?.(p.x, p.z) || road.streets?.some((v, n, l) => n % 3 === 0 && Math.hypot(v - p.x, l[n + 1] - p.z) < 5.5))); const y = H(p.x, p.z); k.at(p.x, y, p.z); k.rod([0, -0.2, 0], [0, 3.1, 0], 0.035, STEEL, 0.4, 0.7, 6); obs.circle(p.x, p.z, 0.05, y + 3, { kind: 'pole', soft: 0.35 })
-    ;[giro, ceda].forEach((m, n) => { const o = new T.Mesh(plane, m); o.position.set(p.x - p.tx * dir * 0.05, y + 2.0 + n * 0.78, p.z - p.tz * dir * 0.05); o.rotation.y = Math.atan2(-p.tx * dir, -p.tz * dir); o.castShadow = true; scene.add(o) })
+    let q = i, p; do { p = road.at(q * 2, dir * (road.w[q] / 2 + 1.0), {}); q -= dir } while (Math.abs(q - i) < 14 && (road.busy?.(p.x, p.z) || road.streets?.some((v, n, l) => n % 3 === 0 && Math.hypot(v - p.x, l[n + 1] - p.z) < 5.5))); const y = H(p.x, p.z), first = k.i.length, prop = loosePost(obs,p.x,y,p.z,3.1,0.05); k.at(p.x, y, p.z); k.rod([0, -0.2, 0], [0, 3.1, 0], 0.035, STEEL, 0.4, 0.7, 6); markPart(k,first,prop)
+    ;[giro, ceda].forEach((m, n) => { const o = new T.Mesh(plane, m); o.position.set(p.x - p.tx * dir * 0.05, y + 2.0 + n * 0.78, p.z - p.tz * dir * 0.05); o.rotation.y = Math.atan2(-p.tx * dir, -p.tz * dir); o.castShadow = true; scene.add(o); markPart(o,0,prop) })
   }
   k.done(scene)
 }

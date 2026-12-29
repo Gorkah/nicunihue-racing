@@ -22,12 +22,12 @@ function stop(spec, kmh, grip, brake = 1) {
 }
 
 for (const [speed, grip, brake, min, max] of [
-  [60, 1, 1, 10.8, 11.6],
-  [100, 1, 1, 30, 31],
-  [150, 1, 1, 67, 68.5],
-  [60, 0.72, 1, 15, 16],
-  [100, 0.72, 1, 42, 42.6],
-  [100, 1, 0.5, 36.5, 37.5],
+  [60, 1, 1, 10, 10.8],
+  [100, 1, 1, 27.8, 28.7],
+  [150, 1, 1, 62, 63],
+  [60, 0.72, 1, 14, 14.8],
+  [100, 0.72, 1, 38.6, 39.4],
+  [100, 1, 0.5, 33.6, 34.6],
 ]) {
   test('Frenada desde ' + speed + ' km/h, agarre ' + grip + ', pedal ' + brake, () => {
     const distances = CARS.map(spec => stop(spec, speed, grip, brake))

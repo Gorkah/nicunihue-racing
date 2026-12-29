@@ -18,7 +18,7 @@ export class Geo {
     const v = [], t = new T.Vector3(); for (const [x, y, z] of [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]]) { t.set((x * w) / 2, (y * h) / 2, (z * d) / 2).applyMatrix4(m); v.push([t.x, t.y, t.z]) }
     for (const [a, b, c, e] of [[0, 1, 2, 3], [5, 4, 7, 6], [1, 5, 6, 2], [4, 0, 3, 7], [3, 2, 6, 7], [4, 5, 1, 0]]) this.quad(v[a], v[b], v[c], v[e], col)
   }
-  mesh(mat, scene) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2)); g.setIndex(this.i); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene?.add(m); return m }
+  mesh(mat, scene) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2)); g.setIndex(this.i); const m = new T.Mesh(g, mat); if (this.breakParts) m.breakParts = this.breakParts; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene?.add(m); return m }
 }
 export const hex = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b] }
 

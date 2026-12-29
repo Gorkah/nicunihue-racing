@@ -1,3 +1,4 @@
+import { loosePost, markPart } from './breakables.js'
 import * as T from '../../lib/three.module.js'
 import { Geo, Kit, hex, canvas, noise, NOISE, signMat } from './util.js'
 import { parkedCars } from './campusCars.js'
@@ -74,11 +75,16 @@ export function buildCampus(scene, road, {objects, parking, pavements}, obs, ter
       sign.position.set(p.x,p.y+2.8,p.z)
       sign.rotation.y=Math.atan2(-side*p.tx,-side*p.tz)
       scene.add(sign)
+      let prop
+      const first=geo.i.length
       for (const u of [.85,3.15]) {
         const q=edge(s-side*25+side*.05,side,u)
         geo.box(frame(q,1.55),.08,3.5,.08,steel)
-        obs.circle(q.x,q.z,.07,q.y+3,{kind:'pole',soft:.4})
+        if (prop) prop.add(q.x,q.z,.07)
+        else prop=loosePost(obs,q.x,q.y,q.z,3.5,.07,.045)
       }
+      markPart(sign,0,prop)
+      markPart(geo,first,prop)
     }
     // Marquesina: cubierta con canto verde, lunas, banco de listones y panel publicitario iluminado
     const p=edge(s+4,1,1.62)

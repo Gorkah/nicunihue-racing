@@ -1,3 +1,4 @@
+import { bindParts } from './breakables.js'
 import { roundabouts } from './roundabouts.js'
 import { campusBuildings } from './campusBuildings.js'
 import { buildCampus } from './campus.js'
@@ -61,6 +62,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   const seen = new Set(), stops = W.objects.filter((q) => q[0] === 'bus' && q[5] && !seen.has(q[5]) && seen.add(q[5])).map((q) => ({ s: q[3], n: q[5], dir: campus ? 1 : q[4] }))
   // Recorte por distancia: cada objeto se deja de dibujar cuando ocuparía tres o cuatro píxeles; los reflejos solo usan lo cercano
   for (const g of [scene, ...scene.children.filter((q) => q.userData.parts)]) tidy(g)
+  bindParts(scene)
   const parts = scene.children.flatMap((m) => (m.userData.parts ? m.children : m)).filter((m) => m.isMesh && !m.isInstancedMesh && !m.geometry.isInstancedBufferGeometry && m.frustumCulled).map((m) => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); const b = m.geometry.boundingSphere, size = m.userData.size ?? b.radius; return { m, c: b.center.clone().applyMatrix4(m.matrixWorld), r: b.radius, far: m.userData.far ?? (size < 60 ? Math.max(240, Math.min(850, size * 420)) : 1500) } }).filter((q) => q.r < 400), last = V(1e9, 0, 0), dim = []
   const cull = (p) => { if (last.distanceToSquared(p) < 400) return; last.copy(p); dim.length = 0; for (const q of parts) { const d = q.c.distanceTo(p) - q.r; q.m.visible = d < q.far; if (q.m.visible && d > 260) dim.push(q.m) } }
   return { map, info, tick: detail?.tick, life: detail?.life, cull, dim, sky, stops, road, terrain, veg, obs, tex: t, sunDir, lamps, scene, streets, way: road, mode(k) { if (streets) { this.way = streets.set(k); detail.life.people.mode = k } return this.way }, ground: (x, z, g, s, y) => terrain.ground(x, z, g, s, y), obstacles: (x, z) => obs.near(x, z), grip: 1 }
