@@ -16,6 +16,7 @@
 <meta name="theme-color" content="#0e1114">
 <link rel="stylesheet" href="src/game/ui.css?v=ocaso2">
 <link rel="stylesheet" href="src/game/daily.css?v=ocaso2">
+<link rel="stylesheet" href="src/game/online.css">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -25,7 +26,7 @@
   <section id="card" class="spec"><h2 id="cname"></h2><p id="cblurb"></p><dl id="cspec"></dl><button id="bufm" hidden aria-pressed="false"></button></section>
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
-    <a id="openDaily" href="?daily=1"><span>Reto del día</span><small id="dailyTag">3 salidas ↗︎</small></a>
+    <div id="modes"><a id="openDaily" href="?daily=1"><span>Reto del día</span><small id="dailyTag">3 salidas ↗︎</small></a><button id="openRoom">Multijugador</button></div>
     <div class="opts">
       <label>Tramo<select id="stage"></select></label>
       <label>Sentido<select id="dir"><option value="1">A Sant Cugat</option><option value="-1">A Barcelona</option></select></label>
@@ -99,11 +100,26 @@
   <div id="pedals"><button data-p="hand" tabindex="-1">Freno<br>mano</button><button data-p="brake" tabindex="-1">Freno</button><button data-p="gas" tabindex="-1">Gas</button></div>
   <div class="t"><button data-a="reset">Recolocar</button><button data-a="cam">Cámara</button></div>
 </div>
+<dialog id="lobby" aria-labelledby="roomTitle">
+  <button id="leaveRoom" aria-label="Salir de la sala">×</button>
+  <small>NICUNIHUE · ONLINE</small><h2 id="roomTitle">Multijugador</h2>
+  <p id="routeInfo"></p>
+  <form id="roomForm"><label for="nickname">Tu nombre</label>
+    <input id="nickname" required maxlength="16" minlength="2" autocomplete="nickname" placeholder="Piloto">
+    <button id="connectRoom">Crear sala</button>
+  </form>
+  <div id="shareRoom" hidden><input readonly aria-label="Enlace de la sala" id="invite"><button id="copyRoom">Copiar enlace</button></div>
+  <p id="network" role="status"></p><ol id="gridList"></ol>
+  <button id="launchRoom" hidden>Dar la salida</button>
+  <p class="rules">De 2 a 10 pilotos con el mismo coche. Sin tráfico ni choques entre jugadores. Pausar no detiene el reloj. El anfitrión debe quedarse hasta el final.</p>
+  <p class="rules">Solo para amigos. Quien tenga el enlace puede entrar. La conexión directa por WebRTC puede mostrar tu IP a los participantes. PeerJS gestiona la conexión.</p>
+</dialog>
+<div id="positions" hidden></div>
 <dialog id="pause"><header><h2>Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Repetir tramo</button><button data-d="fix">Reparar (+20 s)</button><button data-d="menu">Volver al garaje</button>
   <label class="ck"><input type="checkbox" id="codriver" checked> Copiloto</label><label class="ck">Volumen <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
   <label class="ck tac">Mandos <select data-o="mando"></select></label><label class="ck tac">Volante <select data-o="giro"></select></label></div>
   <table><tr><th>Flechas / WASD</th><td>conducir</td></tr><tr><th>Espacio</th><td>freno de mano</td></tr><tr><th>Q / E</th><td>marchas</td></tr><tr><th>C</th><td>cámara</td></tr><tr><th>F</th><td>modo especial: Demonio de Tasmania (León), loro (Golf), bufada (A3), launch control (Battle Bus)</td></tr><tr><th>B</th><td>mirar atrás</td></tr><tr><th>R</th><td>recolocar (+5 s)</td></tr><tr><th>P / Esc</th><td>pausa y seguir</td></tr></table></div></dialog>
-<dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
+<dialog id="end"><h2 id="et"></h2><p id="er"></p><ol id="es"></ol><div id="results" hidden></div><div class="col"><button data-d="again"><span>Repetir tramo</span></button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
 <script>
 // Si un fichero no llega (GitHub o la red fallan un momento), se vuelve a intentar tres veces y luego se avisa, en vez de dejar la carga parada
@@ -115,6 +131,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=ocaso2" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=salas1" onerror="falla()"></script>
 </body>
 </html>
