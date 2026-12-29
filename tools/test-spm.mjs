@@ -140,3 +140,28 @@ test('El rastro de la exploración libre devuelve la distancia al jugador y su l
   assert.ok(trail.at(trail.end + 10).z < player.origin()[2] - 9)
   assert.ok(trail.cap(q.s) > 15)
 })
+
+for (const side of [-1, 1]) test('El muelle desvía la SPM hacia la rueda que lo pisa, lado ' + side, () => {
+  const { patrol, player } = cars(), c = patrol.c
+  patrol.world.ground = (x,z,g) => { g.h = 0; g.n = [0,1,0]; g.surf = 0 }
+  patrol.world.obstacles = () => ({segs:[], circles:[]})
+  c.reset(0,0,0,0,[0,1,0])
+  c.frozen = false
+  c.v[2] = -25
+  c.step(1/600)
+  const w = c.wheels.find(w => Math.sign(w.x) === side)
+  const coil = {x:w.cx, y:.055, z:w.cz, g:.055, t:2, rest:true}
+  patrol.step(1/600,player,[{...coil,t:19},{...coil,y:2},{...coil,x:0}])
+  assert.equal(patrol.skid,0)
+  patrol.step(1/600,player,[coil])
+  assert.ok(coil.used && !coil.rest && coil.vy>0)
+  assert.ok(c.w[1]*side < -3 && c.v[0]*side > 5)
+  assert.equal(patrol.integrity,100)
+  const next = {...coil,used:false}
+  patrol.springHit([next])
+  assert.equal(next.used,false)
+  for(let i=0;i<300;i++) patrol.step(1/600,player,[coil])
+  assert.ok(c.p[0]*side>2)
+  patrol.reset(1)
+  assert.equal(patrol.skid,0)
+})

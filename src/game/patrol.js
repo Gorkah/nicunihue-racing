@@ -25,9 +25,9 @@ export class Patrol {
     if (all.length === PIECES) { const plain = (o) => !o.castShadow && !o.material.transparent && !o.material.emissive?.getHex(); p.inner = HIDDEN.map((i) => all[i]).filter((o) => !o.castShadow); p.small = [...new Set([...p0, ...all.filter((o, i) => !HIDDEN.includes(i) && !p0.includes(o) && plain(o) && tris(o) > 3000)])] } else { p.inner = []; p.small = p0 } return p }
   constructor(m, W) {
     this.m = m; this.W = W; this.pr = {}; this.pl = {}; this.on = {}
-    const P = this; this.stun = 0; this.R = W.way || W.road; this.d = 1; this.dir = 1
+    const P = this; this.skid = 0; this.stun = 0; this.R = W.way || W.road; this.d = 1; this.dir = 1
     // descolocada por un empujón, agarra la mitad: ahí es donde se la puede mandar contra algo
-    this.world = { ground: W.ground, obstacles: W.obstacles, get grip() { return W.grip * (P.stun > 0 ? 0.6 : GRIP) } }; const c = (this.c = new Car(SPEC, this.world)); c.assist = 2; c.auto = true; this.state = 'off'
+    this.world = { ground: W.ground, obstacles: W.obstacles, get grip() { return W.grip * (P.skid > 1.4 ? 0.26 : P.stun > 0 ? 0.6 : GRIP) } }; const c = (this.c = new Car(SPEC, this.world)); c.assist = 2; c.auto = true; this.state = 'off'
   }
   // velocidad máxima en cada punto según la curva, con frenada anticipada: una tabla por carretera y sentido
   static speeds(R) {
@@ -40,7 +40,7 @@ export class Patrol {
   reset(dir, { s = POST, kind = 'acera', R = this.W.way || this.W.road } = {}) {
     const c = this.c, h = R.at(s, 0, {}).hw, across = kind === 'control', p = R.at(s, dir * (kind === 'ronda' ? min(1.7, h * 0.5) : across ? min(1.9, h * 0.52) : h - 0.45), {}), g = { n: [0, 1, 0] }; this.W.ground(p.x, p.z, g, 0, p.y + 0.6); c.reset(p.x, g.h, p.z, atan2(-p.tx * dir, -p.tz * dir) + (across ? 0.95 : 0), g.n); c.repair(); c.impacts.length = 0; c.short = 0; c.frozen = true; Object.assign(c.input, { gas: 0, brake: 1, steer: 0, hand: 0, analog: true })
     if (this.rim) { const q = this.rim.q; q.free = false; q.g.rotation.order = 'XYZ'; this.m.root.add(q.g); this.rim = null }
-    this.pr.R = this.pl.R = null; this.R = R; this.dir = this.d = dir; this.s0 = s; this.kind = kind; this.integrity = 100; this.escape = 0; this.dist = 999; this.clear = 1; this.cooldown = this.wall = this.stun = this.blame = this.lag = this.stuck = 0
+    this.skid = 0; this.pr.R = this.pl.R = null; this.R = R; this.dir = this.d = dir; this.s0 = s; this.kind = kind; this.integrity = 100; this.escape = 0; this.dist = 999; this.clear = 1; this.cooldown = this.wall = this.stun = this.blame = this.lag = this.stuck = 0
     this.play = 'zaga'; this.pt = 0; this.hold = 2.5; this.side = 1; this.slam = 0; this.slams = 0; this.beside = 0; this.seen = this.missed = false; this.burst = this.emit = 0; c.bufaOn = false; c.bufa = 0; c.lastHit = -1
     this.state = 'wait'; this.t = 0; this.live = 0.5; this.gap = 999; this.smoke = 0; this.blink = 0; this.low = 0; this.horn = 0; this.ev = []; this.m.root.visible = true; pose(c, this.m)
   }
@@ -48,9 +48,35 @@ export class Patrol {
   off() { this.reset(this.dir || 1); this.state = 'off'; this.live = 0; this.dist = 999; this.m.root.visible = false }
   get near() { return this.live > 0 }
   // un paso de física: solo cuando se mueve o hace falta asentarla
-  step(dt, player) {
+  // El muelle solo engancha un neumático apoyado y a la altura de la calzada.
+  springHit(coils) {
+    const c = this.c, speed = hypot(c.v[0], c.v[2])
+    if (this.state !== 'chase' || this.skid > 0 || speed < 2.5 || c.frozen) return
+    for (const l of coils) {
+      if (l.used || l.t >= 18 || l.g < -1e8 || abs(l.x-c.p[0]) > 3 || abs(l.z-c.p[2]) > 3) continue
+      for (const w of c.wheels) {
+        if (!w.hit || w.broken || abs(l.y-w.cy) > .27 || (l.x-w.cx)**2 + (l.z-w.cz)**2 > .34**2) continue
+        const side = sign(w.x), force = min(1, speed / 25)
+        this.skid = 2.35
+        this.stun = 1.25
+        this.blame = 4
+        this.skidSide = side
+        const kick = side * (2.8 + 4.2 * force)
+        c.v[0] += kick * c.R[0]
+        c.v[2] += kick * c.R[6]
+        c.w[1] = -side * (2.4 + 2.1 * force)
+        Object.assign(l, { used: true, rest: false, vy: 4, vx: -kick*c.R[0], vz: -kick*c.R[6], sq: .85, wb: 24 })
+        return
+      }
+    }
+  }
+  step(dt, player, coils) {
     if (this.state === 'off') return
-    if (this.live > 0) this.c.step(dt)
+    this.skid = max(0, this.skid - dt)
+    if (this.live > 0) {
+      this.c.step(dt)
+      if (coils?.length) this.springHit(coils)
+    }
     this.cooldown = max(0, this.cooldown - dt); this.wall = max(0, this.wall - dt); this.stun = max(0, this.stun - dt); this.blame = max(0, this.blame - dt)
     const h = this.dist < 14 && touch(player, this.c)
     if (h) { this.contact(h, player); this.clear = 0 }
@@ -189,6 +215,7 @@ export class Patrol {
       const la = this.slam > 0 ? 5 + v * 0.24 : 5 + v * 0.38, t = this.point(pr.s + d * la, lat); let tx = t.x, tz = t.z
       if (p === 'topar' && gap > -0.6 && gap < 7 && abs(pl.u) < hp + 1.2) { const q = clamp((7 - gap) / 5, 0, 1), m = max(0.15, gap / max(2, v)), X = oa[0] + a.v[0] * m, Z = oa[2] + a.v[2] * m; tx += (X - tx) * q; tz += (Z - tz) * q }
       this.aim(tx, tz, v); if (this.stun > 0) { I.steer *= 0.15; I.gas = min(I.gas, 0.3) }
+      if (this.skid > 1.4) { I.steer = this.skidSide; I.gas = 0; c.bufaOn = false }
       if ((this.horn -= dt) < -2.6) this.horn = gap < 30 ? 0.7 : 0.35
       // Si ha quedado contra una valla, maniobra marcha atrás antes de volver a apuntar al carril.
       this.low = v < 1.5 && gap > 8 && this.t > 2 ? this.low + dt : 0; this.stuck = v < 2 && gap > 25 ? this.stuck + dt : 0

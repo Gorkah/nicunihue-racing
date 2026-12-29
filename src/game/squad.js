@@ -57,8 +57,8 @@ export class Squad {
     const l = [this.W.road, ...(this.W.streets?.routes || [])]; for (let i = 0; i < 30; i++) { const R = l[(random() * l.length) | 0], s = 20 + random() * (R.L - 40), p = R.at(s, 0, {}), d = hypot(p.x - o[0], p.z - o[2]), kind = random() < 0.5 ? 'acera' : 'ronda', dir = random() < 0.5 ? 1 : -1; if (d < 150 || d > 420 || this.units.some((q) => q !== u && q.state !== 'off' && hypot(q.c.p[0] - p.x, q.c.p[2] - p.z) < 160) || !this.fits(R, s, dir, kind)) continue; u.reset(dir, { s, kind, R }); return true } return false
   }
   // ── avance ──
-  step(dt, player) {
-    const l = this.units; for (const u of l) u.step(dt, player)
+  step(dt, player, coils) {
+    const l = this.units; for (const u of l) u.step(dt, player, coils)
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (l[i].live > 0 || l[j].live > 0) l[i].meet(l[j])
   }
   update(dt, a, race) {
