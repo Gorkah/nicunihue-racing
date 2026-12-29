@@ -36,3 +36,24 @@ test('El relieve del Parc de l’Alba no tiene grietas entre teselas', () => {
     }
   }
 })
+
+test('Las cuatro mallas del Parc encajan en el binario y tienen índices válidos', () => {
+  const b=readFileSync(new URL('../data/uab/alba-firme.bin',import.meta.url))
+  let offset=32
+  for(let i=0;i<4;i++){
+    const n=b.readUInt32LE(i*8),count=b.readUInt32LE(i*8+4)*3
+    assert.ok(n>0 && count>0)
+    offset+=n*8
+    for(let k=0;k<count;k++)assert.ok(b.readUInt16LE(offset+2*k)<n)
+    offset+=2*(count+count%2)
+  }
+  assert.equal(offset+b.readUInt32LE(0),b.length)
+  const d=JSON.parse(readFileSync(new URL('../data/uab/alba-detall.json',import.meta.url)))
+  assert.ok(d.cross.length>=40 && d.cross.every(c=>c[3]>=2 && c[3]<=16))
+  const loop=d.ways[0]
+  assert.equal(loop.p.length,loop.k.length*3)
+  for(let i=0;i<loop.p.length;i+=3){
+    const j=(i+3)%loop.p.length
+    assert.ok(Math.hypot(loop.p[i]-loop.p[j],loop.p[i+1]-loop.p[j+1])<2.2)
+  }
+})

@@ -1,3 +1,4 @@
+import { Road } from './road.js'
 // Coordenadas en metros desde 41.502 N, 2.108 E, como el resto del campus.
 import * as T from '../../lib/three.module.js'
 import { Kit, hex, canvas, signMat, rng } from './util.js'
@@ -44,10 +45,10 @@ export function prepareAlba(terrain,car,world,patch) {
   for(const r of world.roads) if(r[1]===8 && r[2].length>300 && Math.max(...r[2].filter((_,i)=>i%2))>Z+900) r[1]=13.8
 }
 
-export function buildAlba(scene,terrain,tex,obs,car,data,tb){
+export function buildAlba(scene,terrain,tex,obs,car,data,tb,detail,surface,streets){
   const k=new Kit(), random=rng(7845), H=(x,z)=>onBridge(x,z)?deck(z):terrain.raw(X+x,Z+z)
   bridge(terrain,k,obs)
-  const positions=[],rd=[],indices=[],cells=new Map(),trees=[],lamps=[],walks=[]
+  const positions=[],rd=[],indices=[],cells=new Map(),trees=detail.trees,lamps=detail.lamps
   const key=(x,z)=>Math.floor(x/16)*8192+Math.floor(z/16)
   function paved(x,z,extra=0){
     for(const [a,b,r] of cells.get(key(x,z))||[]) if((a-x)**2+(b-z)**2<(r+extra)**2) return true
@@ -56,7 +57,7 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb){
   const old=terrain.paved
   terrain.paved=(x,z)=>old(x,z)||paved(x-X,z-Z)
   for(const [name,width,line] of data.roads){
-    const samples=[],r=width/2,ring=name.startsWith('Castell')||name.startsWith('Rotllana')
+    const samples=[],r=width/2
     let length=0
     for(let j=1;j<line.length;j++){
       const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z,L=Math.hypot(dx,dz),n=Math.ceil(L/1.8)
@@ -64,7 +65,7 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb){
       length+=L
     }
     samples.push([...line.at(-1),length])
-    if(!name.startsWith('BP-') && samples[0][1]>890) walks.push([samples,r])
+
     for(let i=0;i<samples.length;i++){
       const [x,z,s]=samples[i],a=samples[Math.max(0,i-1)],b=samples[Math.min(i+1,samples.length-1)]
       const yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),nx=Math.cos(yaw),nz=-Math.sin(yaw)
@@ -75,21 +76,49 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb){
       }
       if(i%3===0) car.net.push(X+x,Z+z,Math.atan2(-Math.sin(yaw),-Math.cos(yaw)))
       if(i%28===0) car.names.push([name,X+x,Z+z])
+      if(z>895)continue
       for(let j=0;j<=6;j++){
         const u=(j/3-1)*r,px=x+nx*u,pz=z+nz*u,id=positions.length/3
         positions.push(X+px,H(px,pz)+0.062,Z+pz)
         rd.push(u,s,r,0)
         if(i&&j)indices.push(id-8,id-1,id,id-8,id,id-7)
       }
-      if(!ring && z>970 && s>9 && length-s>9){
-        for(const side of [-1,1]){
-          const u=side*(r+2.65),px=x+nx*u,pz=z+nz*u
-          if(i%6===0) trees.push([px,pz])
-          if(i%24===3 && side===1)lamps.push([px,pz,yaw])
-        }
-      }
     }
   }
+  // Cuatro mallas con vértices compartidos. El tablero conserva su rasante propia.
+  const header=new Uint32Array(surface,0,8)
+  let offset=32
+  for(let layer=0;layer<4;layer++){
+    const count=header[layer*2],size=header[layer*2+1]*3
+    const points=new Float32Array(surface,offset,count*2)
+    offset+=count*8
+    const tri=new Uint16Array(surface,offset,size)
+    offset+=2*(size+size%2)
+    const coords=[],base=positions.length/3,edge=new Uint8Array(surface,surface.byteLength-header[0])
+    for(let i=0;i<count;i++){
+      const x=points[i*2],z=points[i*2+1]
+      coords.push(X+x,H(x,z)+[.062,.193,.165,.211][layer],Z+z)
+      if(!layer)rd.push(4.2-edge[i]/60,z,4.2,1)
+    }
+    if(!layer){
+      positions.push(...coords)
+      for(const i of tri)indices.push(i+base)
+    }else{
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+      g.setIndex(new T.BufferAttribute(tri,1));g.computeVertexNormals()
+      const m=new T.Mesh(g,new T.MeshStandardMaterial({color:[0,0xb7b4ab,0x758047,0x984f40][layer],roughness:1}))
+      m.receiveShadow=true;scene.add(m)
+    }
+  }
+  // La avenida es un bucle de sentido único. Mantener los índices de los tramos.
+  const loop=detail.ways[0],arr=new Float32Array((loop.k.length+1)*13)
+  for(let i=0;i<=loop.k.length;i++){
+    const j=i%loop.k.length,x=loop.p[j*3],z=loop.p[j*3+1]
+    arr.set([X+x,Z+z,H(x,z),8.4,0,loop.k[j]],13*i)
+  }
+  streets.albaRoute=new Road(arr.buffer,true,false)
+  streets.albaRoute.route=true
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geo.setAttribute('rd',new T.Float32BufferAttribute(rd,4))
@@ -98,7 +127,7 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb){
   mat.onBeforeCompile=s=>{
     shader(s)
     s.fragmentShader=s.fragmentShader.replace('diffuseColor.rgb=mix(c,c*.42,wet);',
-      'lineK=max(ln(a-(hw-.35),.075),ln(a,.065)*step(fract(st/8.),.38))*wear; c=mix(c,vec3(.76,.75,.70),lineK); diffuseColor.rgb=mix(c,c*.42,wet);')
+      'lineK=max(ln(a-(hw-.35),.075),(1.-vR.w)*ln(a,.065)*step(fract(st/8.),.38))*wear; c=mix(c,vec3(.76,.75,.70),lineK); diffuseColor.rgb=mix(c,c*.42,wet);')
   }
   mat.customProgramCacheKey=()=> 'avinguda'
   const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;scene.add(mesh)
@@ -110,17 +139,10 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb){
     k.bx(-1.85,8.54,0,.9,.13,.36,silver)
     markPart(k,first,loosePost(obs,X+x,y,Z+z,8.6,.1,.045))
   }
-  pavements(scene,terrain,k,obs,H,walks,paved)
-  landmarks(scene,k,obs,H,data.buildings)
+  pavements(scene,terrain,k,obs,H,detail,paved)
+  landmarks(scene,k,obs,H,detail.buildings)
   k.done(scene)
   // Reutilizar el sistema de árboles del campus con sus niveles de detalle.
-  // Bosquetes y arbolado del jardín del Castell de Sant Marçal.
-  for(const [x,z,r,n] of [[354,1082,44,55],[482,1177,52,54],[574,1109,65,58],[112,1040,12,8],[565,1850,14,10],[252,1604,28,21],[340,1640,44,36],[101,1476,32,14]]){
-    for(let i=0;i<n;i++){
-      const a=random()*2*pi,d=r*Math.sqrt(random())
-      trees.push([x+d*Math.cos(a),z+d*Math.sin(a)])
-    }
-  }
   const bytes=new Uint8Array(tb),out=new Uint8Array(tb.byteLength+trees.length*10),v=new DataView(out.buffer)
   let n=0
   for(let i=0;i<bytes.length;i+=10){
@@ -128,9 +150,9 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb){
     if(z>700 && paved(x,z,2)) continue
     out.set(bytes.subarray(i,i+10),n);n+=10
   }
-  for(const [x,z] of trees) if(!paved(x,z,1.8) && !(x>176 && x<374 && z>1250 && z<1290) && !lamps.some(([a,b])=>Math.hypot(a-x,b-z)<4)){
+  for(const [x,z,type,height] of trees) if(!paved(x,z,1.8) && !(x>176 && x<374 && z>1250 && z<1290) && !lamps.some(([a,b])=>Math.hypot(a-x,b-z)<4)){
     v.setUint16(n,(2656+x)*10,true);v.setUint16(n+2,(3040+z)*10,true)
-    out.set([36+random()*17,1,71+random()*21,90+random()*23,42,0],n+4);n+=10
+    out.set([Math.min(160,height*8),type,71+random()*21,90+random()*23,42,0],n+4);n+=10
   }
   return out.buffer.slice(0,n)
 }
@@ -146,9 +168,9 @@ function landmarks(scene,k,obs,H,buildings){
     m.position.set(X+x,y,Z+z);m.rotation.y=yaw;scene.add(m)
     return m
   }
-  const specs={stradivarius:[14,white],sener:[17,hex(0x802439)],natura:[12,white],data:[13,silver],lab:[10,white],office:[11,white],castell:[13,stone]}
+  const specs={stradivarius:[14,white],sener:[17,hex(0x969da0)],natura:[12,white],data:[13,silver],lab:[10,white],office:[11,white],castell:[13,stone]}
   for(const [id,p] of Object.entries(buildings)){
-    const [height,color]=specs[id],castle=id==='castell',hq=id==='stradivarius',sener=id==='sener'
+    const [height,color]=specs[id]||[id.startsWith("cpd")?15:7,stone],castle=id==='castell',hq=id==='stradivarius',sener=id==='sener'
     const y=p.reduce((s,[x,z])=>s+H(x,z),0)/p.length
     const contour=p.slice(0,-1).map(([x,z])=>new T.Vector2(x,z))
     const roof=new T.ShapeGeometry(new T.Shape(contour))
@@ -161,11 +183,23 @@ function landmarks(scene,k,obs,H,buildings){
       k.at(X+(x+u)/2,y,Z+(z+v)/2,angle)
       obs.seg(X+x,Z+z,X+u,Z+v,y-9,y+height,{kind:'wall',pad:.28})
       k.bx(0,-3.3,0,L,7,.6,concrete)
+      if(id.startsWith('obra')){
+        for(let j=0;j<L;j+=6)k.bx(j-L/2,3.5,0,.42,7,.42,concrete)
+        for(const h of [3.4,6.9])k.bx(0,h,0,L,.32,1,concrete)
+        k.bx(0,1,0,L,2,.15,silver)
+        continue
+      }
       k.bx(0,height/2,0,L,height,.4,castle?stone:glass,.23,.35)
       k.bx(0,height,0,L+.6,.6,1.3,color)
       if(castle){
         for(let j=2;j<L-1;j+=4)for(const h of [3,8.5])k.bx(j-L/2,h,0,1.25,2.4,.51,dark)
         continue
+      }
+      if(sener){
+        for(let h=0;h<16;h+=4.25){
+          k.bx(0,h+1.23,0,L,2.46,.65,color,.63,.36)
+          for(let j=0;j<7;j++)k.bx(0,h+.25+j*.32,0,L,.065,.75,steel)
+        }
       }
       const floors=sener?4:3
       for(let j=1;j<floors;j++)k.bx(0,height*j/floors,0,L,.32,.78,silver)
@@ -174,7 +208,17 @@ function landmarks(scene,k,obs,H,buildings){
         const a=L*((j+.5)/n-.5)
         k.bx(a,height/2,0,.1,height,.56,silver)
         if(hq) k.bx(a,height*.58,0,.16,height*.84,1.86,white,.42,.18,.4+.4*Math.sin(j*.14))
-        else if(sener)k.bx(a,height*.5,0,.62,height,1.6,color,.6,.18,-.34)
+        else if(id==="natura")k.bx(a,6,0,.54,12,1.2,white)
+      }
+    }
+    if(sener){
+      k.at(X-91,y+17,Z+1275,.38)
+      for(let j=-24;j<=24;j+=8){
+        for(let x=-32;x<32;x+=8){
+          k.rod([x,0,j],[x+4,2,j],.13,steel)
+          k.rod([x+4,2,j],[x+8,0,j],.13,steel)
+          k.bx(x+4,2,j,7.88,.18,5.6,hex(0x26374a),.32,.42)
+        }
       }
     }
   }
@@ -215,6 +259,19 @@ function landmarks(scene,k,obs,H,buildings){
     k.bx(x,.85,-27,10.8,.65,1.9,hex(0x505e32))
     k.bx(x,1.2,-27,10.6,.18,1.76,hex(0x687844))
   }
+  // Grúa de la obra junto a Creu Casas.
+  k.at(X+97,H(97,1337),Z+1337,.35)
+  const ochre=hex(0xe5a328)
+  for(const x of [-.8,.8])for(const z of [-.8,.8])k.bx(x,14,z,.14,28,.14,ochre)
+  for(let i=0;i<28;i+=2)for(const d of [-.8,.8]){
+    k.rod([-.8,i,d],[.8,i+2,d],.07,ochre)
+    k.rod([d,i,-.8],[d,i+2,.8],.07,ochre)
+  }
+  for(const h of [27,28.5])k.bx(11,h,0,44,.16,.46,ochre)
+  for(let i=-11;i<33;i+=2)k.rod([i,27,0],[i+2,28.5,0],.09,ochre)
+  k.bx(-9,27,0,3,2,2,concrete)
+  k.bx(1,26,0,2,2,1.8,glass)
+  k.rod([21,27,0],[21,14,0],.045,dark)
   // Torres y coronamiento del castillo
   for(const [x,z] of [[429,1076],[484,1086],[430,1105],[483,1106]]){
     k.at(X+x,H(x,z),Z+z)
@@ -246,45 +303,39 @@ function landmarks(scene,k,obs,H,buildings){
   }
 }
 
-function pavements(scene,terrain,k,obs,H,walks,paved){
-  const matte=[.86,0,.86,0,.86,0,.86,0]
-  const pavement=hex(0xbdb9ad),kerb=hex(0xdbd9d4),cycle=hex(0x9b5544)
-  // Las franjas siguen la pendiente del terreno y se interrumpen en los cruces.
-  for(const [samples,r] of walks) for(let j=1;j<samples.length;j+=2){
-    const [x,z]=samples[j-1],[u,v]=samples[Math.min(j+1,samples.length-1)]
-    const angle=Math.atan2(u-x,v-z),nx=Math.cos(angle),nz=-Math.sin(angle)
-    for(const side of [-1,1]){
-      const midX=(x+u)/2+nx*side*(r+1.6),midZ=(z+v)/2+nz*side*(r+1.6)
-      if(paved(midX,midZ,.62))continue
-      const pt=(a,b,t,h)=>{
-        const px=a+nx*t*side,pz=b+nz*t*side
-        return [X+px,H(px,pz)+h,Z+pz]
-      }
-      const strip=(a,b,h,c)=>{
-        const q=[pt(x,z,a,h),pt(u,v,a,h),pt(u,v,b,h),pt(x,z,b,h)]
-        if(side<0)q.reverse()
-        k.quad(...q,c,matte)
-      }
-      strip(r-.06,r+.19,.174,kerb)
-      strip(r+.19,r+2.35,.158,pavement)
-      if(side===1 && z>1090 && z<1240 && x>140 && x<180)strip(r+2.4,r+4,.135,cycle)
-      k.quad(pt(x,z,r,-.14),pt(u,v,r,-.14),pt(u,v,r,.17),pt(x,z,r,.17),kerb,matte)
+function pavements(scene,terrain,k,obs,H,d,paved){
+  function strip(line,width,h,color,lift){
+    for(let i=1;i<line.length;i++){
+      const [x,z]=line[i-1],[u,v]=line[i],L=Math.hypot(u-x,v-z)
+      if(L<.05)continue
+      k.at(X+(x+u)/2,(H(x,z)+H(u,v))/2+lift,Z+(z+v)/2,Math.atan2(u-x,v-z),Math.atan2(H(x,z)-H(u,v),L))
+      k.bx(0,0,0,width,h,L+.01,color)
     }
   }
-  for(const [x,z,yaw] of [[157,1251,.14],[172,1251,.14],[189,1265,1.52],[161,1278,.14],[177,1278,.14],[557,1799,0],[572,1799,0]]){
-    for(let i=-3;i<=3;i++){
+  for(const path of [...d.beds,...d.discs])strip(path,.21,.17,concrete,.115)
+  for(const path of d.kerbs)strip(path,.16,.2,hex(0xd2cfc4),.117)
+  for(const path of d.marks)for(let i=0;i+7<path.length;i+=16)
+    strip([[path[i],path[i+1]],[path[i+6],path[i+7]]],.13,.018,white,.092)
+  for(const [x,z,yaw,w] of d.cross){
+    for(let i=1-w/2;i<w/2-.5;i+=1){
       const a=x+i*Math.cos(yaw),b=z-i*Math.sin(yaw)
-      k.at(X+a,H(a,b)+.091,Z+b,yaw)
+      k.at(X+a,H(a,b)+.112,Z+b,yaw)
       k.bx(0,0,0,.49,.024,3.4,white)
     }
   }
+  for(const [x,z] of d.stops){
+    if(paved(x,z,1))continue
+    k.at(X+x,H(x,z),Z+z)
+    k.bx(0,2.8,0,5,.16,2,steel)
+    k.bx(0,1.4,.85,5,2.8,.12,glass)
+    k.bx(0,.52,.35,3,.18,.6,silver)
+    k.bx(0,2.65,-1,5,.22,.08,hex(0x339369))
+  }
   const parking=[]
-  for(let i=0;i<3;i++)for(let j=0;j<20;j++){
-    const x=269+3*j,z=1768+i*12
-    k.at(X+x,104.5,Z+z)
-    k.bx(0,0,0,3.02,.16,12,steel)
-    k.bx(1.46,.092,0,.075,.02,5,white)
-    if((i*3+j)%4)parking.push([X+x,Z+z,j%3?0:pi])
+  for(const [x,z,yaw] of d.bays){
+    k.at(X+x,H(x,z)+.04,Z+z,yaw)
+    k.bx(1.24,0,0,.08,.04,4.8,white)
+    if(!paved(x,z,2.6)&&parking.length<60)parking.push([X+x,Z+z,yaw])
   }
   parkedCars(scene,parking,terrain,obs)
 }

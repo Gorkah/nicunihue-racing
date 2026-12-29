@@ -122,9 +122,11 @@ export class Terrain {
   }
 }
 // Suelos del campus: el mapa de OSM separa asfalto (R), losa (G) y césped (B); el resto toma el tono seco o de pinar de la ortofoto
-const SOLS = `uniform sampler2D sM,aS;uniform vec4 sB;
+const SOLS = `uniform sampler2D sM,aS,landMap;uniform vec4 sB,region;
 ${NOISE}vec3 campus(vec2 p,float up,vec3 sharp,vec3 soft,vec3 wild,vec3 grd,float d){
  vec2 q=(p-sB.xy)/sB.zw;vec3 k=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?vec3(0.):texture2D(sM,vec2(q.x,1.-q.y)).rgb;
+ vec2 uvLand=(p-region.xy)/region.zw;
+ if(all(greaterThan(uvLand,vec2(0.))) && all(lessThan(uvLand,vec2(1.)))) k=texture2D(landMap,vec2(uvLand.x,1.-uvLand.y)).rgb;
  float px=fwidth(p.x)+fwidth(p.y),e=.05+min(.4,px*.35),jag=(vn(p*2.3)-.5)*.10;k=smoothstep(vec3(.5-e),vec3(.5+e),k+vec3(jag*.4,jag*.5,jag*2.));k*=smoothstep(.86,.93,up);
  float lum=dot(soft,vec3(.33)),pine=1.-smoothstep(.045,.105,lum),fine=vn(p*9.)*.5+vn(p*23.)*.5,big=vn(p*.11)*.6+vn(p*.37)*.4,blade=mix(.55+.9*vn(p*vec2(41.,17.))*(.5+vn(p.yx*vec2(37.,13.)+7.)),1.,smoothstep(.02,.12,px));
  vec3 straw=mix(min(soft,vec3(.36))*vec3(.74,.71,.58),vec3(.160,.146,.066),.6)*(.60+.5*big)*blade*mix(vec3(1.),grd,.25);
@@ -148,7 +150,7 @@ export function material(tex, far, ribbon) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { o0: { value: tex.orto[0] }, o1: { value: tex.orto[1] }, o2: { value: tex.orto[2] }, o3: { value: tex.orto[3] }, oF: { value: tex.far }, dG: { value: tex.floor }, dR: { value: tex.rock }, nG: { value: tex.floorN }, nR: { value: tex.rockN } })
     if (sols) noise(s)
-    if (sols) Object.assign(s.uniforms, { sM: { value: sols.map }, sB: { value: new T.Vector4(...sols.box) }, aS: { value: tex.asphalt } })
+    if (sols) Object.assign(s.uniforms, { landMap:{value:sols.land}, region:{value:new T.Vector4(...sols.region)}, sM: { value: sols.map }, sB: { value: new T.Vector4(...sols.box) }, aS: { value: tex.asphalt } })
     s.vertexShader = 'varying vec3 wP;varying vec3 wN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=(modelMatrix*vec4(position,1.)).xyz;wN=normal;')
     s.fragmentShader = `varying vec3 wP;varying vec3 wN;uniform sampler2D o0,o1,o2,o3,oF,dG,dR,nG,nR;float rockK,nearK,hardK=0.;
 ${sols ? SOLS : ''}vec3 orto(vec2 p,float b){vec2 g=(p-vec2(${X0}.,${Z0}.))/vec2(${X1 - X0}.,${Z1 - Z0}.);vec2 dx=dFdx(g)*b,dy=dFdy(g)*b;vec2 q=g*2.;vec2 c=floor(q);vec2 f=clamp(q-c,.0006,.9994);f.y=1.-f.y;dx*=2.;dy*=2.;

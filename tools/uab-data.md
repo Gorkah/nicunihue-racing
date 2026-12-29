@@ -98,3 +98,5 @@ Para reconstruir la extensión desde la raíz con NumPy, SciPy y Shapely, conser
 - Ejecuta `python3 tools/alba.py CARPETA`. Lee también `near.bin` y `terrain.bin` del campus y genera `data/uab/alba.json` y `data/uab/alba.bin`.
 
 El relieve se suaviza y ajusta en los accesos del puente y las explanadas. Las alturas y acabados de los edificios, los enlaces cortos, el mobiliario y la vegetación son aproximaciones en `src/world/alba.js`.
+
+Después ejecuta `python3 tools/alba_detall.py CARPETA` con Shapely 2.1 y Pillow. Conserva juntos `alba-detall.json`, `alba-firme.bin` y `alba-sols.webp`. El binario contiene cuatro pares de recuentos de vértices y triángulos, las cuatro mallas y un byte por vértice de asfalto con la distancia al borde.
