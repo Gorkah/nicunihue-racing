@@ -46,7 +46,7 @@ const canvas = $('view'), renderer = new T.WebGLRenderer({ canvas, antialias: fa
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.1, 21000), post = new Post(renderer), input = new Input(), audio = new CarAudio(), co = new CoDriver()
 // pantalla táctil en la mano: ahí se empieza con los mandos fáciles y, si es un móvil, con gráficos ligeros
 const coarse = matchMedia('(pointer: coarse)').matches, phone = coarse && Math.min(screen.width, screen.height) < 600
-const opt = { car: 'abarth', stage: 0, dir: 1, assist: 1, gearbox: 1, wet: 0, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
+const opt = { car: 'abarth', stage: 0, dir: 1, assist: 1, gearbox: 1, wet: 0, hora: 1, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
 // El reglamento del reto no sustituye los ajustes del garaje.
 function saveOptions() {
   if (!daily) return store.set('opt', opt)
@@ -64,8 +64,24 @@ const fenced = () => (isFree() ? W.streets.free : STAGES[opt.stage][5])
 let leaves, env, envDirty = 2, W, sun, hemi, parts, skids, drops, hud, G = null, spm = null, traffic = null, state = 'load', scaleQ = 1, acc = 0, archs = []
 const cache = new Map()
 function size() { const q = [0.8, 1, 1.35][opt.gfx], w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, cap = Math.sqrt([1.2e6, 2.2e6, 4.2e6][opt.gfx] / (w * h)), r = clamp(Math.min(Math.min(devicePixelRatio, 2) * 0.75 * q, cap) * scaleQ, 0.5, 2); renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(Math.round(w * r), Math.round(h * r), opt.gfx ? 4 : 2); parts && (parts.mat.uniforms.h.value = (h * r) / (2 * Math.tan((cam.fov * Math.PI) / 360))); const s = [2048, 4096, 4096][opt.gfx]; if (sun && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null } }
+// Luz del cielo: `atardecer` lleva el sol al oeste-suroeste, bajo y cálido, como se pone de verdad en Collserola (x al este, z al sur)
+const LUZ = {
+  dia: { sol: [0xfff0d8, 3.4], cielo: [0xcfe0ff, 0x8a7a5c, 1.45], env: 0.9, haze: [0.62, 0.71, 0.82], zen: [0.105, 0.235, 0.52], gain: 1.3, fog: [0.744, 0.852, 0.984], den: 0.00017 },
+  gris: { sol: [0xfff0d8, 0.9], cielo: [0xcfe0ff, 0x8a7a5c, 1.7], env: 0.8, haze: [0.55, 0.59, 0.63], zen: [0.34, 0.39, 0.45], gain: 0.95, fog: [0.5225, 0.5605, 0.5985], den: 0.00052 },
+  tarde: { sol: [[1, 0.58, 0.27], 8.5], cielo: [[0.9, 0.66, 0.56], [0.42, 0.29, 0.2], 1.35], env: 2, haze: [1.08, 0.61, 0.34], zen: [0.1, 0.15, 0.36], gain: 1.25, fog: [1.05, 0.63, 0.4], den: 0.0003, expo: 1.05 }
+}
+const OCASO = new T.Vector3().setFromSphericalCoords(1, (76 * Math.PI) / 180, Math.atan2(Math.sin((240 * Math.PI) / 180), -Math.cos((240 * Math.PI) / 180))), tinta = (c, v) => (Array.isArray(v) ? c.setRGB(...v) : c.set(v))
+let mediodia = null, claro = null, ocaso = null
+// el cielo de la foto es de mediodía y enfriaba el asfalto: al atardecer la luz ambiente sale de la propia cúpula, sin el disco del sol y con suelo oscuro (si no, los túneles brillan)
+function ambiente() {
+  claro ??= scene.environment; if (!opt.hora) return claro; if (ocaso) return ocaso.texture
+  const s = new T.Scene(), g = new T.PMREMGenerator(renderer), d = W.sky.uniforms.disk; d.value = 0; s.add(new T.Mesh(new T.SphereGeometry(1, 48, 24), W.sky)); const q = new T.Mesh(new T.CircleGeometry(9, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(0.13, 0.095, 0.075) })); q.position.y = -0.25; s.add(q); ocaso = g.fromScene(s, 0, 0.1, 10); d.value = 1; g.dispose(); return ocaso.texture
+}
 function weather() {
-  const w = opt.wet; W.tex.wet.value = w; W.grip = w ? 0.72 : 1; const u = W.sky.uniforms, hz = w ? [0.55, 0.59, 0.63] : [0.62, 0.71, 0.82]; u.haze.value.setRGB(...hz); u.zen.value.setRGB(...(w ? [0.34, 0.39, 0.45] : [0.105, 0.235, 0.52])); u.gain.value = w ? 0.95 : 1.3; scene.fog.color.setRGB(...hz.map((v) => v * (w ? 0.95 : 1.2))); scene.fog.density = w ? 0.00052 : 0.00017; sun.intensity = w ? 0.9 : 3.4; hemi.intensity = (w ? 1.7 : 1.45) * (state === 'menu' ? 1.9 : 1); scene.environmentIntensity = w ? 0.8 : 0.9
+  const w = opt.wet, L = LUZ[opt.hora ? 'tarde' : w ? 'gris' : 'dia'], u = W.sky.uniforms; W.tex.wet.value = w; W.grip = w ? 0.72 : 1
+  mediodia ??= W.sunDir.clone(); W.sunDir.copy(opt.hora ? OCASO : mediodia)
+  tinta(sun.color, L.sol[0]); sun.intensity = L.sol[1]; tinta(hemi.color, L.cielo[0]); tinta(hemi.groundColor, L.cielo[1]); hemi.intensity = L.cielo[2] * (state === 'menu' ? 1.9 : 1); scene.environmentIntensity = L.env
+  u.haze.value.setRGB(...L.haze); u.zen.value.setRGB(...L.zen); u.gain.value = L.gain; scene.fog.color.setRGB(...L.fog); scene.fog.density = L.den; scene.environment = ambiente()
 }
 async function setCar(id) {
   const spec = CARS.find((c) => c.id === id); opt.car = id; saveOptions(); let m = cache.get(id); if (!m) { $('cname').textContent = 'Cargando…'; m = createCar(spec); cache.set(id, m) } m = await m; if (opt.car !== id) return
@@ -103,14 +119,14 @@ function menuUI() {
   const span = ([, a, b, l]) => (b < 0 ? l + b : b) - a, main = [0, 4, 17, 19], order = (i) => (i === freeIndex ? 1e9 : main.includes(i) ? 0 : span(STAGES[i]))
   $('stage').innerHTML = Object.entries(MAPS).map(([m, q]) => `<optgroup label="${q.name}">${STAGES.map((s, i) => i).filter((i) => mapOf(i) === m).sort((a, b) => order(a) - order(b)).map((i) => `<option value="${i}">${STAGES[i][0]}${i === freeIndex ? '' : ` · ${(span(STAGES[i]) / 1000).toFixed(1).replace('.', ',')} km`}</option>`).join('')}</optgroup>`).join('')
   senses()
-  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'traffic', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; saveOptions(); if (k === 'stage' && mapOf(opt.stage) !== map) {
+  for (const k of ['stage', 'dir', 'assist', 'gearbox', 'wet', 'hora', 'traffic', 'gfx']) { $(k).value = opt[k]; $(k).onchange = () => { opt[k] = +$(k).value; saveOptions(); if (k === 'stage' && mapOf(opt.stage) !== map) {
     const url = new URL(location.href), to = mapOf(opt.stage)
     if (to) url.searchParams.set('map', to)
     else url.searchParams.delete('map')
     location.assign(url)
     return
   }
-  if (k === 'stage') senses(); if (k === 'gfx') size(); if (k === 'wet') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
+  if (k === 'stage') senses(); if (k === 'gfx') size(); if (k === 'wet' || k === 'hora') { weather(); envDirty = 2 } if (state === 'menu') { place(); best() } } }
   const picks = [...document.querySelectorAll('[data-o]')]; for (const e of picks) { const k = e.dataset.o; if (!e.options.length) e.innerHTML = picks.find((q) => q.dataset.o === k).innerHTML; e.value = opt[k]; e.onchange = () => { opt[k] = +e.value; for (const q of picks) if (q.dataset.o === k) q.value = opt[k]; saveOptions(); pads() } }
   $('dailyTag').textContent = invited() ? '3 salidas ↗︎' : 'Con invitación ↗︎'
   $('start').onclick = () => start(); $('bufm').onclick = () => { const k = mode()?.opt; if (!k) return; opt[k] = !opt[k]; saveOptions(); audio.start(G.spec).catch(console.warn).finally(() => bufada(opt[k])); best() }; tap($('pz'), () => { act('pause'); $('pz').blur() }); tap($('bufa'), () => { act('bufa'); $('bufa').blur() }); const r = $('rev'); r.onpointerdown = () => { G.revOn = 1; audio.start(G.spec).catch(console.warn) }; r.onpointerup = r.onpointercancel = r.onpointerleave = () => (G.revOn = 0); r.onkeydown = (e) => { if (e.code === 'Space' && !e.repeat) { audio.start(G.spec).catch(console.warn); G.revOn = 1 } }; r.onkeyup = () => (G.revOn = 0); $('seat').onclick = () => { G.seat = !G.seat; $('seat').textContent = G.seat ? 'Ver exterior' : 'Ver interior' }
@@ -172,7 +188,7 @@ function sync(dt) {
     m.odor(menu, menu ? !G.seat : ['chase', 'far'].includes(camI.mode), Math.hypot(...c.v))
   }
   m.tick?.(dt, c)
-  m.cabin.steer.rotation.z = -c.delta * (G.spec.steerRatio * 0.62); const L = m.lights, bk = (c.gear < 0 ? input.gas : input.brake) > 0.05 || (state === 'count' || state === 'menu') ? 1 : 0; L.L.brake.value = bk; for (const q of L.brake) q.emissiveIntensity = (q.userData.b0 ??= q.emissiveIntensity) + bk * (q.userData.brake || 2); const on = opt.wet || W.shade || (state !== 'menu' && W.terrain.roof(c.p[0], c.p[2], c.p[1] + 1) < 1e8) ? 1 : 0; for (const q of L.head) q.emissiveIntensity = on ? 6 : 0; R.updateMatrixWorld(true); void dt
+  m.cabin.steer.rotation.z = -c.delta * (G.spec.steerRatio * 0.62); const L = m.lights, bk = (c.gear < 0 ? input.gas : input.brake) > 0.05 || (state === 'count' || state === 'menu') ? 1 : 0; L.L.brake.value = bk; for (const q of L.brake) q.emissiveIntensity = (q.userData.b0 ??= q.emissiveIntensity) + bk * (q.userData.brake || 2); const on = opt.wet || opt.hora || W.shade || (state !== 'menu' && W.terrain.roof(c.p[0], c.p[2], c.p[1] + 1) < 1e8) ? 1 : 0; for (const q of L.head) q.emissiveIntensity = on ? 6 : 0; R.updateMatrixWorld(true); void dt
 }
 let emit = 0
 // La Cápsula: lengua de fuego de hasta metro y medio, con chispas y el escape al rojo
@@ -372,7 +388,7 @@ function render(dt) {
   W.sky.uniforms.time.value += dt; vt += dt; W.tick?.(dt, cam.position, state === 'menu' ? null : G.c); W.cull(cam.position); W.veg.skip = state === 'menu' ? o : null; W.veg.update(cam.position, vt, W.road.project(cam.position.x, cam.position.z, pv).s, V(0, 0, -1).applyQuaternion(cam.quaternion), camI.mode === 'in' || state === 'menu'); if (rain) rain.update(dt)
   if (shot) G.m.root.visible = false
   else { mirror(); live() }
-  const menu = state === 'menu' && !G.seat; post.fx.ao = opt.gfx ? 1 : 0; post.render(scene, cam, dt, shot || state === 'menu' ? 0 : opt.gfx ? 0.55 : 0, { sun: W.sunDir, wet: opt.wet, haze: scene.fog.color, dof: menu && opt.gfx ? 1 : 0, fd: cam.position.distanceTo(tmp.set(...o)) + G.spec.dim[2] * 0.42, expo: 1 + (!shot && camI.mode === 'in' && state !== 'menu' ? 0.16 : 0), car: G.m.root.matrixWorld, box: [G.spec.dim[0] / 2 + 0.16, G.spec.dim[1] + 0.12, G.spec.dim[2] / 2 + 0.02] })
+  const menu = state === 'menu' && !G.seat; post.fx.ao = opt.gfx ? 1 : 0; post.render(scene, cam, dt, shot || state === 'menu' ? 0 : opt.gfx ? 0.55 : 0, { sun: W.sunDir, wet: opt.wet, soft: opt.hora ? 0.3 : 1, haze: scene.fog.color, dof: menu && opt.gfx ? 1 : 0, fd: cam.position.distanceTo(tmp.set(...o)) + G.spec.dim[2] * 0.42, expo: (opt.hora ? LUZ.tarde.expo : 1) + (!shot && camI.mode === 'in' && state !== 'menu' ? 0.16 : 0), car: G.m.root.matrixWorld, box: [G.spec.dim[0] / 2 + 0.16, G.spec.dim[1] + 0.12, G.spec.dim[2] / 2 + 0.02] })
   if (shot) G.m.root.visible = true
 }
 // Reflejos en vivo
@@ -425,6 +441,6 @@ async function boot() {
     if (selected) cars.scrollLeft = selected.offsetLeft - (cars.clientWidth - selected.offsetWidth) / 2
   }
   daily?.bind(start)
-  if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get traffic() { return traffic }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ } }
+  if (location.hostname === 'localhost') window.dbg = { post, run(s, f) { let t = last; for (let i = 0; i < s * 60; i++) { if (state === 'pause') { $('pause').close(); resume() } if (f?.(i) === false) return i; tick((t += 1000 / 60)) } last = performance.now(); return -1 }, get W() { return W }, get spm() { return spm }, get traffic() { return traffic }, get env() { return env }, bench(n = 60) { const g = renderer.getContext(), b = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { render(0.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) } return +((performance.now() - t0) / n).toFixed(2) }, get G() { return G }, cam, scene, renderer, input, opt, start, recover, setCar, setCam, toMenu, audio, camI, get state() { return state }, get fps() { return 1000 / fpsA }, get scaleQ() { return scaleQ }, parts, drops, skids, paso(dt) { last = 0; tick(dt * 1000) }, bufada, polvora, place, startShot, set state(v) { state = v } }
 }
 if (!daily?.blocked) boot().then(() => requestAnimationFrame(frame)).catch((e) => { console.error(e); $('loadt').textContent = 'No se ha podido iniciar: ' + e.message + '. Prueba con Chrome, Edge o Safari actualizados.' })
