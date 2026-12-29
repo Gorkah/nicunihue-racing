@@ -3,7 +3,8 @@ import { Geo, Kit, hex, canvas, rng, noise, NOISE } from './util.js'
 
 // UV en metros. Las ventanas se alinean por planta, incluso en los tramos en pendiente.
 // bay = (ancho, alto, tipo): 0 hormigón, 1 vidrio y metal, 2 ladrillo, 3 casa, 4 nave
-function facade() {
+// 5 chapa grecada horizontal con ventanas altas, 6 panel blanco con ranuras, 7 celosía vertical fina, 8 sillería con arcos
+export function facade() {
   const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.85, envMapIntensity:.9})
   mat.onBeforeCompile = shader => {
     noise(shader)
@@ -29,7 +30,7 @@ vec3 room(vec2 q,vec2 size,float rnd){
         float u=vMeters.x, v=vMeters.y, FH=3.55;
         float aa=clamp(fwidth(u)+fwidth(v),.012,.4), nearF=1.-smoothstep(.03,.14,aa);
         vec3 base=diffuseColor.rgb, wall=base, glassT=vec3(.55,.68,.72);
-        float bw=kind==0?(va==3?1.8:3.6):kind==1?1.75:kind==2?3.05:kind==3?3.7:5.;
+        float bw=kind==0?(va==3?1.8:3.6):kind==1?1.75:kind==2?3.05:kind==3?3.7:kind==5?1.5:kind==6?1.2:kind==7?2.4:kind==8?3.3:5.;
         bw=w/max(1.,floor(w/bw));
         vec2 id=floor(vec2(u/bw,v/FH)), q=vec2(mod(u,bw),mod(v,FH)); float rnd=h1(id+w*3.7), top=step(h-.45,v);
         // ventana: centro y medio tamaño por tipo
@@ -40,6 +41,10 @@ vec3 room(vec2 q,vec2 size,float rnd){
         if(kind==2){c.y=1.75;s=vec2(.68,.86);if(rnd>.72){c.y=1.42;s=vec2(.86,1.2);}}
         if(kind==3){c.y=1.72;s=vec2(.56,.7);if(id.y<.5&&rnd>.8){c.y=1.2;s=vec2(1.25,1.12);}}
         if(kind==4){c.y=2.75;s=vec2(bw*.42,.34);}
+        if(kind==5){c.y=1.75;s=vec2(bw*.40,1.32);}
+        if(kind==6){c.y=1.9;s=vec2(.2,1.2);}
+        if(kind==7){c.y=1.7;s=vec2(bw*.485,1.25);}
+        if(kind==8){c.y=1.75;s=vec2(.6,1.05);}
         // materiales de muro
         float stain=vn(vec2(u*1.3,v*.22))*.6+vn(vec2(u*4.1,v*.5))*.4, grime=vn(vec2(u,v)*.35);
         if(kind==0){
@@ -53,12 +58,20 @@ vec3 room(vec2 q,vec2 size,float rnd){
           wall*=mix(1.,.80+.36*bk,1.-smoothstep(.02,.1,aa));wall=mix(wall,vec3(.42,.36,.30),(1.-smoothstep(.04,.13,mo))*(1.-smoothstep(.012,.07,aa))*.75);wall*=.88+.2*grime;
           if(q.y>3.27)wall=mix(wall,vec3(.46,.42,.36),.75);
         } else if(kind==3){wall*=(.9+.16*grime)*(1.-.15*smoothstep(.5,.9,stain));if(v<.75)wall=mix(wall,vec3(.26,.21,.17)*(.8+.4*h1(floor(vec2(u,v)/.33))),.8);}
+        else if(kind==5){float rib=abs(fract(v/.13)-.5);wall*=mix(1.,.74+.42*smoothstep(.08,.34,rib),1.-smoothstep(.05,.2,aa));wall*=1.-.35*smoothstep(3.4-.03-aa,3.4,mod(u,3.4))*nearF;wall*=.95+.08*grime;metal=.4;}
+        else if(kind==6){float jt=max(smoothstep(.5-.012-aa,.5,abs(fract(u/bw)-.5)),smoothstep(FH*.5-.02-aa,FH*.5-.004,abs(mod(v+FH*.5,FH)-FH*.5)));wall*=(.95+.07*grime)*(1.-.34*jt*nearF)*(.97+.05*h1(id*1.7));}
+        else if(kind==7){wall*=.95+.07*grime;}
+        else if(kind==8){float row=floor(v/.42),off=.5*mod(row,2.),L=.86;vec2 br=vec2(fract(u/L+off),fract(v/.42));float mo=min(min(br.x,1.-br.x)*L,min(br.y,1.-br.y)*.42);
+          wall*=.78+.30*h1(vec2(floor(u/L+off),row))+.16*vn(vec2(u,v)*2.6);wall=mix(wall,vec3(.40,.32,.24),(1.-smoothstep(.006,.03,mo))*(1.-smoothstep(.02,.12,aa))*.75);wall*=1.-.25*smoothstep(.5,.85,stain);}
         else if(kind==4){float rib=abs(fract(u/.28)-.5);wall*=mix(1.,.80+.36*smoothstep(.12,.3,rib),nearF);wall*=.93+.12*grime;metal=.35;}
         else {float jt=max(smoothstep(.5-.02-aa,.5,abs(fract(u/(bw*2.))-.5)),0.);wall*=(.94+.1*grime)*(1.-.4*jt);metal=.25;}
         wall*=.62+.38*smoothstep(-.5,1.4,v+.5*vn(vec2(u*.8,2.)));
         wall*=.80+.20*smoothstep(0.,.6,h-v);
         bool win=v>0.&&w>1.55&&v<h-.35&&(kind!=4||v<FH);
         if(kind==0&&w<5.)win=win&&rnd>.4;
+        if(kind==5)win=win&&h1(vec2(floor(id.x/3.),id.y)+w)>.34&&mod(id.x,3.)<2.5&&w>4.;
+        if(kind==6)win=win&&rnd>.8&&w>4.&&va!=1;
+        if(kind==8)win=win&&w>2.4;
         if(kind==3)win=win&&h1(id+w)>.22;
         if(kind==4&&id.y<.5&&h1(vec2(id.x,w))>.72&&w>9.){ // portón
           vec2 d=abs(vec2(q.x-bw*.5,q.y-1.5))-vec2(1.6,1.75);float e=max(d.x,d.y);
@@ -66,9 +79,9 @@ vec3 room(vec2 q,vec2 size,float rnd){
           else if(e<.12){wall*=.5;win=false;}
         }
         if(win) {
-          vec2 d=abs(q-c)-s; float edge=max(d.x,d.y);
+          vec2 d=abs(q-c)-s; float edge=max(d.x,d.y); if(kind==8&&q.y>c.y+s.y-s.x)edge=length(q-vec2(c.x,c.y+s.y-s.x))-s.x;
           float hole=1.-smoothstep(-aa,aa,edge-.02), inside=1.-smoothstep(-aa,aa,edge+.05);
-          float parts=kind==0?(va==3?1.:floor(s.x*2./1.15+.5)):kind==1?1.:2.;float mx=abs(fract((q.x-c.x+s.x)/(2.*s.x)*parts+.5)-.5)*2.*s.x/parts;
+          float parts=kind==0?(va==3?1.:floor(s.x*2./1.15+.5)):kind==1||kind==5||kind==6||kind==7?1.:2.;float mx=abs(fract((q.x-c.x+s.x)/(2.*s.x)*parts+.5)-.5)*2.*s.x/parts;
           float mul=smoothstep(.022-aa*.6,.034+aa,mx); if(kind==1)mul*=smoothstep(.02-aa*.6,.035+aa,abs(q.y-.95));
           float dropB=kind==2||kind==3?.15+rnd*rnd*1.3:rnd>.62?.25+(rnd-.62)*3.4:0.;float blind=smoothstep(c.y+s.y-dropB*s.y-aa,c.y+s.y-dropB*s.y+aa,q.y)*step(.01,dropB);
           vec3 r=aa<.2?room(vec2(q.x,q.y),vec2(bw,3.2),rnd):vec3(.06);vec3 glass=mix(vec3(.020,.030,.036),r,mix(.75,0.,smoothstep(.06,.2,aa)))*glassT;
@@ -80,12 +93,14 @@ vec3 room(vec2 q,vec2 size,float rnd){
           float sh=smoothstep(0.,kind==0?.38:.2,c.y+s.y-q.y)*(.75+.25*smoothstep(0.,.18,q.x-c.x+s.x));glass*=.6+.4*sh;
           vec3 slat=(kind==2?vec3(.44,.40,.33):kind==3?mix(vec3(.10,.16,.11),vec3(.25,.15,.09),step(.5,h1(vec2(w,h)))):vec3(.50,.50,.47))*(.82+.22*smoothstep(.2,.45,abs(fract(q.y/.05)-.5))*nearF)*(.6+.4*sh);
           glass=mix(glass,slat,blind);
-          vec3 frame=kind==1?vec3(.12,.13,.14):kind==0?mix(vec3(.10,.105,.11),vec3(.36,.37,.37),step(.5,h1(vec2(h,w)))):kind==2?vec3(.33,.31,.27):vec3(.45,.43,.38);
+          vec3 frame=kind==1||kind>4&&kind<8?vec3(.12,.13,.14):kind==8?vec3(.15,.10,.07):kind==0?mix(vec3(.10,.105,.11),vec3(.36,.37,.37),step(.5,h1(vec2(h,w)))):kind==2?vec3(.33,.31,.27):vec3(.45,.43,.38);
           if(kind==3&&id.y>.5){float sx=abs(q.x-c.x)-s.x;if(sx>.03&&sx<s.x*.95&&abs(q.y-c.y)<s.y){wall=mix(vec3(.08,.15,.10),vec3(.22,.12,.07),step(.5,h1(vec2(w,h))))*(.75+.35*smoothstep(.2,.45,abs(fract(q.y/.09)-.5))*nearF);}}
+          if(kind==8&&edge>0.&&edge<.24)wall=vec3(.60,.50,.38)*(.85+.2*grime);
           if(edge>0.&&edge<.4&&q.y<c.y-s.y&&q.y>c.y-s.y-.09)wall*=1.18; // alféizar
           pane=inside*mul*(1.-blind);
           wall=mix(wall,frame*(.7+.3*sh),hole);wall=mix(wall,glass,inside*mul);metal*=1.-hole;
         }
+        if(kind==7&&v>0.&&v<h){float sl=mix(smoothstep(.20,.27,abs(fract(u/.34)-.5)),.45,smoothstep(.05,.2,aa));wall=mix(wall,base*(.93+.07*step(.5,fract(u/.34))),sl);pane*=1.-sl;metal*=1.-sl;}
         diffuseColor.rgb=wall;
       }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(metal>0.?.5:.9,.07,pane);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(metal,.0,pane);')
   }
@@ -93,7 +108,7 @@ vec3 room(vec2 q,vec2 size,float rnd){
   return mat
 }
 // Cubierta de teja árabe: uv en metros, v en la pendiente
-function tiles() {
+export function tiles() {
   const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.9, side:T.DoubleSide})
   mat.onBeforeCompile = s => {
     s.vertexShader='varying vec2 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=uv;')

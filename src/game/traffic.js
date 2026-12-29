@@ -88,7 +88,7 @@ export class Traffic {
   // reparte los vehículos al azar. `from`: metro de la salida. Cada vez cambian cuántos, cuáles, dónde, en qué sentido y a qué velocidad
   reset(mode, dir, on = true, from = dir > 0 ? 0 : this.W.way.L) {
     this.escort = new Escort()
-    const { W } = this, S = W.streets, free = !!S && mode === S.free, R = W.way, L = R.L; this.time = 0; this.ev.length = 0; this.mode = mode; this.dir = dir; this.free = free; this.ways = free ? [W.road, ...S.routes.filter((q) => !q.narrow), ...(S.albaRoute ? [S.albaRoute] : [])] : [R]; this.stops = new Map(this.ways.map((q) => [q, this.stopsOn(q)])); this.on = on && !this.off
+    const { W } = this, S = W.streets, free = !!S && mode === S.free, R = W.way, L = R.L; this.time = 0; this.ev.length = 0; this.mode = mode; this.dir = dir; this.free = free; this.ways = free ? [W.road, ...S.routes.filter((q) => !q.narrow), ...(S.albaRoutes || [])] : [R]; this.stops = new Map(this.ways.map((q) => [q, this.stopsOn(q)])); this.on = on && !this.off
     // en recorridos largos se reparte lo que hay por delante y se va reponiendo; en los cortos, toda la vuelta
     this.span = free ? 0 : L > 2600 || !this.ring(R) ? min(VIEW, L / 2 - 60) : 0; const len = this.span || L - 200, mix = (l) => l.map((q) => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), cars = mix(this.list.filter((c) => !c.bus)), buses = this.list.filter((c) => c.bus)
     if (!this.campus) R.wide ??= wide(R)
@@ -125,7 +125,7 @@ export class Traffic {
   // exploración: en cualquier calle, entre `near` y 620 m del jugador (o del metro de salida)
   scatter(c, o, near = HIDE) {
     if (!Array.isArray(o)) { const p = this.W.road.at(o, 0, {}); o = [p.x, 0, p.z] }
-    for (let i = 0; i < 25; i++) { c.R0 = this.ways[(Math.random() * this.ways.length) | 0]; const s = Math.random() * c.R0.L, p = c.R0.at(s, 0, tmp), d = hypot(p.x - o[0], p.z - o[2]); if (d < near || d > 620) continue; c.s = s; c.dir = c.R0 === this.W.streets.albaRoute ? 1 : Math.random() < 0.5 ? 1 : -1; c.bus ? this.ride(c) : this.enter(c); if (this.free1(c)) return true } c.on = false; c.g.visible = false; return false
+    for (let i = 0; i < 25; i++) { c.R0 = this.ways[(Math.random() * this.ways.length) | 0]; const s = Math.random() * c.R0.L, p = c.R0.at(s, 0, tmp), d = hypot(p.x - o[0], p.z - o[2]); if (d < near || d > 620) continue; c.s = s; c.dir = this.W.streets.albaRoutes?.includes(c.R0) ? 1 : Math.random() < 0.5 ? 1 : -1; c.bus ? this.ride(c) : this.enter(c); if (this.free1(c)) return true } c.on = false; c.g.visible = false; return false
   }
   // repone cada poco los que ya han quedado atrás
   renew(o, foes) {

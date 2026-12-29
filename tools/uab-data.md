@@ -104,3 +104,11 @@ Después ejecuta `python3 tools/alba_detall.py CARPETA` con Shapely 2.1 y Pillow
 Para regenerar los tres circuitos y los tres sprints del Parc, ejecuta `python3 tools/alba_routes.py` después de `tools/alba.py`. Los índices de vía corresponden al orden de `alba.json`. Un índice negativo invierte el sentido de la vía. El generador suaviza los giros, muestrea el eje cada dos metros y cierra las salidas laterales. El juego asigna la cota del puente al cargar la ruta. Los recorridos ocupan los puestos 23 a 28 del menú interno y quedan fuera del sorteo diario.
 
 El Gran Circuit · UAB + Alba ocupa el índice 29, enlaza La Integral con el Parc y usa las dos calzadas del puente. Al regenerarlo se necesitan también los datos de carreras del campus en `carrers.json`. Conserva las cotas especiales desplazando sus índices tras insertar el recorrido sur.
+
+## Parc de l'Alba: edificios y ambiente
+
+- `src/world/albaEdificis.js` levanta los edificios (Stradivarius, SENER, Natura Bissé, centro de datos, sincrotrón, castillo, obras y grúas) sobre las huellas de `alba-detall.json`. Las formas y los rótulos se han modelado a partir de fotografías públicas; interiores y cubiertas son aproximados.
+- `src/world/albaDetail.js` pone la señalización, el mobiliario, las paradas, los vallados, la maquinaria, la gente, los coches aparcados, la vía del tren y el tráfico de la AP-7 (este último solo decorativo). Las posiciones que no salen de OpenStreetMap son verosímiles, no medidas.
+- `streets.albaRoutes` son los tres recorridos del tráfico (avenida, Creu Casas y calle este); vienen de `ways`.
+- `tools/alba_detall.py` separa una orla de 0,7 m en el borde del firme para que la línea blanca no haga escalones.
+- `tools/alba-pruebas.js` se importa en localhost con `?map=uab`: `libre()` busca obstáculos en los carriles, `tramos([...])` recorre los circuitos y `rueda(s)` busca atascos.

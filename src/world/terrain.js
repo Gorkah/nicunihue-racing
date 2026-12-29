@@ -123,16 +123,18 @@ export class Terrain {
   }
 }
 // Suelos del campus: el mapa de OSM separa asfalto (R), losa (G) y césped (B); el resto toma el tono seco o de pinar de la ortofoto
-const SOLS = `uniform sampler2D sM,aS,landMap;uniform vec4 sB,region;
+// Parc de l'Alba (`parkK`): rastrojo dorado con sus hileras y, donde la máscara lleva R y B a la vez, tierra removida
+const SOLS = `uniform sampler2D sM,aS,landMap;uniform vec4 sB,region;float parkK=0.;
 ${NOISE}vec3 campus(vec2 p,float up,vec3 sharp,vec3 soft,vec3 wild,vec3 grd,float d){
  vec2 q=(p-sB.xy)/sB.zw;vec3 k=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?vec3(0.):texture2D(sM,vec2(q.x,1.-q.y)).rgb;
  vec2 uvLand=(p-region.xy)/region.zw;
- if(all(greaterThan(uvLand,vec2(0.))) && all(lessThan(uvLand,vec2(1.)))) k=texture2D(landMap,vec2(uvLand.x,1.-uvLand.y)).rgb;
- float px=fwidth(p.x)+fwidth(p.y),e=.05+min(.4,px*.35),jag=(vn(p*2.3)-.5)*.10;k=smoothstep(vec3(.5-e),vec3(.5+e),k+vec3(jag*.4,jag*.5,jag*2.));k*=smoothstep(.86,.93,up);
+ if(parkK>0.) k=texture2D(landMap,vec2(uvLand.x,1.-uvLand.y)).rgb;
+ float px=fwidth(p.x)+fwidth(p.y),e=.05+min(.4,px*.35),jag=(vn(p*2.3)-.5)*.10;k=smoothstep(vec3(.5-e),vec3(.5+e),k+vec3(jag*.4,jag*.5,jag*2.));k*=smoothstep(.86,.93,up);float earth=min(k.r,k.b)*parkK;k.rb-=earth;
  float lum=dot(soft,vec3(.33)),pine=1.-smoothstep(.045,.105,lum),fine=vn(p*9.)*.5+vn(p*23.)*.5,big=vn(p*.11)*.6+vn(p*.37)*.4,blade=mix(.55+.9*vn(p*vec2(41.,17.))*(.5+vn(p.yx*vec2(37.,13.)+7.)),1.,smoothstep(.02,.12,px));
  vec3 straw=mix(min(soft,vec3(.36))*vec3(.74,.71,.58),vec3(.160,.146,.066),.6)*(.60+.5*big)*blade*mix(vec3(1.),grd,.25);
  vec3 litter=vec3(.105,.075,.046)*(.7+.6*big)*mix(vec3(1.),grd,.75);
  float gv=smoothstep(.0,.05,soft.g-max(soft.r,soft.b)*.93)*.8;gv=max(gv,.55*smoothstep(.42,.66,vn(p*.09+11.)*.7+vn(p*.9)*.3));straw=mix(straw,vec3(.085,.115,.036)*(.6+.8*big)*blade,gv*(1.-pine));
+ if(parkK>0.){float top=max(soft.r,.05),dry=smoothstep(.26,.44,lum)*smoothstep(.0,.05,soft.r-soft.b);float row=.5+.5*sin((p.x*.52+p.y*.85)*5.2+vn(p*.3)*3.);vec3 st=soft*min(1.,.40/top)*vec3(.80,.70,.52)*(.62+.42*big)*mix(.80+.30*row*(.6+.6*fine),1.,smoothstep(.05,.35,px))*mix(.72+.5*vn(p*vec2(53.,23.)),1.,smoothstep(.02,.12,px));straw=mix(straw,st,dry*parkK);gv*=1.-dry*.8;pine*=1.-dry;}
  vec3 c=mix(straw,litter,pine);c=mix(c,vec3(.160,.122,.078)*(.7+.5*big)*mix(vec3(1.),grd,.6),smoothstep(.58,.78,vn(p*.21+3.))*.55);
  float wet=smoothstep(.02,.07,soft.g-soft.r*.9);vec3 lawn=mix(vec3(.165,.15,.066),vec3(.066,.105,.028),clamp(.38+wet*.6+.35*(big-.5),0.,1.))*(.7+.6*big)*blade;
  c=mix(c,lawn,k.b*(1.-pine*.7));
@@ -141,6 +143,7 @@ ${NOISE}vec3 campus(vec2 p,float up,vec3 sharp,vec3 soft,vec3 wild,vec3 grd,floa
  vec3 slab=vec3(.36,.335,.29)*(.9+.2*hh(id))*(.8+.4*big)*(.92+.16*fine);slab=mix(slab,vec3(.10,.09,.075),j*.75);slab*=1.-.25*smoothstep(.62,.8,vn(p*.7));
  // borde de tierra y hojas arrastradas sobre lo pavimentado
  float dirt=smoothstep(.55,.85,vn(p*.45)*.6+vn(p*2.1)*.4)*.4;tar=mix(tar,litter*1.3,dirt*.6);slab=mix(slab,litter*1.5,dirt*.5);
+ vec3 mud=mix(vec3(.33,.225,.13),vec3(.22,.15,.09),big)*(.75+.5*fine)*mix(1.,.8+.4*vn(p*vec2(3.1,.6)),.7)*mix(vec3(1.),grd,.35);c=mix(c,mud,earth);
  c=mix(c,slab,k.g);c=mix(c,tar,k.r);hardK=max(k.r,k.g);
  return mix(c,wild,rockK*(1.-hardK));}
 `
@@ -164,8 +167,8 @@ float l=dot(soft,vec3(.33));soft=mix(soft,vec3(l)*vec3(1.2,1.0,.74),.5);soft=min
 vec3 g1=texture2D(dG,wP.xz*.31).rgb,g2=texture2D(dG,wP.zx*.043+.37).rgb;vec3 av=textureLod(dG,vec2(.5),12.).rgb;vec3 grd=min(g1/av,vec3(3.))*mix(vec3(1.),g2/av,.5);grd=mix(vec3(dot(grd,vec3(.3,.6,.1))),grd,.3);
 vec3 near=soft*mix(vec3(1.),grd,.62);
 vec2 uvR=abs(N.x)>abs(N.z)?wP.zy:wP.xy;float ra=textureLod(dR,vec2(.5),12.).g;vec3 rk=texture2D(dR,uvR*.19).rgb/ra*mix(.5,1.,texture2D(dR,uvR*.037).g/ra);near=mix(near,rk*vec3(.20,.155,.108),rockK);
-${sols ? 'if(nearK>0.)near=campus(wP.xz,N.y,sharp,soft0,near,grd,d);' : ''}
-${sols ? 'sharp=mix(min(sharp,vec3(.34)),min(sharp,vec3(.34))*vec3(.84,.92,.72),smoothstep(.0,.06,sharp.r-sharp.b))*.74;' : 'sharp=min(sharp,vec3(.45))*.74;'}diffuseColor.rgb=mix(sharp,near,${ribbon ? 'max(.75,nearK)' : 'nearK'});}`)
+${sols ? '{vec2 q=(wP.xz-region.xy)/region.zw;vec2 e=min(q,1.-q)*region.zw;parkK=smoothstep(0.,60.,min(e.x,e.y));}if(nearK>0.)near=campus(wP.xz,N.y,sharp,soft0,near,grd,d);' : ''}
+${sols ? 'vec3 raw=sharp;sharp=mix(min(sharp,vec3(.34)),min(sharp,vec3(.34))*vec3(.84,.92,.72),smoothstep(.0,.06,sharp.r-sharp.b))*.74;raw*=min(1.,.40/max(.01,max(raw.r,max(raw.g,raw.b))));raw=mix(vec3(dot(raw,vec3(.33))),raw,.88)*vec3(.78,.76,.70);sharp=mix(sharp,raw,max(parkK,smoothstep(region.y-10.,region.y+110.,wP.z)));' : 'sharp=min(sharp,vec3(.45))*.74;'}diffuseColor.rgb=mix(sharp,near,${ribbon ? 'max(.75,nearK)' : 'nearK'});}`)
       .replace('#include <normal_fragment_maps>', far ? '' : `if(nearK>.02){vec3 N=normalize(wN);vec2 uvR=abs(N.x)>abs(N.z)?wP.zy:wP.xy;vec3 a=texture2D(nG,wP.xz*.31).xyz*2.-1.,b=texture2D(nR,uvR*.19).xyz*2.-1.;vec3 p=abs(N.x)>abs(N.z)?vec3(0.,b.y,b.x):vec3(b.xy,0.);vec3 w=normalize(N+mix(vec3(a.x,0.,-a.y)*.75,p*1.1,rockK)*nearK*(1.-hardK));normal=normalize((viewMatrix*vec4(w,0.)).xyz);}`)
   }
   m.customProgramCacheKey = () => 'terr' + far + ribbon + !!sols + !!tex.sols

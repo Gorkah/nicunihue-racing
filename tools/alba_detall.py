@@ -291,7 +291,8 @@ print('paseos',len(paths))
 # --- edificios que faltaban
 B={k:base['buildings'][k] for k in base['buildings']}
 for k,i in dict(cpd=1560519647,serveis=1077624989,cpd2=1077624991,annex=1077624990,obra1=1594054610,obra2=1594054609,estacio=368613616,control=731786913,quadres=158701205,masia=158701203,capella=158701113).items():B[k]=r2(line(i))
-V,T_=mesh(R,4.);ed=np.clip(distance(points(V),edges),0,4.2);Vw,Tw=mesh(walk,5.);bed=union_all(beds+disc);Vb,Tb=mesh(bed,4.)
+# una orla de 0,7 m con vértices solo en el canto y en su borde interior: así la línea blanca no hace escalones
+core=R.buffer(-.7).simplify(.02);Vi,Ti=mesh(core,4.);Vo,To=mesh(R.difference(core),4.);V=np.vstack([Vi,Vo]);T_=np.vstack([Ti,To+len(Vi)]);ed=np.clip(distance(points(V),edges),0,4.2);Vw,Tw=mesh(walk,5.);bed=union_all(beds+disc);Vb,Tb=mesh(bed,4.)
 def rings(S):
     o=[]
     for g in get_parts(S):

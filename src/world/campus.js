@@ -108,7 +108,7 @@ export function buildCampus(scene, road, {objects, parking, pavements}, obs, ter
 }
 
 // Losa de 40 cm con juntas, manchas y piezas repuestas; en los cantos, bordillo de granito
-function slabs() {
+export function slabs() {
   const m = new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.92,envMapIntensity:.6})
   m.onBeforeCompile = s => {
     noise(s)
