@@ -64,7 +64,7 @@ const canvas = $('view'), renderer = new T.WebGLRenderer({ canvas, antialias: fa
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.1, 21000), post = new Post(renderer), input = new Input(), audio = new CarAudio(), co = new CoDriver()
 // pantalla táctil en la mano: ahí se empieza con los mandos fáciles y, si es un móvil, con gráficos ligeros
 const coarse = matchMedia('(pointer: coarse)').matches, phone = coarse && Math.min(screen.width, screen.height) < 600
-const opt = { car: 'abarth', stage: 3, dir: 1, modo: 'carrera', nivel: 1, assist: 1, gearbox: 1, wet: 0, hora: 1, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, ult: 3, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup, ...room?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
+const opt = { car: 'abarth', stage: 3, dir: 1, modo: 'carrera', nivel: 1, assist: 1, gearbox: 1, wet: 0, hora: 1, gfx: phone ? 0 : 1, vol: 0.8, codriver: true, cam: 'chase', lc: true, traffic: 1, ult: 4, mando: 0, giro: 0, ...store.get('opt', {}), ...daily?.setup, ...room?.setup }; if (!CARS.some((c) => c.id === opt.car)) opt.car = 'abarth'
 // El reglamento del reto no sustituye los ajustes del garaje.
 function saveOptions() {
   if (!daily && !room) return store.set('opt', opt)
