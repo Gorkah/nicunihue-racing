@@ -3,12 +3,14 @@ import { NIVELES } from './carrera.js'
 import { PODERES } from './poderes.js'
 import { puesto } from './puestos.js'
 import { fmt } from './hud.js?v=3'
+import { MISIONES, MEDALLAS, SITIOS, clave, icono, medalla, origen, tiempos } from './misiones.js'
 import { GARAJE } from '../cars/garaje.js'
 export { GARAJE }
 const $ = (id) => document.getElementById(id), num = (v, d = 1) => v.toFixed(d).replace('.', ',')
 export const MODOS = {
   carrera: { t: 'Carrera', d: 'Sales el último. Adelanta a tres rivales con tu mismo coche y llega primero a la meta.', go: 'Correr' },
   crono: { t: 'Contrarreloj', d: 'Solo tú y el reloj. Llega a la meta y baja tu mejor tiempo.', go: 'Salir a pista' },
+  mision: { t: 'Misiones', d: 'Encargos contrarreloj por el campus. Ve por donde quieras y deja el coche parado dentro del círculo.', go: 'Empezar' },
   libre: { t: 'Explorar', d: 'Sin rivales, reloj ni meta. Conduce por donde quieras del campus y del Parc de l’Alba.', go: 'Explorar' },
   online: { t: 'Con amigos', d: 'Crea una sala, pasa el enlace y corred juntos. Hasta 10 pilotos con el mismo coche.', go: 'Crear sala' }
 }
@@ -51,13 +53,15 @@ export function crearMenu(ctx) {
   // mejor puesto conseguido en cada nivel: { nivel: puesto }
   const logro = (i) => { const p = store.get('p.' + i, {}); for (let n = NIVELES.length - 1; n >= 0; n--) if (p[n] === 1) return 'Ganado en ' + NIVELES[n][0].toLowerCase(); const b = Math.min(...Object.values(p)); return b < 9 ? 'Mejor puesto: ' + puesto(b) : '' }
   const varios = () => opt.modo === 'carrera' || opt.modo === 'online'
+  const enc = () => opt.modo === 'mision' && MISIONES[opt.mision]
   const SEG = [
-    { k: 'dir', t: () => (opt.modo === 'libre' ? 'Salida' : 'Sentido'), o: () => [[1, sense(opt.stage)[0]], [-1, sense(opt.stage)[1]]] },
+    { k: 'desde', t: () => 'Sales de', o: () => enc().de.map((d, i) => [i, d === 'bar' ? 'La Vila' : 'La máquina']), si: () => enc()?.de?.length > 1 },
+    { k: 'dir', si: () => opt.modo !== 'mision', t: () => (opt.modo === 'libre' ? 'Salida' : 'Sentido'), o: () => [[1, sense(opt.stage)[0]], [-1, sense(opt.stage)[1]]] },
     { k: 'nivel', t: () => 'Rivales', o: () => NIVELES.map((n, i) => [i, n[0]]), si: () => opt.modo === 'carrera' },
     { k: 'poder', t: () => 'Poderes', o: () => [[1, 'Sí'], [0, 'No']], si: varios },
-    { k: 'spm', t: () => 'SPM', o: () => [[1, 'Sí'], [0, 'No']], si: () => varios() && mapOf(opt.stage) === 'uab' },
-    { k: 'traffic', t: () => 'Tráfico', o: () => [[1, 'Sí'], [0, 'No']], si: () => opt.modo === 'crono' || opt.modo === 'libre' },
-    { k: 'hora', t: () => 'Luz', o: () => [[0, 'Día'], [1, 'Atardecer']] },
+    { k: 'spm', t: () => 'SPM', o: () => [[1, 'Sí'], [0, 'No']], si: () => (varios() || enc()) && mapOf(opt.stage) === 'uab' },
+    { k: 'traffic', t: () => 'Tráfico', o: () => [[1, 'Sí'], [0, 'No']], si: () => ['crono', 'libre', 'mision'].includes(opt.modo) },
+    { k: 'hora', t: () => 'Luz', o: () => [[0, 'Día'], [1, 'Atardecer'], [2, 'Noche']] },
     { k: 'wet', t: () => 'Asfalto', o: () => [[0, 'Seco'], [1, 'Mojado']] }
   ]
   function opciones() {
@@ -69,22 +73,32 @@ export function crearMenu(ctx) {
   }
   function modo(m) {
     if (m === opt.modo) return; const was = opt.stage === libre; opt.modo = m
-    if (m === 'libre') { if (!was) { opt.ult = opt.stage; return ctx.elegir(libre) } } else if (was) return ctx.elegir(STAGES[opt.ult] && opt.ult !== libre ? opt.ult : 23)
+    if (m === 'libre' || m === 'mision') { if (!was) { opt.ult = opt.stage; return ctx.elegir(libre) } } else if (was) return ctx.elegir(STAGES[opt.ult] && opt.ult !== libre ? opt.ult : 23)
     ctx.cambia('modo'); pinta()
   }
   function pinta() {
     const i = opt.stage, m = MODOS[opt.modo], free = i === libre
     for (const b of $('modos').querySelectorAll('[data-modo]')) b.setAttribute('aria-checked', b.dataset.modo === opt.modo)
     $('objetivo').textContent = m.d; $('circuito').disabled = opt.modo === 'libre'
+    $('circuito').hidden = !!enc(); $('misiones').hidden = !enc(); if (enc()) encargos()
     $('circuito').innerHTML = `${free ? calles(W) : silueta(tramos[i].d, opt.dir < 0, tramos[i].vuelta)}<span><b>${nombre(i)}</b><i>${free ? 'Calles abiertas' : zona(i) === nombre(i) ? tipo(i) : zona(i)}</i>${free ? '' : `<i>${ficha(i)}</i><i>${desnivel(i)}</i>`}</span>${opt.modo === 'libre' ? '' : '<em>Cambiar</em>'}`
     opciones()
+    if (enc()) { const k = +opt.desde, b = store.get(clave(enc(), k)); $('startT').textContent = m.go; $('startS').textContent = b ? 'A batir: ' + fmt(b.t) : `De ${SITIOS[origen(enc(), k)].de} a ${SITIOS[enc().a].a}`.replace(/ a el /, ' al '); $('best').textContent = tiempos(enc(), k).map((t, i) => `${MEDALLAS[i]} ${fmt(t).replace(/,\d$/, '')}`).join(' · '); return coche() }
     const b = ctx.marca(), top = ctx.record(), crono = opt.modo === 'crono'
     $('startT').textContent = m.go; $('startS').textContent = opt.modo === 'carrera' ? `4 coches · ${num(km(i))} km` : crono ? (b ? 'A batir: ' + fmt(b.t) : 'Marca tu primer tiempo') : opt.modo === 'online' ? (free ? 'Paseo libre, sin meta' : `${num(km(i))} km`) : 'Sin reloj'
     $('best').textContent = opt.modo === 'carrera' ? logro(i) || 'Aún no has corrido aquí' : crono && top ? `Récord del circuito: ${fmt(top.t)} con ${GARAJE[top.c.id][0]}` : ''
     coche()
   }
+  // las tres misiones, con la mejor marca y la medalla de cada una
+  function encargos() {
+    $('misiones').replaceChildren(...MISIONES.map((m, i) => {
+      const b = document.createElement('button'), ks = m.de.map((_, k) => k), l = ks.map((k) => [store.get(clave(m, k))?.t, k]).filter((q) => q[0] > 0), v = l.length ? Math.min(...l.map(([t, k]) => medalla(m, k, t)).map((q) => (q < 0 ? 9 : q))) : 9, now = store.get(clave(m, +opt.desde))?.t ?? l[0]?.[0]
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === opt.mision); b.innerHTML = `${icono(SITIOS[m.a].icono)}<span><b>${m.t}</b><i>${now ? 'Tu mejor tiempo: ' + fmt(now) : 'Sin tiempo todavía'}</i></span>${v < 3 ? `<u class="m${v}">${MEDALLAS[v]}</u>` : ''}`; b.onclick = () => { mision(i); ctx.cambia('mision'); pinta(); $('misiones').children[i].focus({ preventScroll: true }) }; return b
+    })); $('objetivo').textContent = enc().d
+  }
+  const mision = (i) => { opt.mision = i }
   function coche() {
-    const id = opt.car, q = MODES[id], vale = opt.modo === 'crono' || opt.modo === 'libre'
+    const id = opt.car, q = MODES[id], vale = ['crono', 'libre', 'mision'].includes(opt.modo)
     $('truco').textContent = !vale && +opt.poder ? `Superpoder: ${PODERES[id].name}. ${PODERES[id].d}` : q ? (vale ? `${q.name}. ${TRUCO[id]}` : 'Sin poderes: gana quien mejor conduzca.') : TRUCO[id]
     $('bufm').hidden = !q || !vale; $('bufm').textContent = (opt[q?.opt] ? 'Desactivar ' : 'Activar ') + (q?.name || '').replace(/^(Modo|Launch)/, (w) => w.toLowerCase())
   }
@@ -110,6 +124,6 @@ export function crearMenu(ctx) {
   function ajustes(enPista) { for (const id of ['assist', 'gearbox']) $(id).disabled = enPista; $('ajNota').hidden = !enPista; $('ajustes').showModal() }
   // el siguiente circuito de la misma zona, del más corto al más largo
   const siguiente = () => { const f = ZONAS.find(([, q]) => q(opt.stage, mapOf(opt.stage)))[1], l = STAGES.map((_, i) => i).filter((i) => i !== libre && f(i, mapOf(i))).sort((a, b) => km(a) - km(b)); return l[(l.indexOf(opt.stage) + 1) % l.length] }
-  const texto = () => [GARAJE[opt.car][0], nombre(opt.stage), sense(opt.stage)[opt.dir > 0 ? 0 : 1], opt.wet ? 'Mojado' : 'Seco', opt.hora ? 'Atardecer' : 'Día', +opt.poder ? 'Con poderes' : 'Sin poderes', ...(+opt.spm && mapOf(opt.stage) === 'uab' ? ['Con SPM'] : [])].join(' · ')
-  return { pinta, coche, nombre, siguiente, texto, logro, vuelta: (i) => !!tramos[i]?.vuelta, km }
+  const texto = () => [GARAJE[opt.car][0], nombre(opt.stage), sense(opt.stage)[opt.dir > 0 ? 0 : 1], opt.wet ? 'Mojado' : 'Seco', ['Día', 'Atardecer', 'Noche'][+opt.hora] ?? 'Día', +opt.poder ? 'Con poderes' : 'Sin poderes', ...(+opt.spm && mapOf(opt.stage) === 'uab' ? ['Con SPM'] : [])].join(' · ')
+  return { pinta, coche, mision, nombre, siguiente, texto, logro, vuelta: (i) => !!tramos[i]?.vuelta, km }
 }

@@ -14,10 +14,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nicunihue">
 <meta name="theme-color" content="#0e1114">
-<link rel="stylesheet" href="src/game/ui.css?v=4">
+<link rel="stylesheet" href="src/game/ui.css?v=5">
 <link rel="stylesheet" href="src/game/daily.css?v=3">
 <link rel="stylesheet" href="src/game/online.css?v=4">
-<link rel="stylesheet" href="src/game/menu.css?v=1">
+<link rel="stylesheet" href="src/game/menu.css?v=2">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -28,6 +28,7 @@
     <nav id="modos" role="radiogroup" aria-label="Modo de juego">
       <button data-modo="carrera" role="radio"><span>Carrera</span></button>
       <button data-modo="crono" role="radio"><span>Contrarreloj</span></button>
+      <button data-modo="mision" role="radio"><span>Misiones</span></button>
       <button data-modo="libre" role="radio"><span>Explorar</span></button>
       <button data-modo="online" role="radio"><span>Con amigos</span></button>
       <a id="openDaily" href="?daily=1"><span>Reto del día <small id="dailyTag">Con invitación</small></span></a>
@@ -39,6 +40,7 @@
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
     <button id="circuito" aria-label="Cambiar de circuito"></button>
+    <div id="misiones" role="radiogroup" aria-label="Misión" hidden></div>
     <div id="opts"></div>
     <button id="start"><b id="startT">Correr</b><span id="startS"></span></button>
     <p id="best"></p>
@@ -93,6 +95,7 @@
   <div id="puesto" hidden><b></b><small></small></div>
   <div id="time"><small id="clockT">Tiempo</small><b id="clock">0:00,0</b><small id="batir" hidden></small><span id="split"></span><div id="prog"><i></i></div><small id="kms"></small><b id="dailyHud" hidden></b></div>
   <div id="note"></div>
+  <div id="destino" hidden><span class="ico"></span><div><b></b><small></small></div><span class="fle" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3L35 36L20 28L5 36Z" fill="currentColor"/></svg></span></div>
   <button id="pz" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4.5v16H4zM11.5 2H16v16h-4.5z" fill="currentColor"/></svg><b>Pausa</b><kbd>P</kbd></button>
   <div id="place"></div>
   <canvas id="map" width="300" height="300"></canvas>
@@ -111,6 +114,13 @@
 <div id="takedown" hidden>
   <div><b>SPM</b> <span id="down">FUERA DE SERVICIO</span></div>
   <button id="skip">Saltar <kbd>C</kbd></button>
+</div>
+<div id="cine" hidden>
+  <div id="cineNegro"></div>
+  <p id="cineQ" hidden><b>Pico</b></p>
+  <p id="cineD" hidden></p>
+  <div class="pie"><p id="cineT" aria-live="polite"></p></div>
+  <button id="cineS">Saltar <kbd>Intro</kbd></button>
 </div>
 <div id="pads" hidden>
   <div id="wheel"></div>
@@ -148,6 +158,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=poder1" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=noche1" onerror="falla()"></script>
 </body>
 </html>

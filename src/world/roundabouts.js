@@ -26,7 +26,7 @@ export function roundabouts(scene, road, obs, tex, stubs) {
     const half=main?5.25:2.65, inner=r-half, outer=r+half
     const pt=(a,d,h=0)=>[x+Math.cos(a)*d,y+h,z+Math.sin(a)*d]
     const strip=(g,a,b,d,e,h,k,col)=>g.quad(pt(a,d,h),pt(b,d,h),pt(b,e,k),pt(a,e,k),col)
-    const closed = a => exits.some(deg=>Math.cos(a-deg*rad)>0 && Math.abs(Math.sin(a-deg*rad))*outer<5)
+    const closed = a => [...exits,...j.open||[]].some(deg=>Math.cos(a-deg*rad)>0 && Math.abs(Math.sin(a-deg*rad))*outer<5)
     const clear = (a,d) => {
       const [u,,v]=pt(a,d)
       return road.project(u,v).d

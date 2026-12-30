@@ -1,7 +1,7 @@
 import { Road } from './road.js'
 // Coordenadas en metros desde 41.502 N, 2.108 E, como el resto del campus.
 import * as T from '../../lib/three.module.js'
-import { Kit, hex, canvas, signMat, rng } from './util.js'
+import { Kit, hex, canvas, signMat, rng, farola, NEUTRA } from './util.js'
 import { slabs } from './campus.js'
 import { edificis } from './albaEdificis.js'
 import { albaDetail, prat, bici } from './albaDetail.js'
@@ -175,6 +175,7 @@ export function buildAlba(scene,terrain,tex,obs,car,data,tb,detail,surface,stree
     k.rod([0,0,0],[0,8.6,0],.105,steel,.55,.5,8,.055)
     k.bx(-.85,8.56,0,1.8,.08,.08,steel)
     k.bx(-1.85,8.54,0,.9,.13,.36,silver)
+    { const q=k.pt(-1.85,8.42,0); farola(...q,{c:NEUTRA,r:34,k:1.25,kd:8.5,pie:[X+x,Z+z]}) }
     markPart(k,first,loosePost(obs,X+x,y,Z+z,8.6,.1,.045))
   }
   pavements(k,H,detail)

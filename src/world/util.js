@@ -20,6 +20,12 @@ export class Geo {
   }
   mesh(mat, scene) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2)); g.setIndex(this.i); const m = new T.Mesh(g, mat); if (this.breakParts) m.breakParts = this.breakParts; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene?.add(m); return m }
 }
+// De noche: NOCHE enciende ventanas y rótulos en los materiales; LUCES son los puntos de luz fijos del mapa; DE_DIA, lo que solo brilla con sol
+export const NOCHE = { value: 0 }, LUCES = [], DE_DIA = []
+export const CALIDA = [1, 0.70, 0.36], SODIO = [1, 0.58, 0.22], NEUTRA = [1, 0.86, 0.66]
+export const farola = (x, y, z, o = {}) => LUCES.push({ x, y, z, c: CALIDA, r: 26, k: 1.05, kd: 7, tipo: 3, halo: 3.4, ...o })
+// cada caja de un Kit de luminarias pasa a alumbrar
+export function alumbra(geo, o = {}) { const p = geo.p; for (let i = 0; i + 71 < p.length; i += 72) { let x = 0, y = 0, z = 0; for (let j = i; j < i + 72; j += 3) { x += p[j] / 24; y += p[j + 1] / 24; z += p[j + 2] / 24 } farola(x, y, z, { c: NEUTRA, r: 13, k: 0.62, kd: 4.5, halo: 0, junta: 4, ...o }) } }
 export const hex = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b] }
 
 // Geometría por colores en la que uv guarda (rugosidad, metal) de cada cara: un solo material para objetos con piezas distintas

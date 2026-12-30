@@ -1,4 +1,4 @@
-import {grid,collisions,ghost} from './rivals.js?v=4'
+import {grid,collisions,ghost} from './rivals.js?v=5'
 import {Blanco} from './poderes.js'
 import {ordena,pinta} from './puestos.js'
 import * as T from '../../lib/three.module.js'
@@ -22,7 +22,7 @@ export function readRoom(hash, stages, cars) {
   // poderes y SPM van al final; un enlace antiguo no los trae y corre sin ellos
   const pista = q.get('pista') || '', [a,b,c,d,car,e='0',f='0'] = pista.split(',')
   const setup = { stage:+a, dir:+b, wet:+c, hora:+d, car, traffic:0, poder:+e, spm:+f }
-  if (!stages[+a] || !Number.isInteger(+a) || ![1,-1].includes(+b) || ![0,1].includes(+c) || ![0,1].includes(+d) ||
+  if (!stages[+a] || !Number.isInteger(+a) || ![1,-1].includes(+b) || ![0,1].includes(+c) || ![0,1,2].includes(+d) ||
       !cars.some(s => s.id === car) || ![pista,pista+',0,0'].includes(rules(setup))) return null
   return { id, setup }
 }

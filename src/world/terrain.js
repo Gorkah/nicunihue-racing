@@ -55,6 +55,8 @@ export class Terrain {
     // textura fina del firme para suspensión y sonido
     const rg = [0.0011, 0.006, 0.02][g.surf]
     g.bump = rg * (Math.sin(x * 5.1 + z * 2.3) + Math.sin(z * 7.7 - x * 3.1) * 0.7 + Math.sin(x * 1.3 + z * 1.9) * 1.6)
+    // peldaños de la Vila (el relieve va un poco más hondo para no asomar entre ellos): la rueda sube por la rampa media y nota cada escalón
+    const q = this.steps; if (q && x > q[0] && x < q[1] && z > q[2] && z < q[3]) g.h += q[5] * Math.min(1, (x - q[0]) / 2, (q[1] - x) / 2), g.bump += 0.02 * Math.sin(((x - q[0]) / q[4]) * 6.283)
     return g
   }
   // La malla mide 2 m y un corte de roca sube en menos: sus triángulos asoman en pico por delante del talud que dibuja la carretera.

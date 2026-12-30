@@ -11,11 +11,12 @@ test('La sala conserva el coche, el sentido y el tiempo del anfitrión y desacti
   for (const {id} of CARS) for (const sala of ['new',key]) {
     const room = parse(sala,'29,-1,1,0,'+id)
     assert.deepEqual(room,{id:sala,setup:{stage:29,dir:-1,wet:1,hora:0,car:id,traffic:0,poder:0,spm:0}})
+    for(const hora of [1,2]) assert.equal(parse(sala,'29,-1,1,'+hora+','+id).setup.hora,hora)
     assert.deepEqual(parse(sala,'29,-1,1,0,'+id+',1,0').setup,{...room.setup,poder:1})
   }
 })
 test('Se descartan enlaces incompletos y opciones inexistentes',()=>{
-  for (const invalid of ['30,1,1,1,suzu','0,0,1,1,suzu','0,1,2,1,suzu','0,1,1,1,spm','0,1,1,1,suzu,extra','0,1,1,1,suzu,1','0,1,1,1,suzu,2,0','0,1,1,1,suzu,1,1,1','']) {
+  for (const invalid of ['30,1,1,1,suzu','0,0,1,1,suzu','0,1,2,1,suzu','0,1,1,3,suzu','0,1,1,1,spm','0,1,1,1,suzu,extra','0,1,1,1,suzu,1','0,1,1,1,suzu,2,0','0,1,1,1,suzu,1,1,1','']) {
     assert.equal(parse(key,invalid),null)
   }
   assert.equal(parse('a'.repeat(64),'0,1,0,1,suzu'),null)

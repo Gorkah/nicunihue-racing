@@ -112,3 +112,17 @@ El Gran Circuit · UAB + Alba ocupa el índice 29, enlaza La Integral con el Par
 - `streets.albaRoutes` son los tres recorridos del tráfico (avenida, Creu Casas y calle este); vienen de `ways`.
 - `tools/alba_detall.py` separa una orla de 0,7 m en el borde del firme para que la línea blanca no haga escalones.
 - `tools/alba-pruebas.js` se importa en localhost con `?map=uab`: `libre()` busca obstáculos en los carriles, `tramos([...])` recorre los circuitos y `rueda(s)` busca atascos.
+
+## Plaça Cívica, Vila y misiones
+
+`python3 tools/uab_missions.py` se ejecuta el último, una sola vez, sobre los datos recién generados por los demás (no se puede repetir encima de su propio resultado). Necesita NumPy, SciPy, Shapely 2.1 y Pillow. Hace lo siguiente:
+
+- Amplía la losa y excava el aparcamiento: una calzada a cada lado y las plazas en medio. Añade el segundo carril al firme, abre su boca en la glorieta (`junctions[5].open`, salida sin valla) y deja volada la esquina del edificio que la tapaba.
+- Guarda en `nivells.json` las medidas de `civica` (marco, muros, carril y rasantes) y de `vila` (cotas y escalera). El terreno bajo los peldaños queda 16 cm hundido para que no asome; la física lo compensa en `terrain.js`.
+- Aparta árboles, farolas, mobiliario y peatones de las zonas nuevas.
+
+La distribución del aparcamiento sale de las páginas de la UAB sobre [cómo aparcar en la Plaça Cívica](https://www.uab.cat/web/means-of-transport/accessibility/how-to-park-in-the-placa-civica-1345796337471.html) y de las fotos del autor. El vuelo del edificio, los acabados, los rótulos y toda la quedada de Stradi son aproximados o inventados.
+
+`tools/prueba-misiones.js` recorre las misiones con la física real desde localhost; de ahí salen los tiempos de las medallas. `node --test tools/test-misiones.mjs` comprueba los datos.
+
+Biblioteca de Ciències Socials y cafetería: el mapa municipal las trae como un anillo alto con un patio. Aquí son un pabellón bajo de hormigón (`bib` en `nivells.json`, marco del porche de la avenida), como en la foto aérea, con dos cajas de vidrio y un paso cubierto en medio donde están las máquinas. Se llega en coche por dos rampas suaves que siguen los caminos existentes. Interpretado a partir de una foto de calle de 2017 y de la foto aérea: medidas interiores, número de máquinas, jardinera, caseta y tienda son aproximados.

@@ -27,6 +27,16 @@ Todos se corren en los dos sentidos. El garaje enseña el dibujo del circuito, l
 
 En el campus, las vallas cierran las salidas ajenas a cada circuito. Se puede pasar por debajo de la Plaça Cívica y por encima, cruzar el puente de la Vila y subir la rampa del Pere Calders. Exploración libre no tiene crono ni vallas interiores.
 
+## Luz
+
+Día, Atardecer o Noche, en el menú y en las salas con amigos. De noche alumbran los faros de todos los coches, las farolas, las ventanas, los rotativos de la SPM y las llamas del escape. Las luces se suman en un pase aparte (`src/fx/noche.js`) con las 26 más cercanas, así que cuesta casi lo mismo que de día; solo los faros propios proyectan sombra. Derribar una farola la apaga.
+
+## Misiones
+
+En el campus hay tres encargos contrarreloj, por el camino que se quiera: de Stradi al bar de la Vila (subiendo las escaleras con el coche), de Stradi a las máquinas del paso cubierto que hay entre la Biblioteca de Ciències Socials y la cafetería, y de cualquiera de los dos de vuelta a la quedada de coches de Stradi. Se cumplen dejando el coche parado dentro del círculo. Cada salida guarda su mejor tiempo y su medalla en el navegador. Recolocarse suma 5 s y reparar, 20 s. La lógica está en `src/game/misiones.js`; los sitios, en `src/world/biblioteca.js`, `src/world/vila.js` y `src/world/quedada.js`.
+
+Antes de cada encargo, Pico propone el plan en una escena de unos diez segundos (`src/game/cine.js`: planos, frases y voz; se salta con Intro o con el botón, y no sale al repetir). La figura, su casco y su moto se esculpen con `python tools/pico.py`, que escribe `assets/pico.bin`; la ropa y los tatuajes se dibujan en `src/game/pico.js`. Las frases se oyen solo si el dispositivo tiene una voz masculina en castellano y el copiloto está encendido.
+
 En contrarreloj y explorando circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte. En los tramos de montaña hay público en las curvas cerradas, en la salida y en la meta. En Tibidabo i Vallvidrera pasa además el tren de los FGC, con parada en Baixador de Vallvidrera y en les Planes.
 
 El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. Datos y elaboración: [campus de la UAB](tools/uab-data.md) y [carreteras de Collserola](tools/collserola-data.md).

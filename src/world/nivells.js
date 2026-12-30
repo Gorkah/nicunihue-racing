@@ -1,8 +1,9 @@
 // Lugares con dos niveles: la Plaça Cívica sobre el túnel del Eix Central, pasarelas y edificios que cruzan la calle.
 // El terreno solo guarda una cota por punto (la de abajo); los tableros de arriba viven aquí. Datos: tools/uab_nivells.py
 import * as T from '../../lib/three.module.js'
-import { Kit, Geo, hex, canvas } from './util.js'
+import { Kit, Geo, hex, canvas, alumbra } from './util.js'
 import { railing } from './campusDetail.js'
+import { enPorche } from './civica.js'
 
 const CONC = hex(0xa9a59b), CONC2 = hex(0x8d8a82), DARK = hex(0x24282a), STEEL = hex(0x5d666a), GREEN = hex(0x007a4d), PALE = hex(0xcfcbbf), YELLOW = hex(0xf2c51d), BLACK = hex(0x141414)
 const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c }
@@ -32,7 +33,7 @@ export class Levels {
     const top = (x, z) => this.top(x, z) ?? H(x, z)
     this.tunnel(scene, k, glow, H, obs)
     // --- porches: pilares y luces bajo el forjado
-    for (const [x, z] of data.piles) { const y = H(x, z); k.at(x, y, z); k.rod([0, -0.4, 0], [0, 4.75, 0], 0.3, CONC, 0.9, 0, 14); k.rod([0, 0, 0], [0, 0.9, 0], 0.32, GREEN, 0.6, 0, 14); obs.circle(x, z, 0.33, y + 4, { kind: 'pole' }) }
+    for (const [x, z] of data.piles) { if (enPorche(x, z)) continue; const y = H(x, z); k.at(x, y, z); k.rod([0, -0.4, 0], [0, 4.75, 0], 0.3, CONC, 0.9, 0, 14); k.rod([0, 0, 0], [0, 0.9, 0], 0.32, GREEN, 0.6, 0, 14); obs.circle(x, z, 0.33, y + 4, { kind: 'pole' }) }
     // --- Medicina: pilas junto al arcén, canto con gálibo y luces por debajo
     for (const q of data.med) {
       const y = q[8], ax = (q[0] + q[2]) / 2, az = (q[1] + q[3]) / 2, bx = (q[4] + q[6]) / 2, bz = (q[5] + q[7]) / 2, L = Math.hypot(bx - ax, bz - az), w = Math.hypot(q[2] - q[0], q[3] - q[1]), p = road.project((ax + bx) / 2, (az + bz) / 2, {}), hw = road.w[p.i] / 2, c = ((road.x[p.i] - ax) * (bx - ax) + (road.z[p.i] - az) * (bz - az)) / L
@@ -47,7 +48,7 @@ export class Levels {
     // --- pretiles de la rampa y valla del patio
     for (const l of data.rails) { const p = flat(l), s = Math.max(1, Math.round(3 / 2)); for (let i = 0; i + 1 < p.length; i += s) { const a = p[i], b = p[Math.min(i + s, p.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.2) continue; const ya = top(...a), yb = top(...b); k.at(a[0], 0, a[1], Math.atan2(b[0] - a[0], b[1] - a[1])); k.bx(0, (ya + yb) / 2 - 0.05, L / 2, 0.26, 0.9, Math.hypot(L, yb - ya) + 0.06, CONC, 0.9, 0, 0, -Math.atan2(yb - ya, L)); railing(k, 0, ya + 0.38, yb + 0.38, L, 0.75, GREEN); obs.seg(a[0], a[1], b[0], b[1], Math.min(ya, yb) - 0.6, Math.max(ya, yb) + 1.1, { kind: 'rail', pad: 0.14, soft: 1.2 }) } }
     this.sign(scene, k, H, obs)
-    k.done(scene); const m = glow.mesh(new T.MeshBasicMaterial({ color: new T.Color(0xfff0d0).multiplyScalar(3.2) }), scene); m.castShadow = false
+    k.done(scene); alumbra(glow, { r: 15, k: 0.7 }); const m = glow.mesh(new T.MeshBasicMaterial({ color: new T.Color(0xfff0d0).multiplyScalar(3.2) }), scene); m.castShadow = false
   }
   // cota de la rampa entre muros, si el punto está sobre ella
   top(x, z) { const d = this.decks.find((q) => q.kind === 'rampa' && x > q.box[0] && x < q.box[1] && z > q.box[2] && z < q.box[3] && inside(q.poly, x, z)); return d && this.height(d, x, z) }
@@ -70,13 +71,13 @@ export class Levels {
   plaza(scene, k, d, terrain, obs) {
     const { v, i } = d.mesh, p = new Float32Array((v.length / 2) * 3); for (let a = 0; a < v.length / 2; a++) p.set([v[a * 2], this.height(d, v[a * 2], v[a * 2 + 1]), v[a * 2 + 1]], a * 3)
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); g.computeVertexNormals(); const m = new T.Mesh(g, terrain.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m)
-    const { line, half, ceil } = this.data.tunnel, near = (x, z) => Math.min(...line.map((q) => Math.hypot(q[0] - x, q[1] - z))), n = d.poly.length / 2, bridges = this.decks.filter((q) => q.kind === 'pont'), way = ([x, z]) => bridges.some((q) => inside(q.poly, x, z)); let area = 0
+    const { half, ceil } = this.data.tunnel, C = this.data.civica, open = (x, z) => { const u = -(x - C.o[0]) * C.t[1] + (z - C.o[1]) * C.t[0]; return u > -half - 0.4 && u < C.wall + 0.3 }, n = d.poly.length / 2, bridges = this.decks.filter((q) => q.kind === 'pont'), way = ([x, z]) => bridges.some((q) => inside(q.poly, x, z)); let area = 0
     for (let a = 0; a < n; a++) { const b = (a + 1) % n; area += d.poly[a * 2] * d.poly[b * 2 + 1] - d.poly[b * 2] * d.poly[a * 2 + 1] }
     for (let a = 0; a < n; a++) {
       const b = (a + 1) % n, A = [d.poly[a * 2], d.poly[a * 2 + 1]], B = [d.poly[b * 2], d.poly[b * 2 + 1]], len = Math.hypot(B[0] - A[0], B[1] - A[1]), s = Math.max(1, Math.round(len / 0.7)), o = Math.sign(area), nx = ((B[1] - A[1]) / len) * o, nz = (-(B[0] - A[0]) / len) * o; let run = null
       for (let t = 0; t <= s; t++) {
         const at = (u) => [A[0] + ((B[0] - A[0]) * u) / s, A[1] + ((B[1] - A[1]) * u) / s], q = at(t), r = t < s && at(t + 1), mid = r && [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2], low = mid && terrain.height(mid[0] + nx * 0.9, mid[1] + nz * 0.9), h = mid && this.height(d, ...mid), drop = mid && h - low > 0.5 && !way(mid)
-        if (drop) { const down = near(...mid) < half + 0.4 ? ceil : low - 0.6, hq = this.height(d, ...q), hr = this.height(d, ...r); k.at(q[0], 0, q[1], Math.atan2(r[0] - q[0], r[1] - q[1])); const l = Math.hypot(r[0] - q[0], r[1] - q[1]); k.bx(0, ((hq + hr) / 2 + 0.3 + down) / 2, l / 2, 0.4, (hq + hr) / 2 + 0.3 - down, l + 0.02, CONC, 0.92); if (!run) run = [q, hq] }
+        if (drop) { const down = open(...mid) ? ceil : low - 0.6, hq = this.height(d, ...q), hr = this.height(d, ...r); k.at(q[0], 0, q[1], Math.atan2(r[0] - q[0], r[1] - q[1])); const l = Math.hypot(r[0] - q[0], r[1] - q[1]); k.bx(0, ((hq + hr) / 2 + 0.3 + down) / 2, l / 2, 0.4, (hq + hr) / 2 + 0.3 - down, l + 0.02, CONC, 0.92); if (!run) run = [q, hq] }
         if (run && !drop) { const [w, y0] = run, L = Math.hypot(q[0] - w[0], q[1] - w[1]), y1 = this.height(d, ...q); k.at(w[0], 0, w[1], Math.atan2(q[0] - w[0], q[1] - w[1])); railing(k, 0, y0 + 0.3, y1 + 0.3, L, 0.85, DARK); obs.seg(w[0], w[1], q[0], q[1], Math.min(y0, y1) - 0.6, Math.max(y0, y1) + 1.1, { kind: 'wall', pad: 0.2, soft: 1.4 }); run = null }
       }
     }
@@ -94,29 +95,21 @@ export class Levels {
   }
   tunnel(scene, k, glow, H, obs) {
     const { line, half, ceil } = this.data.tunnel, n = line.length, N = line.map((q, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] }), off = (i, u, y) => [line[i][0] + N[i][0] * u, y, line[i][1] + N[i][1] * u]
-    const wall = new Geo(), dim = new Geo(), first = line.findIndex((q) => q[3]), last = n - 1 - [...line].reverse().findIndex((q) => q[3])
+    const wall = new Geo()
     for (let i = 0; i + 1 < n; i++) {
       const inn = line[i][3] && line[i + 1][3], y0 = line[i][2], y1 = line[i + 1][2]
-      for (const s of [-1, 1]) {
+      for (const s of [-1]) { // solo el lado de la montaña: al otro está el aparcamiento (civica.js)
         const put = (u, l0, h0, l1, h1, col) => { const a = off(i, s * u, l0), b = off(i + 1, s * u, l1), c = off(i + 1, s * u, h1), d = off(i, s * u, h0); wall.quad(...(s > 0 ? [a, b, c, d] : [b, a, d, c]), col) }
         if (inn) {
-          put(half, y0 - 0.5, y0 + 0.95, y1 - 0.5, y1 + 0.95, CONC2.map((v) => v * 0.6)); put(half, y0 + 0.95, y0 + 1.2, y1 + 0.95, y1 + 1.2, GREEN); put(half, y0 + 1.2, ceil, y1 + 1.2, ceil, PALE.map((v) => v * (i % 2 ? 0.62 : 0.66)))
+          put(half, y0 - 0.5, y0 + 0.95, y1 - 0.5, y1 + 0.95, CONC2.map((v) => v * 0.6)); put(half, y0 + 0.95, y0 + 1.2, y1 + 0.95, y1 + 1.2, GREEN); put(half, y0 + 1.2, ceil, y1 + 1.2, ceil, PALE.map((v) => v * (i % 2 ? 0.58 : 0.61)))
           // acera elevada
           const c = [off(i, s * (half - 1.7), y0 + 0.13), off(i + 1, s * (half - 1.7), y1 + 0.13), off(i + 1, s * half, y1 + 0.13), off(i, s * half, y0 + 0.13)]; wall.quad(...(s > 0 ? [c[1], c[0], c[3], c[2]] : c), CONC.map((v) => v * 0.7), undefined, [0, 1, 0]); put(half - 1.7, y0 - 0.1, y0 + 0.13, y1 - 0.1, y1 + 0.13, PALE.map((v) => v * 0.7))
           if (i % 3 === 0) { const [x, , z] = off(i, s * (half - 1.5), 0); glow.at(x, ceil - 0.1, z, Math.atan2(-N[i][1] * -1, -N[i][0]) + Math.PI / 2); glow.bx(0, 0, 0, 0.18, 0.08, 1.6, PALE) }
         } else { const t = [i, i + 1].map((j) => { const [x, , z] = off(j, s * (half + 5.8), 0); return H(x, z) }); if (Math.max(...t) - y0 > 0.6) put(half + 2.8, y0 - 0.5, Math.max(y0, t[0]) + 0.3, y1 - 0.5, Math.max(y1, t[1]) + 0.3, CONC.map((v) => v * 0.9)) }
         const u = s * (inn ? half : half + 2.8), a = off(i, u, 0), b = off(i + 1, u, 0); if (inn || Math.abs(H(...off(i, s * (half + 5.8), 0).filter((_, j) => j !== 1)) - y0) > 0.8) obs.seg(a[0], a[2], b[0], b[2], y0 - 1, inn ? ceil - 0.1 : y0 + 3, { kind: 'wall', pad: 0.05, soft: 2 })
       }
-      if (inn) { // techo, vigas y penumbra
-        wall.quad(off(i, -half, ceil), off(i, half, ceil), off(i + 1, half, ceil), off(i + 1, -half, ceil), CONC2.map((v) => v * 0.5), undefined, [0, -1, 0])
-        if (i % 3 === 1) { const p = off(i, 0, 0); k.at(p[0], ceil - 0.18, p[2], Math.atan2(-N[i][1], N[i][0])); k.bx(0, 0, 0, half * 2, 0.4, 0.5, CONC2.map((v) => v * 0.62), 0.95) }
-        const f = (j) => Math.min(1, Math.min(j - first, last - j) / 3), q = dim.c.length; dim.quad(off(i, half - 1.7, y0 + 0.05), off(i, -half + 1.7, y0 + 0.05), off(i + 1, -half + 1.7, y1 + 0.05), off(i + 1, half - 1.7, y1 + 0.05), [0, 0, 0], undefined, [0, 1, 0]); void q; (dim.a ||= []).push(f(i), f(i), f(i + 1), f(i + 1))
-      }
     }
     wall.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: T.DoubleSide, envMapIntensity: 0.45 }), scene)
-    const m = dim.mesh(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), scene), c = new Float32Array(dim.a.length * 4); dim.a.forEach((v, i) => (c[i * 4 + 3] = v * 0.5)); m.geometry.setAttribute('color', new T.BufferAttribute(c, 4)); m.castShadow = m.receiveShadow = false
-    // frontis de las dos bocas con el rótulo de la plaza
-    for (const [i, s] of [[first, -1], [last, 1]]) { const [x, , z] = off(i, 0, 0), yaw = Math.atan2(N[i][1] * s, -N[i][0] * s) + (s, 0), t = [N[i][1] * s, -N[i][0] * s]; const map = canvas(1024, 96, (g) => { g.fillStyle = '#d9d5c9'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#007a4d'; g.fillRect(0, 84, 1024, 12); g.font = 'bold 58px Arial'; g.textAlign = 'center'; g.fillText('PLAÇA CÍVICA', 512, 64) }), q = new T.Mesh(new T.PlaneGeometry(7.6, 0.71), new T.MeshStandardMaterial({ map, roughness: 0.7 })); void yaw; q.position.set(x + t[0] * 0.32, ceil + 0.42, z + t[1] * 0.32); q.rotation.y = Math.atan2(t[0], t[1]); scene.add(q) }
   }
   // rótulo de la oficina de correos a la salida del porche
   sign(scene, k, H, obs) {

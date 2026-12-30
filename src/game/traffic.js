@@ -5,20 +5,11 @@ import { Escort, ram } from './escort.js'
 import * as T from '../../lib/three.module.js'
 import { pbr } from '../world/util.js'
 import { bus } from '../world/campusBus.js'
+import { modelos } from '../world/modelos.js'
 const { min, max, abs, hypot, atan2, sqrt, round, sin, cos, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mod = (s, L) => ((s % L) + L) % L, ang = (a) => atan2(Math.sin(a), Math.cos(a))
 const COLORS = [0xe9eae8, 0x9ea3a6, 0x1a1c1f, 0x233a63, 0x8c1b19, 0xc4c7c8, 0x4a5054, 0x6d7f5a, 0xf0f0ee, 0x2d5f8f], SEEN = 420, DAMP = 1.6, CARS = 14, BUSES = 4, VIEW = 2200, HIDE = 450
 const BUS = { id: 'bus', dim: [2.55, 3.02, 12], wb: 5.92, mass: 11500, front: -3.2 }
 
-async function models(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), n = new Uint32Array(b, 0, 1)[0], cars = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n
-  for (const c of cars) c.g = c.g.map(([nv, ni]) => {
-    const d = new DataView(b, o), p = new Float32Array(nv * 3), q = new Float32Array(nv * 3), k = new Float32Array(nv * 3), u = new Float32Array(nv * 2), g = new T.BufferGeometry()
-    for (let i = 0; i < nv; i++) { const e = i * 14; for (let j = 0; j < 3; j++) { p[i * 3 + j] = d.getInt16(e + j * 2, true) / 10000; q[i * 3 + j] = d.getInt8(e + 6 + j) / 127; k[i * 3 + j] = (d.getUint8(e + 9 + j) / 255) ** 2 } u[i * 2] = d.getUint8(e + 12) / 255; u[i * 2 + 1] = d.getUint8(e + 13) / 255 }
-    o += Math.ceil((nv * 14) / 4) * 4; g.setIndex(new T.BufferAttribute(new Uint16Array(b, o, ni), 1)); o += Math.ceil((ni * 2) / 4) * 4
-    g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setAttribute('color', new T.BufferAttribute(k, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2)); return g
-  })
-  return cars
-}
 const amber = new T.MeshBasicMaterial({ color: new T.Color(0xff8a10).multiplyScalar(4) }), stopLit = new T.MeshStandardMaterial({ color: 0x6a0608, roughness: 0.25, emissive: 0xff1408, emissiveIntensity: 2.4 })
 // intermitentes de un lado: una pastilla delante, otra detrás y otra en la aleta, apoyadas en la chapa
 function blinker(geos, side, w, len) {
@@ -60,7 +51,7 @@ class Unit {
 }
 
 export class Traffic {
-  static async create(scene, W) { const t = new Traffic(scene, W); t.models = await models('assets/cars/transit.bin'); t.build(); return t }
+  static async create(scene, W) { const t = new Traffic(scene, W); t.models = await modelos(); t.build(); return t }
   constructor(scene, W) {
     this.campus = !!W.streets; this.scene = scene; this.W = W; this.list = []; this.off = false; this.time = 0; this.ev = []; const near = W.obstacles, out = { segs: null, circles: null, boxes: [] }
     this.fixed = near; W.traffic = this
@@ -136,7 +127,10 @@ export class Traffic {
   }
   heal(c) { c.guard = false; c.target = null; c.hop = c.vy = c.tum = c.rep = 0; c.land = false; c.oy = 0; c.lame = 0; c.over = null; c.rev = c.fin = false; c.jam = c.stuck = c.give = 0; c.loose = false; c.hurt = c.dv = c.rest = c.v = c.vx = c.vz = c.w = c.jx = c.jz = c.jw = 0; c.hv = 0; c.hp = null; c.blink = 0; c.held = 0; c.phase = null; if (c.dented) { c.skin.forEach((m, i) => { m.geometry.dispose(); m.geometry = c.clean[i] }); c.dented = false } }
   hw(c) { return c.R0.at(c.s, 0, tmp).hw }
-  lane(c) { const h = this.hw(c); return c.dir * (min(h * 0.5, 2.3) + (c.off0 || 0)) }
+  lane(c) {
+    const h = this.hw(c), u = c.dir * (min(h * 0.5, 2.3) + (c.off0 || 0)), a = c.R0.alt; if (!a) return u
+    const i = Math.round(c.s / 2), k = a.k[i] || 0; return c.dir === a.dir && a.solo[i] ? a.u[i] : k ? u + ((c.dir === a.dir ? a.u[i] : 0) - u) * k : u // bajo la Cívica, cada sentido por su calzada
+  }
   kerb(c) { return c.dir * (this.hw(c) - 1.42) }
   // coloca un vehículo sobre su carril a partir de los dos ejes. px, pz, py: dónde quedó, para medir su velocidad
   // (x, z ya las ha movido la física en los coches cercanos)

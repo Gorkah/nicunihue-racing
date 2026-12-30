@@ -1,4 +1,5 @@
 // Vida y mobiliario del Parc de l'Alba: semáforos, señales, paradas, obras, camiones, vallas, vías, AP-7 y gente.
+import { enSolar } from './quedada.js'
 import * as T from '../../lib/three.module.js'
 import { Kit, hex, canvas, rng, signMat, pbr, noise, NOISE } from './util.js'
 import { loosePost, markPart } from './breakables.js'
@@ -74,7 +75,7 @@ export function albaDetail(scene, { terrain, obs, H, d, roads, paved, life }) {
   for (const [x, z] of [[140, 1140], [240, 1398], [470, 1572], [-60, 1322], [320, 1262], [-150, 1500], [120, 1800]]) { const a = axis(x, z), s = 1, q = [a.x - cos(a.yaw) * s * (a.hw + 0.8), a.z + sin(a.yaw) * s * (a.hw + 0.8)]; if (!paved(...q, 0.3)) post(round50, ...q, a.yaw + PI) }
 
   // --- papeleras, bancos y armarios de instalaciones en las aceras
-  const free = (x, z, m = 1.2) => !paved(x, z, m) && !d.lamps.some((l) => hypot(l[0] - x, l[1] - z) < 2) && !d.trees.some((t) => t[4] && hypot(t[0] - x, t[1] - z) < 2)
+  const free = (x, z, m = 1.2) => !enSolar(x, z, 1) && !paved(x, z, m) && !d.lamps.some((l) => hypot(l[0] - x, l[1] - z) < 2) && !d.trees.some((t) => t[4] && hypot(t[0] - x, t[1] - z) < 2)
   d.paths.forEach((p, i) => { for (let j = 6; j < p.length - 5; j += 13) { const [x, z] = p[j], yaw = atan2(p[j + 1][0] - p[j - 1][0], p[j + 1][1] - p[j - 1][1]); const a = axis(x, z), s = (x - a.x) * cos(yaw) - (z - a.z) * sin(yaw) > 0 ? 1 : -1, q = [x + cos(yaw) * s * 0.8, z - sin(yaw) * s * 0.8]; if (!free(...q)) continue; const y = H(...q) + 0.19, f = k.i.length; at(q[0], y, q[1], yaw)
     if ((i + j) % 3 === 0) { for (const e of [-0.75, 0.75]) k.bx(0, 0.22, e, 0.42, 0.44, 0.07, DARK, 0.5, 0.4); for (let n = 0; n < 4; n++) k.bx(-0.17 + n * 0.115, 0.46, 0, 0.09, 0.04, 1.8, WOOD, 0.75); for (let n = 0; n < 2; n++) k.bx(s * 0.24, 0.66 + n * 0.16, 0, 0.04, 0.11, 1.8, WOOD, 0.75); loose(q[0], y, q[1], 0.9, f) }
     else if ((i + j) % 3 === 1) { k.rod([0, 0.3, 0], [0, 0.95, 0], 0.19, STEEL, 0.5, 0.5, 12, 0.22); k.rod([0, 0, 0], [0, 0.35, 0], 0.04, STEEL, 0.5, 0.5, 6); k.disc([0, 0.95, 0], 'y', 0.2, DARK, 0.9); loose(q[0], y, q[1], 1, f) }

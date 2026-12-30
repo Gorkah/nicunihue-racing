@@ -1,3 +1,4 @@
+import { icono } from './misiones.js'
 const $ = (i) => document.getElementById(i)
 export const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`
 // Lo cerrada que es la curva, dicho como se entiende y con color: verde a fondo, ámbar levantar, rojo frenar
@@ -18,6 +19,13 @@ export class Hud {
     const bar = (y, k, col, n) => { r.fillStyle = '#3a4449'; sk(616, y, 88, 17); r.fillStyle = col; sk(616, y, 88 * Math.max(0, Math.min(1, k)), 17); r.fillStyle = '#c4ccd0'; r.font = `700 23px ${F}`; r.fillText(n, 550, y + 17) }
     bar(200, c.throttle, '#37d85f', 'Gas'); bar(234, c.input.brake, '#ff2f20', 'Freno'); ev ? bar(268, 0.86, '#6fb7ff', 'Bat.') : bar(268, c.boost, '#f3b81c', 'Turbo')
   }
+  // misiones: a dónde vas, cuánto falta y hacia dónde tirar. Sin coche (cuenta atrás, final) la flecha se esconde
+  destino(m, c) {
+    const e = $('destino'); if (m && this.meta === m && !c && m.fill >= 1) return; this.meta = m; e.hidden = !m; if (!m) return; if (this.mk !== m) { this.mk = m; e.querySelector('.ico').innerHTML = icono(m.s.icono); e.querySelector('b').textContent = m.s.n }
+    const cerca = c && m.d < 45, t = m.dentro && c ? (m.fill > 0.02 ? m.s.espera + '…' : 'Para el coche') : cerca ? 'Para dentro del círculo' : m.falta < 950 ? Math.round(m.falta / 10) * 10 + ' m' : (m.falta / 1000).toFixed(1).replace('.', ',') + ' km'; if (this.dt !== t) e.querySelector('small').textContent = this.dt = t
+    e.classList.toggle('dentro', !!m.dentro); e.style.setProperty('--f', Math.min(1, m.fill).toFixed(2)); const f = e.querySelector('.fle'); f.style.visibility = c && !m.dentro ? '' : 'hidden'
+    if (c) { const [x, z] = m.d < 40 ? [m.q.x, m.q.z] : m.hacia, a = Math.atan2(x - c.p[0], -(z - c.p[2])) + Math.atan2(c.R[2], c.R[8]); f.style.transform = `rotate(${a.toFixed(2)}rad)` }
+  }
   alarm(on) { $('cel').hidden = !on }
   msg(t, s = 2, cls = '') { $('msg').textContent = t; $('msg').className = cls; this.mt = s }
   // carrera: puesto en grande; crono: tiempo que hay que batir; libre: metros recorridos
@@ -31,7 +39,7 @@ export class Hud {
   split(t, b) { const e = $('split'), d = b ? t - b : 0; e.textContent = b ? `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')} s` : `Parcial ${fmt(t)}`; e.className = b ? (d < 0 ? 'good' : 'bad') : ''; this.st = 5 }
   icon(q) { const a = Math.min(2.7, Math.max(0.5, q.ang)), f = q.right ? 1 : -1; let x = 32, y = 60, h = 0, d = `M${x} ${y}`; for (let i = 0; i < 18; i++) { const l = 2.6 + (q.g > 3 ? 0.5 : 0); if (i > 4) h += a / 13; x += Math.sin(h) * l * f; y -= Math.cos(h) * l; d += `L${x.toFixed(1)} ${y.toFixed(1)}` } const s = Math.sin(h) * f, c = -Math.cos(h); return `<svg viewBox="0 0 64 64"><path d="${d}" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M${x + s * 11} ${y + c * 11}L${x - c * 9} ${y + s * 9}L${x + c * 9} ${y - s * 9}Z" fill="currentColor"/></svg>` }
   update(c, G, pr, opt, dt) {
-    $('clock').textContent = G.free ? `${(G.km / 1000).toFixed(1).replace('.', ',')} km` : fmt(G.t + G.pen); if (this.mt > 0 && (this.mt -= dt) <= 0) $('msg').textContent = ''; if (this.ct > 0 && (this.ct -= dt) <= 0) $('count').textContent = ''; if (this.st > 0 && (this.st -= dt) <= 0) $('split').textContent = ''; if (this.pt > 0 && (this.pt -= dt) <= 0) $('place').className = ''
+    $('clock').textContent = G.free && !G.mision ? `${(G.km / 1000).toFixed(1).replace('.', ',')} km` : fmt(G.t + G.pen); if (this.mt > 0 && (this.mt -= dt) <= 0) $('msg').textContent = ''; if (this.ct > 0 && (this.ct -= dt) <= 0) $('count').textContent = ''; if (this.st > 0 && (this.st -= dt) <= 0) $('split').textContent = ''; if (this.pt > 0 && (this.pt -= dt) <= 0) $('place').className = ''
     const N = G.notes.slice(G.ni, G.ni + 3), k = N.map((n) => n.s).join(); if (k !== this.key) { this.key = k; $('note').innerHTML = N.map((q) => `<div class="nt ${curva(q)[1]}">${this.icon(q)}<b>${curva(q)[0]}</b><small>${[q.long && 'larga', q.cierra && 'se cierra', q.abre && 'se abre'].filter(Boolean)[0] || ''}</small><div data-s="${q.s}"></div></div>`).join('') } for (const e of $('note').querySelectorAll('[data-s]')) { const d = (e.dataset.s - pr.s) * opt.dir; e.textContent = d > 0 ? Math.round(d / 10) * 10 + ' m' : 'ahora' }
     const L0 = Math.abs(this.s.b - this.s.a), done = Math.max(0, Math.min(L0, (pr.s - this.s.a) * opt.dir)); $('prog').firstElementChild.style.width = (done / L0) * 100 + '%'; $('kms').textContent = G.free ? G.zone || '' : `${(done / 1000).toFixed(1).replace('.', ',')} / ${(L0 / 1000).toFixed(1).replace('.', ',')} km`
     for (const p of this.stops) if (!this.seen.has(p.n) && Math.hypot(p.x - c.p[0], p.z - c.p[2]) < 25) { this.seen.add(p.n); $('place').textContent = p.n; $('place').className = 'on'; this.pt = 3.2 }
@@ -67,7 +75,7 @@ export class Hud {
     for (const f of this.foes || []) { const q = this.pj(f[0], f[2]); m.fillStyle = performance.now() % 400 < 200 ? '#ff8a12' : '#f4f2ec'; m.beginPath(); m.arc(q[0], q[1], 8, 0, 7); m.fill(); m.stroke() }
   }
   follow(c) {
-    const m = this.m, k = 0.36; m.clearRect(0, 0, 300, 300); m.save(); m.beginPath(); m.arc(150, 150, 148, 0, 7); m.clip(); m.translate(150, 150); m.scale(k, k); m.translate(-c.p[0], -c.p[2]); m.lineJoin = m.lineCap = 'round'; m.strokeStyle = '#0009'; m.lineWidth = 11 / k; m.stroke(this.map); m.strokeStyle = '#f4f2ec'; m.lineWidth = 5 / k; m.stroke(this.map); m.restore()
+    const m = this.m, k = 0.36; m.clearRect(0, 0, 300, 300); m.save(); m.beginPath(); m.arc(150, 150, 148, 0, 7); m.clip(); m.translate(150, 150); m.scale(k, k); m.translate(-c.p[0], -c.p[2]); m.lineJoin = m.lineCap = 'round'; m.strokeStyle = '#0009'; m.lineWidth = 11 / k; m.stroke(this.map); m.strokeStyle = '#f4f2ec'; m.lineWidth = 5 / k; m.stroke(this.map); if (this.meta) { m.strokeStyle = '#f3b81c'; m.lineWidth = 7 / k; m.beginPath(); m.moveTo(c.p[0], c.p[2]); for (const p of this.meta.l) m.lineTo(p[0], p[1]); m.stroke() } m.restore(); if (this.meta) { const q = this.meta.q, a = q.x - c.p[0], b = q.z - c.p[2], d = Math.hypot(a, b) || 1, r = Math.min(134, d * k); m.fillStyle = '#d3261c'; m.strokeStyle = '#fff'; m.lineWidth = 4; m.beginPath(); m.arc(150 + (a / d) * r, 150 + (b / d) * r, 11, 0, 7); m.fill(); m.stroke() }
     m.save(); m.translate(150, 150); m.rotate(-Math.atan2(c.R[2], c.R[8])); m.fillStyle = '#f3b81c'; m.strokeStyle = '#111'; m.lineWidth = 3; m.beginPath(); m.moveTo(0, -14); m.lineTo(10, 11); m.lineTo(0, 5); m.lineTo(-10, 11); m.closePath(); m.fill(); m.stroke(); m.restore()
   }
 }

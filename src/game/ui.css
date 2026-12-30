@@ -221,3 +221,25 @@ body:has(#salida:not([hidden])) #dmg{visibility:hidden}
 .puestos li.spm i::before{content:"SPM";margin-right:6px;padding:0 5px;border-radius:3px;background:#ff8a12;color:#111;font-size:.72em;font-weight:900;font-style:italic;vertical-align:.1em;animation:sirena .6s steps(2) infinite}
 @keyframes sirena{50%{background:#f4f2ec}}
 @media(prefers-reduced-motion:reduce){#bufa.poder.lista,.puestos li.spm i::before{animation:none}}
+
+/* misiones: destino arriba en el centro y medalla al acabar */
+#destino{position:absolute;top:var(--e);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto auto auto;align-items:center;gap:12px;padding:8px 14px 8px 10px;background:var(--pan);border-radius:4px;text-shadow:none;line-height:1.1;white-space:nowrap;overflow:hidden}#destino[hidden]{display:none}
+#destino::before{content:"";position:absolute;inset:0;background:#1f8b45;transform-origin:left;transform:scaleX(var(--f,0))}#destino>*{position:relative}
+#destino .ico{width:46px;height:46px;border-radius:50%;background:var(--km);color:var(--ink);display:grid;place-items:center}#destino .ico svg{width:34px;height:34px}
+#destino b{display:block;font-size:clamp(17px,1.6vw,22px);font-weight:900;font-style:italic}#destino small{font-size:clamp(15px,1.4vw,19px);font-weight:700;font-variant-numeric:tabular-nums}
+#destino .fle{width:34px;height:34px;color:var(--km)}#destino .fle svg{display:block;width:100%;height:100%}
+.free:has(#destino:not([hidden])) #msg{top:30%}
+#ep.med{font-size:clamp(30px,4.4vw,44px);line-height:1;color:var(--ink);background:#e8b923;padding:.18em .4em;border-radius:4px;letter-spacing:0}#ep.m1{background:#c9d1d5}#ep.m2{background:#c98a54}
+html.t #destino .ico{width:36px;height:36px}html.t #destino .ico svg{width:27px;height:27px}html.t #destino{gap:8px;padding:5px 10px 5px 6px}html.t #destino .fle{width:26px;height:26px}
+@media(max-width:620px){#destino{top:calc(var(--e) + 50px)}html.t #destino{top:calc(var(--safe-t) + var(--e) + 50px)}}
+@media(max-width:620px) and (max-aspect-ratio:1/1){html.t #destino{left:var(--e);transform:none;max-width:calc(100% - 2*var(--e) - 104px)}}
+
+/* Escena de Pico antes de un encargo */
+#cine{position:fixed;inset:0;height:100dvh;z-index:4;pointer-events:none;border-block:9vh solid #090b0d}#cineNegro{position:absolute;inset:-9vh 0;background:#090b0d}
+#cineQ,#cineD{position:absolute;left:max(var(--e),var(--safe-l,0px));bottom:var(--e);margin:0;font-size:clamp(20px,3.4vw,54px);font-weight:900;font-style:italic;line-height:1}#cineQ b,#cineD b{display:inline-block;color:var(--ink);background:var(--km);padding:.14em .32em;transform:skewX(var(--sk))}
+#cineD b{font-size:.78em}#cineD span{display:block;margin-top:.45em;font-size:.44em;font-style:normal;font-weight:700;text-shadow:0 1px 6px #000}
+#cine .pie{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:center;padding:0 max(var(--e),var(--safe-r,0px)) var(--e) max(var(--e),var(--safe-l,0px))}
+#cineT{margin:0;max-width:min(860px,72vw);font-size:clamp(18px,2.1vw,30px);font-weight:700;line-height:1.3;text-align:center;text-wrap:balance;background:var(--pan);padding:.35em .7em;border-radius:4px}
+#cineS{position:absolute;right:max(var(--e),var(--safe-r,0px));bottom:var(--e);pointer-events:auto;touch-action:none;font-size:15px;white-space:nowrap;background:var(--pan)}
+html.t #cineS kbd{display:none}body.cine #hud,body.cine #pads{visibility:hidden}
+@media(orientation:portrait){#cineT{max-width:100%;font-size:19px}#cineS{bottom:auto;top:var(--e)}#cine{border-block-width:13vh}#cineNegro{inset:-13vh 0}}

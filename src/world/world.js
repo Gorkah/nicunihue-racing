@@ -7,6 +7,10 @@ import { campusDetail, overhead } from './campusDetail.js'
 import { campusLife } from './campusLife.js'
 import { Streets } from './streets.js'
 import { Levels } from './nivells.js'
+import { civica } from './civica.js'
+import { biblioteca } from './biblioteca.js'
+import { vila } from './vila.js'
+import { quedada, enSolar } from './quedada.js'
 import * as T from '../../lib/three.module.js'
 import { RGBELoader } from '../../lib/RGBELoader.js'
 import { Road, X0, Z0 } from './road.js'
@@ -40,7 +44,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   const u = ((bi % w) + 0.5) / w, vv = (Math.floor(bi / w) + 0.5) / h, th = vv * Math.PI, sunDir = V(Math.sin(th) * Math.cos((u - 0.5) * 2 * Math.PI), Math.cos(th), Math.sin(th) * Math.sin((u - 0.5) * 2 * Math.PI))
   const sky = skyDome(scene, sunDir)
   const road = new Road(rb, campus || extra, extra), terrain = new Terrain(gb, nb, fb, road), obs = new Obstacles(), step = () => new Promise((r) => setTimeout(r))
-  let detail, streets, shut
+  let detail, streets, shut, sitios
   if (campus) {
     prepareAlba(terrain,car,W,patch,races)
     road.junctions = W.junctions; road.streets = car.net; terrain.levels = new Levels(niv, W.buildings)
@@ -58,7 +62,7 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   }
   if (campus) { const [a, b] = det.rail; terrain.open((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(a[3] - a[0], a[4] - a[1]), a[2] - 0.6, 6.9, 6.6, 3) }
   terrain.build(scene, t); const upper = campus ? terrain.levels.over(terrain) : terrain; progress(0.84); await step(); if (campus) { streets = new Streets(scene, car, carb, terrain, t, obs, road); streets.own(0, shut, scene); road.busy = (x, z) => streets.on(x, z) } buildRoad(scene, road, terrain, t, W.roads); progress(0.88); await step(); buildRails(scene, road, obs, t); buildWalls(scene, W.walls, terrain, obs, t, road); terrain.levels?.build(scene, terrain, road, obs); (campus ? campusBuildings : buildBuildings)(scene, W.buildings, terrain, obs, road); progress(0.92); await step(); const { lamps } = buildObjects(scene, W, road, terrain, obs, info.road); if (campus) { buildCampus(scene, road, W, obs, upper); detail = campusDetail(scene, det, road, upper, obs); vida.cross = W.objects.filter((o) => o[0] === 'cross').map((o) => o[3]); const life = campusLife(scene, det, vida, road, upper, obs, streets), train = detail.tick; detail = { life, tick: (dt, cam, car) => { train(dt, cam); life.tick(dt, cam, car) } } } else { const cima = tibidabo(scene, terrain, t, obs, road), tren = W.tren && line(scene, W, terrain, obs, road); detail = { waiting: tren?.waiting, tick: (dt, cam) => { cima.tick(dt, cam); tren?.tick(dt, cam) } } }
-  let trees = tb; if (campus) { const park = buildAlba(scene,terrain,t,obs,car,alba,tb,detailMap,surface,streets,detail.life.people), before = detail.tick; trees = park.trees; detail.tick = (dt, cam, c) => { before(dt, cam, c); park.tick(dt, cam, c) } }
+  let trees = tb; if (campus) { detailMap.trees = detailMap.trees.filter((q) => !enSolar(q[0], q[1], 3.5)); const park = buildAlba(scene,terrain,t,obs,car,alba,tb,detailMap,surface,streets,detail.life.people), before = detail.tick; trees = park.trees; detail.tick = (dt, cam, c) => { before(dt, cam, c); park.tick(dt, cam, c); sitios.stradi.tick(cam) }; civica(scene, niv, terrain, obs, detail.life.people, streets); sitios = { maquina: biblioteca(scene, niv, terrain, obs, detail.life.people), bar: vila(scene, niv, terrain, obs, detail.life.people, [g2, g1]), stradi: quedada(scene, terrain, t, obs, detail.life.people) } }
   const veg = new Vegetation(trees, terrain, scene, renderer, [g0, g1, g2], campus ? null : gap(road.side, obs)); if (campus) veg.trim(streets.routes); progress(0.98)
   for (let i = 0; i < veg.n; i++) { const k = Math.floor(veg.k[i] / 3); if (!veg.h[i] || (k === 2 && veg.h[i] < 3.4)) continue; if (veg.d[i] < 34) obs.circle(veg.x[i], veg.z[i], 0.09 + veg.h[i] * 0.013, veg.y[i] + veg.h[i], { kind: 'tree', soft: k === 2 ? 0.25 : 1.3 }) }
   if (!campus) { const crowd = audience(scene, road, terrain, obs, info.ends, detail.waiting), cima = detail.tick; detail.tick = (dt, cam, car) => { cima(dt, cam); crowd.tick(dt, cam, car) } }
@@ -68,5 +72,5 @@ export async function createWorld(scene, renderer, progress, map = '', info = {}
   bindParts(scene)
   const parts = scene.children.flatMap((m) => (m.userData.parts ? m.children : m)).filter((m) => m.isMesh && !m.isInstancedMesh && !m.geometry.isInstancedBufferGeometry && m.frustumCulled).map((m) => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); const b = m.geometry.boundingSphere, size = m.userData.size ?? b.radius; return { m, c: b.center.clone().applyMatrix4(m.matrixWorld), r: b.radius, far: m.userData.far ?? (size < 60 ? Math.max(240, Math.min(850, size * 420)) : 1500) } }).filter((q) => q.r < 400), last = V(1e9, 0, 0), dim = []
   const cull = (p) => { if (last.distanceToSquared(p) < 400) return; last.copy(p); dim.length = 0; for (const q of parts) { const d = q.c.distanceTo(p) - q.r; q.m.visible = d < q.far; if (q.m.visible && d > 260) dim.push(q.m) } }
-  return { map, info, tick: detail?.tick, life: detail?.life, cull, dim, sky, stops, road, terrain, veg, obs, tex: t, sunDir, lamps, scene, streets, way: road, mode(k) { if (streets) { this.way = streets.set(k); terrain.tourActive = k; detail.life.people.mode = k } return this.way }, ground: (x, z, g, s, y) => terrain.ground(x, z, g, s, y), obstacles: (x, z) => obs.near(x, z), grip: 1 }
+  return { sitios, map, info, tick: detail?.tick, life: detail?.life, cull, dim, sky, stops, road, terrain, veg, obs, tex: t, sunDir, lamps, scene, streets, way: road, mode(k) { if (streets) { this.way = streets.set(k); terrain.tourActive = k; detail.life.people.mode = k } return this.way }, ground: (x, z, g, s, y) => terrain.ground(x, z, g, s, y), obstacles: (x, z) => obs.near(x, z), grip: 1 }
 }

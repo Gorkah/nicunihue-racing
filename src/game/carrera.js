@@ -1,5 +1,5 @@
 // Carrera contra tres rivales en la misma página: se puede pausar, repetir y cambiar de circuito sin recargar
-import { grid, botStep, collisions, ghost } from './rivals.js?v=4'
+import { grid, botStep, collisions, ghost } from './rivals.js?v=5'
 import { Blanco, Energia, corre, decide } from './poderes.js'
 import { ordena, pinta } from './puestos.js'
 import { GARAJE } from '../cars/garaje.js'

@@ -78,6 +78,8 @@ export function collisions(world,spec) {
 
 // Copia solo la representación. userData contiene referencias a ruedas y texturas GPU.
 // piel: { model, color } da al rival su propio color y una chapa entera; sin ella comparte los golpes y las luces del jugador
+// los que hay en pista, para encenderles las luces de noche
+export const GHOSTS = new Set()
 export function ghost(source, name, height, piel) {
   const own = new Map()
   const skin = m => {
@@ -124,5 +126,6 @@ export function ghost(source, name, height, piel) {
   tag.scale.set(2.4,.45,1)
   car.add(tag)
   car.visible = false
-  return {car, tag, dispose(){car.removeFromParent(); map.dispose(); tag.material.dispose(); for (const m of own.values()) m.dispose()}}
+  GHOSTS.add(car)
+  return {car, tag, dispose(){GHOSTS.delete(car); car.removeFromParent(); map.dispose(); tag.material.dispose(); for (const m of own.values()) m.dispose()}}
 }

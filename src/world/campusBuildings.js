@@ -1,5 +1,5 @@
 import * as T from '../../lib/three.module.js'
-import { Geo, Kit, hex, canvas, rng, noise, NOISE } from './util.js'
+import { Geo, Kit, hex, canvas, rng, noise, NOISE, NOCHE } from './util.js'
 
 // UV en metros. Las ventanas se alinean por planta, incluso en los tramos en pendiente.
 // bay = (ancho, alto, tipo): 0 hormigón, 1 vidrio y metal, 2 ladrillo, 3 casa, 4 nave
@@ -7,10 +7,10 @@ import { Geo, Kit, hex, canvas, rng, noise, NOISE } from './util.js'
 export function facade() {
   const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.85, envMapIntensity:.9})
   mat.onBeforeCompile = shader => {
-    noise(shader)
+    noise(shader); shader.uniforms.noche = NOCHE
     shader.vertexShader = 'attribute vec3 bay; varying vec3 vBay,vW; varying vec2 vMeters;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBay=bay; vMeters=uv; vW=position;')
-    shader.fragmentShader = `varying vec3 vBay,vW; varying vec2 vMeters; float pane=0.,metal=0.;
+    shader.fragmentShader = `varying vec3 vBay,vW; varying vec2 vMeters; uniform float noche; float pane=0.,metal=0.; vec3 luzV=vec3(0.);
 ${NOISE}
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 // habitación simulada detrás del cristal: suelo, techo con luminarias, paredes y fondo
@@ -98,11 +98,15 @@ vec3 room(vec2 q,vec2 size,float rnd){
           if(kind==8&&edge>0.&&edge<.24)wall=vec3(.60,.50,.38)*(.85+.2*grime);
           if(edge>0.&&edge<.4&&q.y<c.y-s.y&&q.y>c.y-s.y-.09)wall*=1.18; // alféizar
           pane=inside*mul*(1.-blind);
+          if(noche>.5){ // salas encendidas: aulas de luz blanca, viviendas cálidas; con la persiana echada solo se cuela un poco
+            float hab=h1(floor(vec2(id.x/(kind==1||kind==5?4.:kind==0?2.:1.),id.y))*1.7+w*.37+vBay.y),enc=step(kind==2||kind==3?.56:kind==4?.9:.70,hab);
+            vec3 tono=kind==2||kind==3||kind==8?mix(vec3(1.,.60,.27),vec3(1.,.76,.48),fract(hab*31.)):mix(vec3(1.,.86,.64),vec3(.82,.92,1.),step(.6,fract(hab*17.)));
+            luzV=tono*enc*inside*mul*mix((aa<.2?mix(dot(r,vec3(.333))*5.2,.62,smoothstep(.06,.2,aa)):.62)*(.7+.6*fract(hab*7.)),.16,blind);}
           wall=mix(wall,frame*(.7+.3*sh),hole);wall=mix(wall,glass,inside*mul);metal*=1.-hole;
         }
         if(kind==7&&v>0.&&v<h){float sl=mix(smoothstep(.20,.27,abs(fract(u/.34)-.5)),.45,smoothstep(.05,.2,aa));wall=mix(wall,base*(.93+.07*step(.5,fract(u/.34))),sl);pane*=1.-sl;metal*=1.-sl;}
         diffuseColor.rgb=wall;
-      }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(metal>0.?.5:.9,.07,pane);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(metal,.0,pane);')
+      }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(metal>0.?.5:.9,.07,pane);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(metal,.0,pane);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=luzV;')
   }
   mat.customProgramCacheKey=()=>'fachada'
   return mat
