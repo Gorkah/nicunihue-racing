@@ -23,7 +23,7 @@ export class Patrol {
     const paint = new Set([m.paint].flat()), tyres = new Set(); for (const w of m.wheels) { let b = null; w.g.traverse((o) => { if (o.isMesh && (!b || tris(o) > tris(b))) b = o }); tyres.add(b) }
     const p0 = [], all = []; m.root.traverse((o) => o.isMesh && all.push(o)); m.root.traverse((o) => { if (!o.isMesh) return; o.castShadow = o === paint || paint.has(o) || paint.has(o.material) || tyres.has(o); const q = o.material; if (!o.castShadow && tris(o) < 1300 && !q.map && !q.transparent && !q.emissive?.getHex()) p0.push(o) }); scene.add(m.root); const p = new Patrol(m, W); p.scene = scene; p.tyres = [...tyres]
     // piezas que a 13 m no se ven (medido pieza a pieza) y las que a 22 m apenas suman unos píxeles; si el modelo cambia, se dibuja entero
-    if (all.length === PIECES) { const plain = (o) => !o.castShadow && !o.material.transparent && !o.material.emissive?.getHex(); p.inner = HIDDEN.map((i) => all[i]).filter((o) => !o.castShadow); p.small = [...new Set([...p0, ...all.filter((o, i) => !HIDDEN.includes(i) && !p0.includes(o) && plain(o) && tris(o) > 3000)])] } else { p.inner = []; p.small = p0 } return p }
+    if (all.length === PIECES) { const plain = (o) => !o.castShadow && !o.material.transparent && !o.material.emissive?.getHex(); p.inner = HIDDEN.map((i) => all[i]).filter((o) => !o.castShadow); p.small = [...new Set([...p0, ...all.filter((o, i) => i !== BAJOS && !HIDDEN.includes(i) && !p0.includes(o) && plain(o) && tris(o) > 3000)])] } else { p.inner = []; p.small = p0 } return p }
   constructor(m, W) {
     this.m = m; this.W = W; this.pr = {}; this.pl = {}; this.on = {}
     const P = this; this.skid = 0; this.stun = 0; this.R = W.way || W.road; this.d = 1; this.dir = 1
@@ -272,5 +272,6 @@ export class Patrol {
     if (this.live > 0) for (const w of c.wheels) if (w.broken && abs(c.speed) > 3) for (let i = 0; i < 2; i++) parts.add(w.cx, w.cy + 0.05, w.cz, c.v[0] * 0.5 + J() * 3, Math.random() * 2.5, c.v[2] * 0.5 + J() * 3, 5, 2.4, 0.6, 1, 0.022, 0, 0.4, 9.8, 1)
   }
 }
-const PIECES = 92, HIDDEN = [1, 2, 3, 4, 5, 6, 7, 8, 22, 23, 27, 28, 30, 34, 41, 45, 46, 48, 50, 51, 52, 53, 54, 56, 57, 59, 61, 62, 63, 64, 65, 66, 67, 69, 71, 72, 73, 74, 75, 77, 78, 79, 80, 81, 82, 83, 85, 87, 88, 89, 90, 91]
+// BAJOS: los dos parachoques y los faldones van en una sola pieza, que se dibuja a cualquier distancia
+const PIECES = 92, BAJOS = 9, HIDDEN = [1, 2, 3, 4, 5, 6, 7, 8, 22, 23, 27, 28, 30, 34, 41, 45, 46, 48, 50, 51, 52, 53, 54, 56, 57, 59, 61, 62, 63, 64, 65, 66, 67, 69, 71, 72, 73, 74, 75, 77, 78, 79, 80, 81, 82, 83, 85, 87, 88, 89, 90, 91]
 const pl0 = (R, p) => (R.trail ? 3.2 : R.lerp(R.w, p.i, p.f) / 2), TOP = new WeakMap()
