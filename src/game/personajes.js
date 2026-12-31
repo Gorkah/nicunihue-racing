@@ -27,7 +27,7 @@ export const GENTE = {
     spm: ['Fals. Jo no era.'], gana: ['1 of 1. Explica-ho.'], pierde: ['Fals.'] } },
   puma: { n: 'Puma', coche: 'tesla', color: '#e6e6e6', f: {
     salida: ['Haviam, amb calma i bé.'], adelanta: ['Òbviament, per l’interior.', 'Només era qüestió de traçada.'], pasado: ['Haviam, això no era legal.'], choque: ['Però si jo tenia preferència!', 'És heavy, eee, és heavy.'],
-    spm: ['Haviam, parlem-ho amb calma.'], gana: ['Només era qüestió d’eficiència.'], pierde: ['Fake news.'] } },
+    spm: ['Haviam, parlem-ho amb calma.'], gana: ['Només era qüestió d’eficiència.'], pierde: ['Haviam, fake news.'] } },
   vendrell: { n: 'Vendrell', coche: 'golfito', color: '#b07cf0', f: {
     salida: ['¡Hasta la primera curva soy el mejor!'], adelanta: ['JAJAJA, ¡de locos!'], pasado: ['Que no, que no. ¡Vuelve!', '¿KHEEE? ¡Si iba ganando!'], choque: ['¿KHEEE?', '¡Que el Golfito es mayor!'],
     spm: ['Que no, que no, que no era yo.'], gana: ['Esto va directo a LinkedIn.'], pierde: ['Fora conyes, a 70 iba ganando.'] } },
