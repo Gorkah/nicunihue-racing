@@ -199,7 +199,7 @@ html.t #salida{max-width:min(330px,40vw);padding:9px 14px;bottom:14px}html.t #sa
 @media(max-height:480px){html.t #salida h2{font-size:18px}}
 @media(max-aspect-ratio:1/1){
   #salida{bottom:calc(var(--e) + var(--dw)*.46 + 14px);max-width:calc(100vw - 2*var(--e));width:calc(100vw - 2*var(--e))}
-  html.t #puesto{left:var(--e);top:104px}html.t .corre #map,html.t.online #map{top:158px}html.t #positions{top:calc(var(--safe-t) + var(--e) + 156px)}
+  html.t #puesto{left:var(--e);top:104px}html.t .corre #map,html.t.online #map{top:158px}html.t #positions{top:calc(var(--safe-t) + var(--e) + 208px)}
   html.t #salida{max-width:none;bottom:290px}
 }
 @media(max-width:620px){#positions{width:172px;font-size:14px}}
@@ -208,7 +208,7 @@ html.t #salida{max-width:min(330px,40vw);padding:9px 14px;bottom:14px}html.t #sa
 /* color de cada rival, el mismo en el coche, el mapa y la lista */
 .puestos span[style]::before{content:"";display:inline-block;width:.62em;height:.62em;margin-right:7px;border-radius:50%;background:var(--c);border:1.5px solid #ffffffb0;vertical-align:.02em}
 #puesto sup{font-size:.42em;vertical-align:baseline;position:relative;top:-.95em;letter-spacing:0;margin-left:.02em}
-dialog .col [data-d=go],#end .col [data-d=again]{background:var(--km);color:var(--ink);font-weight:900}@media(hover:hover){dialog .col [data-d=go]:hover,#end .col [data-d=again]:hover{background:#ffcf47}}
+dialog .col [data-d=go],#end .col button:first-child{background:var(--km);color:var(--ink);font-weight:900}@media(hover:hover){dialog .col [data-d=go]:hover,#end .col button:first-child:hover{background:#ffcf47}}
 #salida .teclas{gap:9px 26px}#salida .teclas li{white-space:nowrap}
 body:has(#salida:not([hidden])) #dmg{visibility:hidden}
 
@@ -262,3 +262,15 @@ html.t #sintonia{left:calc(var(--e) + clamp(72px,11vw,104px) + 12px);bottom:auto
 @media(prefers-reduced-motion:reduce){#rueda .disco{animation:none}}
 #ajustes .rad{min-height:56px;border-top:1px solid var(--line);font-size:17px;font-weight:600}#radioP{margin-bottom:16px}#radioP .mia{display:flex;margin-top:6px}
 /* YouTube pide un reproductor a la vista de 200 px como mínimo y sin nada encima */
+
+/* retratos y lo que dice cada uno */
+.cara{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--c);color:#fff;font-size:18px;font-weight:900;font-style:italic;line-height:1;text-shadow:0 0 3px #000,0 1px 2px #000;box-shadow:inset 0 0 0 3px #fff3;overflow:hidden}.cara img{width:100%;height:100%;object-fit:cover}
+#dice{position:absolute;left:50%;top:calc(var(--e) + 152px);transform:translateX(-50%);display:flex;align-items:center;gap:11px;width:max-content;max-width:min(520px,calc(100vw - 2*var(--e)));background:var(--pan);border-radius:4px;padding:7px 16px 7px 8px;text-shadow:none;line-height:1.15}
+#dice[hidden]{display:none}#dice.on{animation:dice .22s ease-out}@keyframes dice{from{opacity:0;transform:translate(-50%,10px)}}
+#dice p{margin:0}#dice b{display:block;font-size:15px;font-weight:900;font-style:italic;color:var(--km)}#dice span{font-size:clamp(17px,1.5vw,21px);font-weight:700;text-wrap:balance}
+#cineT.dialogo{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;text-align:left;padding:.45em .8em .5em .5em}#cineT.dialogo[hidden]{display:none}#cineT.dialogo .cara{grid-row:1/3;width:64px;height:64px;font-size:26px}#cineT.dialogo b{font-size:.76em;font-weight:900;font-style:italic;line-height:1.1}#cineT.dialogo span{line-height:1.22}
+#ef{display:grid;gap:7px;margin:2px 0 16px}#ef[hidden]{display:none}#ef p{display:flex;align-items:center;gap:11px;margin:0;line-height:1.2}#ef b{display:block;font-size:15px;font-weight:900;font-style:italic;color:var(--km)}#ef i{font-style:normal;font-size:18px;font-weight:600}
+body.cine #positions{visibility:hidden}
+html.t #dice{top:auto;bottom:34%;padding:5px 12px 5px 6px}html.t #dice .cara{width:36px;height:36px;font-size:15px}
+@media(max-width:620px){#cineT.dialogo .cara{width:48px;height:48px;font-size:20px}}
+@media(max-height:560px){html:not(.t) #dice{top:calc(var(--e) + 92px);padding:4px 12px 4px 6px}html:not(.t) .free #dice,html:not(.t).free #dice{top:calc(var(--e) + 70px)}#dice .cara{width:34px;height:34px;font-size:14px}#dice span{font-size:16px}#dice b{font-size:13px}}

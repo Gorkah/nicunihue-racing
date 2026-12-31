@@ -48,7 +48,7 @@ export function botStep(bot,way,stage,dt,wet,pack) {
 
 // La física local usa las mismas cajas orientadas que el tráfico.
 export function collisions(world,spec) {
-  const near=world.obstacles, active=[], [width,height,length]=spec.dim
+  const near=world.obstacles, active=[]
   world.obstacles=(x,z)=>{
     const obs=near(x,z)
     if (!active.length) return obs
@@ -61,9 +61,10 @@ export function collisions(world,spec) {
     add(p) {
       const {x,y,z}=p.car.position
       forward.set(0,0,-1).applyQuaternion(p.car.quaternion).setY(0).normalize()
-      const fx=forward.x,fz=forward.z
+      const fx=forward.x,fz=forward.z,[width,height,length]=p.dim||spec.dim
       const body={x,z,w:0,vx:p.vx||0,vz:p.vz||0,push(jx,jz) {
         const dx=jx/spec.mass,dz=jz/spec.mass
+        p.toque=(p.toque||0)+Math.hypot(dx,dz)
         body.vx+=dx
         body.vz+=dz
         if (p.bot) {

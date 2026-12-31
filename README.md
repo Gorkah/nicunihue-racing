@@ -19,7 +19,8 @@ Todos se corren en los dos sentidos. El garaje enseña el dibujo del circuito, l
 
 | Modo | Qué hay que hacer |
 | --- | --- |
-| Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales con tu mismo coche y tres niveles, sin tráfico. **Poderes** y **SPM** se ponen o se quitan en el menú; con los dos en «No» es una carrera limpia |
+| Historia | diez capítulos en un día: misiones y duelos para reunir a todo el grupo en la quedada de Stradi. Cada uno se abre al superar el anterior |
+| Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales del grupo, cada uno con su coche y con tu mismo ritmo, y tres niveles, sin tráfico. **Poderes** y **SPM** se ponen o se quitan en el menú; con los dos en «No» es una carrera limpia |
 | Contrarreloj | bajar tu mejor tiempo, con o sin tráfico |
 | Explorar | conducir sin meta por el campus y el Parc de l’Alba |
 | Con amigos | [sala con enlace](tools/multijugador.md), hasta diez pilotos |

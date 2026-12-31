@@ -1,8 +1,9 @@
 // Carrera contra tres rivales en la misma página: se puede pausar, repetir y cambiar de circuito sin recargar
 import { grid, botStep, collisions, ghost } from './rivals.js?v=5'
-import { Blanco, Energia, corre, decide } from './poderes.js'
+import { Blanco, Energia, PODERES, corre, decide } from './poderes.js'
 import { ordena, pinta } from './puestos.js'
 import { GARAJE } from '../cars/garaje.js'
+import { GENTE } from './personajes.js'
 const $ = (id) => document.getElementById(id)
 export const NIVELES = [['Fácil', 0.8], ['Normal', 0.94], ['Difícil', 1.06]]
 // los tres colores más distintos del coche del jugador
@@ -11,22 +12,23 @@ function colores(mio) {
   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), a = rgb(mio), d = (c) => { const b = rgb(c); return Math.hypot(...a.map((v, i) => v - b[i])) }
   return [...COLORES].sort((x, y) => d(y) - d(x)).slice(0, 3)
 }
-const PILOTOS = ['Ona', 'Pau', 'Nil'], CUENTA = 4.2
+const CUENTA = 4.2
 export class Carrera {
-  // cien: segundos de 0 a 100 del coche elegido; los rivales llevan el mismo
+  // cien: segundos de 0 a 100 del coche elegido; los rivales corren lo mismo, lleven el coche que lleven
+  // gente: [{ id, m, spec }] quién corre y con qué coche (sin `m`, con uno como el tuyo); ritmo: retoques por piloto; dice(id, qué): habla
   // poder: el superpoder de este coche, o nada; spm: las patrullas, si corren también
-  constructor(scene, G, W, hud, { nivel, wet, dir, cien, poder, spm }) {
-    Object.assign(this, { solo: true, scene, G, W, hud, wet, dir, poder, spm, nivel, t: -CUENTA, tick: 0 })
+  constructor(scene, G, W, hud, { nivel, wet, dir, cien, poder, spm, gente, ritmo = {}, dice }) {
+    Object.assign(this, { solo: true, dice, scene, G, W, hud, wet, dir, poder, spm, nivel, t: -CUENTA, tick: 0 })
     this.contacts = collisions(W, G.spec); this.me = { name: 'Tú', me: true, c: G.c }
     const skill = NIVELES[nivel][1], tinte = colores(GARAJE[G.spec.id][1])
-    this.bots = PILOTOS.map((name, i) => {
-      const p = grid(W.way, G.stage, i + 1), b = { name, color: tinte[i], bot: true, dir, v: 0, drift: 0, skill, pace: 36 + 4 * i, acc: (27.8 / cien) * (0.8 + 0.09 * i) * Math.min(1, skill + 0.06), side: Math.sign(p.u), c: new Blanco(G.spec), poder, w: false, ...p }
-      if (poder) Object.assign(b, { en: new Energia(poder.dur, 0.15 + 0.22 * i), calma: [6, 3.2, 1.4][nivel], morro: poder.t === 'caballito' })
-      Object.assign(b, ghost(G.m.root, name, G.spec.dim[1], { model: G.m, color: tinte[i] })); scene.add(b.car); return b
+    this.bots = gente.map(({ id, m, spec = G.spec }, i) => {
+      const q = GENTE[id], name = q.n, propio = m && m !== G.m, w = ritmo[id] || {}, su = poder && (m ? PODERES[spec.id] : poder), p = grid(W.way, G.stage, i + 1), b = { id, name, spec, model: m || G.m, dim: spec.dim, color: q.color, bot: true, dir, v: 0, drift: 0, skill, pace: (36 + 4 * i) * (w.pace || 1), acc: (27.8 / cien) * (0.8 + 0.09 * i) * (w.acc || 1) * Math.min(1, skill + 0.06), side: Math.sign(p.u), c: new Blanco(spec), poder: su, w: false, ...p }
+      if (su) Object.assign(b, { en: new Energia(su.dur, 0.15 + 0.22 * i), calma: [6, 3.2, 1.4][nivel], morro: su.t === 'caballito' })
+      Object.assign(b, ghost(b.model.root, name, spec.dim[1], { model: b.model, color: q.pintura || (m ? [m.paint].flat()[0].color : tinte[i]) })); scene.add(b.car); b.car.userData.dim = spec.dim; return b
     })
     // el jugador sale el último, con los tres delante
     const { s, u } = grid(W.way, G.stage, 0), q = W.way.at(s, u, {}), g = { n: [0, 1, 0] }; W.ground(q.x, q.z, g, 0, q.y + 0.6)
-    G.c.reset(q.x, g.h, q.z, Math.atan2(-q.tx * dir, -q.tz * dir), g.n); G.prevS = s; this.update(0); spm?.corren([this.me, ...this.bots])
+    G.c.reset(q.x, g.h, q.z, Math.atan2(-q.tx * dir, -q.tz * dir), g.n); G.prevS = s; G.m.root.position.set(q.x, g.h, q.z); this.update(0); spm?.corren([this.me, ...this.bots])
   }
   elapsed() { return this.t }
   get host() { return true }
@@ -34,7 +36,7 @@ export class Carrera {
   rows(bots = this.bots) {
     const { a, b } = this.G.stage; Object.assign(this.me, { prog: this.me.time ? 1 : Math.max(0, Math.min(1, (this.G.prevS - a) / (b - a))) })
     this.me.f = !!this.spm?.tras(this.me)
-    return ordena([this.me, ...bots.map((q) => ({ name: q.name, color: q.color, time: q.time, prog: (q.s - a) / (b - a), w: q.w, f: !q.time && !!this.spm?.tras(q) }))])
+    return ordena([this.me, ...bots.map((q) => ({ id: q.id, name: q.name, color: q.color, time: q.time, prog: (q.s - a) / (b - a), w: q.w, f: !q.time && !!this.spm?.tras(q) }))])
   }
   // cada rival carga su poder y lo usa cuando le conviene; al último se le carga antes, igual que a ti
   poderes(b, dt) {
@@ -43,6 +45,11 @@ export class Carrera {
     b.w = b.en.on > 0 && !b.ko; b.turbo = b.w && corre(b.poder)
   }
   ritmo(q) { const n = this.hud.rows?.findIndex((r) => (q.me ? r.me : r.name === q.name)); return 1 + 0.2 * Math.max(0, n ?? 0) }
+  // se habla al adelantar, al que adelantas y al tocarse
+  comenta(b, yo, i) {
+    const antes = b.delante; b.delante = i < yo; if (b.toque > 1.1) { this.dice?.(b.id, 'choque') } else if (antes !== undefined && antes !== b.delante && !b.time && !this.me.time && this.t > 5 && Math.abs(b.s - this.G.prevS) < 45) this.dice?.(b.id, b.delante ? 'adelanta' : 'pasado')
+    b.toque = 0
+  }
   update(dt) {
     if (this.closed) return
     this.t += dt; const { G, W, contacts, hud } = this, root = G.m.root, way = W.way, q = way.at(G.prevS), go = this.t > 0
@@ -59,11 +66,11 @@ export class Carrera {
       hud.rivals.push({ x: p[0], z: p[2], color: b.color, bot: true }); if (go && far < 10 && !this.me.time && !G.c.loroOn) contacts.add(b)
     }
     if ((this.tick -= dt) > 0 && dt) return
-    this.tick = 0.15; hud.rows = this.rows(); pinta($('positions'), hud.rows, Math.abs(G.stage.b - G.stage.a))
+    this.tick = 0.15; hud.rows = this.rows(); { const yo = hud.rows.findIndex((r) => r.me); for (const b of this.bots) this.comenta(b, yo, hud.rows.findIndex((r) => r.id === b.id)) } pinta($('positions'), hud.rows, Math.abs(G.stage.b - G.stage.a))
   }
   // El jugador ha llegado: los que siguen en pista se adelantan hasta la meta para dar ya la clasificación entera
   finish(time) {
-    this.me.time = time; const { G, W } = this, way = W.way, rest = this.bots.map((b) => ({ ...b, turbo: false, ko: 0, lento: 0 })); let t = this.t
+    this.me.time = time; const { G, W } = this, way = W.way, rest = this.bots.map((b) => ({ ...b, dice: null, turbo: false, ko: 0, lento: 0 })); let t = this.t
     for (let i = 0; i < 24000 && rest.some((b) => !b.time); i++) { t += 1 / 30; for (const b of rest) if (!b.time && botStep(b, way, G.stage, 1 / 30, this.wet, rest)[7] >= 1) b.time = t }
     const rows = this.rows(rest); this.hud.rows = rows; pinta($('results'), rows, 0); return { rows, pos: rows.findIndex((r) => r.me) + 1 }
   }

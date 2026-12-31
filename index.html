@@ -14,10 +14,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nicunihue">
 <meta name="theme-color" content="#0e1114">
-<link rel="stylesheet" href="src/game/ui.css?v=6">
+<link rel="stylesheet" href="src/game/ui.css?v=7">
 <link rel="stylesheet" href="src/game/daily.css?v=3">
 <link rel="stylesheet" href="src/game/online.css?v=4">
-<link rel="stylesheet" href="src/game/menu.css?v=3">
+<link rel="stylesheet" href="src/game/menu.css?v=4">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -26,6 +26,7 @@
   <header>
     <h1>Nicunihue <em>Racing</em></h1>
     <nav id="modos" role="radiogroup" aria-label="Modo de juego">
+      <button data-modo="historia" role="radio"><span>Historia</span></button>
       <button data-modo="carrera" role="radio"><span>Carrera</span></button>
       <button data-modo="crono" role="radio"><span>Contrarreloj</span></button>
       <button data-modo="mision" role="radio"><span>Misiones</span></button>
@@ -48,6 +49,7 @@
   <footer><a href="credits.html">Créditos y datos</a></footer>
 </main>
 <dialog id="circuitos" aria-labelledby="circTit"><header><h2 id="circTit">Elige circuito</h2><button data-cierra>Cerrar</button></header><div id="listaCircuitos"></div></dialog>
+<dialog id="reparto" aria-labelledby="repTit"><header><h2 id="repTit">Quién es quién</h2><button data-cierra>Cerrar</button></header><div id="listaGente"></div></dialog>
 <dialog id="ajustes" aria-labelledby="ajTit"><header><h2 id="ajTit">Ajustes</h2><button data-cierra>Hecho</button></header>
   <section><h3>Conducción</h3>
     <label class="tac">Mandos<select data-o="mando"><option value="0">Fácil: solo girar</option><option value="1">Gas automático</option><option value="2">Gas y freno</option></select></label>
@@ -111,6 +113,7 @@
     <small id="escape"></small>
   </div>
   <div id="msg"></div>
+  <div id="dice" hidden aria-live="polite"></div>
   <div id="count"></div>
   <div id="salida" hidden><h2 id="salT"></h2><p id="salO"></p><ul id="teclas" class="teclas"></ul></div>
 </div>
@@ -149,7 +152,7 @@
 <ol id="positions" class="puestos" hidden></ol>
 <dialog id="pause" aria-labelledby="pauseT"><header><h2 id="pauseT">Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Empezar de nuevo</button><button data-d="fix">Reparar el coche (+20 s)</button><button id="pauseAjustes">Ajustes</button><button data-d="menu">Volver al garaje</button></div>
   <div><div id="radioP"></div><ul id="teclasP" class="teclas"></ul></div></div></dialog>
-<dialog id="end" aria-labelledby="et"><header><b id="ep" hidden></b><div><h2 id="et"></h2><p id="er"></p></div></header><ol id="results" class="puestos" hidden></ol><dl id="es"></dl><div class="col"><button data-d="again"><span>Repetir</span></button><button data-d="next">Siguiente circuito</button><button data-d="menu">Volver al garaje</button></div></dialog>
+<dialog id="end" aria-labelledby="et"><header><b id="ep" hidden></b><div><h2 id="et"></h2><p id="er"></p></div></header><div id="ef" hidden></div><ol id="results" class="puestos" hidden></ol><dl id="es"></dl><div class="col"><button data-d="again"><span>Repetir</span></button><button data-d="next">Siguiente circuito</button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
 <script>
 // Si un fichero no llega (GitHub o la red fallan un momento), se vuelve a intentar tres veces y luego se avisa, en vez de dejar la carga parada
@@ -161,6 +164,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=pico4" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=hist1" onerror="falla()"></script>
 </body>
 </html>

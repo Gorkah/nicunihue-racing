@@ -11,13 +11,13 @@ export class Trail {
     const o = c.origin(), v = hypot(c.v[0], c.v[2]), f = v > 2 ? [c.v[0] / v, c.v[2] / v] : [-c.R[2], -c.R[8]], n = hypot(...f) || 1, l = this.p[this.p.length - 1], d = l ? hypot(o[0] - l.x, o[2] - l.z) : 9
     if (d > 60) this.p.length = 0 // recolocado lejos: el rastro empieza de nuevo
     this.fx = f[0] / n; this.fz = f[1] / n; this.end = l ? l.s + min(d, 60) : 0; this.x = o[0]; this.z = o[2]
-    if (d > 4) { this.p.push({ x: o[0], z: o[2], s: this.end, v }); if (this.p.length > 170) this.p.shift() }
+    if (d > 4) { this.p.push({ x: o[0], y: o[1], z: o[2], s: this.end, v }); if (this.p.length > 170) this.p.shift() }
   }
   at(s, u = 0, o = {}) {
     const P = this.p; let x, z, tx = this.fx, tz = this.fz
     if (s >= this.end || P.length < 2) { x = this.x + tx * (s - this.end); z = this.z + tz * (s - this.end) }
     else { let k = P.length - 1; while (k > 0 && P[k].s > s) k--; const a = P[k], b = P[k + 1] || this, l = hypot(b.x - a.x, b.z - a.z) || 1; tx = (b.x - a.x) / l; tz = (b.z - a.z) / l; x = a.x + tx * (s - a.s); z = a.z + tz * (s - a.s) }
-    o.x = x - tz * u; o.z = z + tx * u; o.tx = tx; o.tz = tz; o.hw = 3.2; return o
+    o.x = x - tz * u; o.z = z + tx * u; o.tx = tx; o.tz = tz; o.hw = 3.2; if (P.length) { let k = P.length - 1; while (k > 0 && P[k].s > s) k--; o.y = P[k].y } return o
   }
   project(x, z, o = {}) {
     const P = this.p, e = (x - this.x) * this.fx + (z - this.z) * this.fz, lat = (x - this.x) * -this.fz + (z - this.z) * this.fx; o.d = 1e9; o.i = o.f = 0
@@ -55,6 +55,11 @@ export class Squad {
   // en exploración: en cualquier calle cercana, fuera de la vista inmediata
   roam(u, o) {
     const l = [this.W.road, ...(this.W.streets?.routes || [])]; for (let i = 0; i < 30; i++) { const R = l[(random() * l.length) | 0], s = 20 + random() * (R.L - 40), p = R.at(s, 0, {}), d = hypot(p.x - o[0], p.z - o[2]), kind = random() < 0.5 ? 'acera' : 'ronda', dir = random() < 0.5 ? 1 : -1; if (d < 150 || d > 420 || this.units.some((q) => q !== u && q.state !== 'off' && hypot(q.c.p[0] - p.x, q.c.p[2] - p.z) < 160) || !this.fits(R, s, dir, kind)) continue; u.reset(dir, { s, kind, R }); return true } return false
+  }
+  // en la historia: una patrulla que sale ya detrás de ti, por donde acabas de pasar
+  lanza() {
+    const R = this.trail, s = R.end - 48; if (!R.p.length || R.p[0].s > s || this.units.some((u) => u.state === 'chase')) return false; const u = this.units.find((q) => q.state !== 'wreck' || q.dist > 120); if (!u) return false
+    u.trail = R; u.reset(1, { s, kind: 'ronda', R }); u.pursue('zaga', R); const p = R.at(s, 0, {}), v = min(17, R.cap(s)); u.c.v[0] = p.tx * v; u.c.v[2] = p.tz * v; return true
   }
   // ── avance ──
   step(dt, player, coils) {

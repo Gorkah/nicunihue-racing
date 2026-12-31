@@ -2,7 +2,7 @@
 import { Car, STEP } from '../src/phys/car.js'
 import { MISIONES, Ruta, salida } from '../src/game/misiones.js'
 export function recorre(W, spec, i, desde = 0, { push = 0.62, max = 400, traza, vivo } = {}) {
-  const m = MISIONES[i], q = W.sitios[m.a], s = salida(W, m, desde), c = vivo ? vivo.G.c : new Car(spec, W); if (!vivo) { c.repair(); c.assist = 2; c.reset(s.x, s.y, s.z, s.yaw, s.n); c.frozen = false }
+  const m = typeof i === 'object' ? i : MISIONES[i], q = W.sitios[m.a], s = salida(W, m, desde), c = vivo ? vivo.G.c : new Car(spec, W); if (!vivo) { c.repair(); c.assist = 2; c.reset(s.x, s.y, s.z, s.yaw, s.n); c.frozen = false }
   const R = new Ruta(W, m.a).desde(s.x, s.z), P = [], out = { t: 0, m: Math.round(R.m), top: 0, hits: [], air: 0 }; let ax = R.l[0][0], az = R.l[0][1]; P.push([ax, az])
   for (let k = 1; k < R.l.length; k++) { const [x, z] = R.l[k]; let d = Math.hypot(x - ax, z - az); while (d >= 2) { ax += ((x - ax) * 2) / d; az += ((z - az) * 2) / d; P.push([ax, az]); d = Math.hypot(x - ax, z - az) } } P.push([q.x, q.z])
   for (let n = 0; n < 12; n++) for (let k = 1; k < P.length - 1; k++) for (const e of [0, 1]) P[k][e] = (P[k - 1][e] + 2 * P[k][e] + P[k + 1][e]) / 4

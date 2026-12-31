@@ -22,7 +22,7 @@ export class Hud {
   // misiones: a dónde vas, cuánto falta y hacia dónde tirar. Sin coche (cuenta atrás, final) la flecha se esconde
   destino(m, c) {
     const e = $('destino'); if (m && this.meta === m && !c && m.fill >= 1) return; this.meta = m; e.hidden = !m; if (!m) return; if (this.mk !== m.s) { this.mk = m.s; e.querySelector('.ico').innerHTML = icono(m.s.icono); e.querySelector('b').textContent = m.s.n }
-    const cerca = c && m.d < 45, t = m.sigue && c && !(m.dentro && m.fill > 0.02) ? m.texto() : m.dentro && c ? (m.fill > 0.02 ? m.s.espera + '…' : 'Para el coche') : cerca ? 'Para dentro del círculo' : m.falta < 950 ? Math.round(m.falta / 10) * 10 + ' m' : (m.falta / 1000).toFixed(1).replace('.', ',') + ' km'; if (this.dt !== t) e.querySelector('small').textContent = this.dt = t
+    const cerca = c && m.d < 45, t = m.sigue && c && !(m.dentro && m.fill > 0.02) ? m.texto() : m.dentro && c ? (m.fill > 0.02 ? m.s.espera + '…' : 'Para el coche') : cerca ? 'Para dentro del círculo' : m.falta < 950 ? Math.round(m.falta / 10) * 10 + ' m' : (m.falta / 1000).toFixed(1).replace('.', ',') + ' km'; const x = c && m.extra ? `${t} · ${m.extra}` : t; if (this.dt !== x) e.querySelector('small').textContent = this.dt = x
     const mal = m.sigue && !m.parado; e.classList.toggle('dentro', !!m.dentro); e.classList.toggle('mal', !!mal); e.style.setProperty('--f', Math.min(1, mal ? m.nivel || 0 : m.fill).toFixed(2)); const f = e.querySelector('.fle'); f.style.visibility = c && !m.dentro ? '' : 'hidden'
     if (c) { const [x, z] = m.d < 40 ? [m.q.x, m.q.z] : m.hacia, a = Math.atan2(x - c.p[0], -(z - c.p[2])) + Math.atan2(c.R[2], c.R[8]); f.style.transform = `rotate(${a.toFixed(2)}rad)` }
   }

@@ -5,7 +5,9 @@ const { min, max, hypot, atan2, sin, cos, PI } = Math, X = -2208, Z = -2336
 export const SITIOS = {
   stradi: { n: 'Quedada de Stradi', de: 'Stradi', a: 'Stradi', icono: 'coche', color: '#f3b81c', hecho: '¡A tiempo para la quedada!', espera: 'Aparca con los demás' },
   bar: { n: 'Bar de la Vila', de: 'el bar de la Vila', a: 'el bar de la Vila', icono: 'taza', color: '#f3b81c', hecho: '¡Café de la Vila!', espera: 'Te sirven el café' },
-  maquina: { n: 'Máquinas de la Cívica', de: 'las máquinas de la Cívica', a: 'las máquinas de la Cívica', icono: 'vaso', color: '#f3b81c', hecho: '¡Café conseguido!', espera: 'Sale el café' }
+  maquina: { n: 'Máquinas de la Cívica', de: 'las máquinas de la Cívica', a: 'las máquinas de la Cívica', icono: 'vaso', color: '#f3b81c', hecho: '¡Café conseguido!', espera: 'Sale el café' },
+  // solo en la historia: junto al Battle Bus averiado (recoge.js)
+  tom: { n: 'Tom', de: 'Tom', a: 'Tom', icono: 'persona', color: '#f0a33a', hecho: '¡Tom a bordo!', espera: 'Tom se sube' }
 }
 // `t`: segundos para oro, plata y bronce, sacados de recorrerlas con el piloto de pruebas (tools/prueba-misiones.js)
 export const MISIONES = [
@@ -27,6 +29,7 @@ const DIB = {
   coche: ['M8 34C8 30 11 29 16 28L22 20C23 18 25 17 28 17H40C43 17 45 18 47 20L52 28C56 29 57 31 57 34V43H52A6 6 0 0 0 40 43H25A6 6 0 0 0 13 43H8ZM19 39A4.6 4.6 0 1 0 19 48.2A4.6 4.6 0 1 0 19 39ZM46 39A4.6 4.6 0 1 0 46 48.2A4.6 4.6 0 1 0 46 39Z', '']
 }
 DIB.ull = ['M32 16C46 16 56 26 61 33C56 40 46 50 32 50C18 50 8 40 3 33C8 26 18 16 32 16ZM32 22A11 11 0 1 0 32 44A11 11 0 1 0 32 22ZM32 27.5A5.5 5.5 0 1 1 32 38.5A5.5 5.5 0 1 1 32 27.5Z', '']
+DIB.persona = ['M32 8A10 10 0 1 0 32 28A10 10 0 1 0 32 8ZM14 56C14 42 20 32 32 32C44 32 50 42 50 56Z', '']
 export const icono = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${DIB[k][0]}" fill="currentColor" fill-rule="evenodd"/><path d="${DIB[k][1]}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`
 
 // Últimos metros hasta cada círculo, por donde no hay calle (x, z locales)
@@ -42,7 +45,7 @@ export class Ruta {
     const N = (this.p = []), net = W.streets.data.net, R = W.road, cells = new Map(), key = (i, j) => i * 100003 + j, S = 14
     const add = (x, z) => { const i = N.length; N.push([x, z]); const c = key(Math.floor(x / S), Math.floor(z / S)); cells.has(c) ? cells.get(c).push(i) : cells.set(c, [i]); return i }
     // cada sitio cuelga de la calle por su propio camino, seguido punto a punto
-    const link = [], fin = []; for (const k in LLEGADA) { const via = LLEGADA[k].map(([x, z]) => [x + X, z + Z]); let last = -1; for (let i = via.length - 1; i >= 0; i--) { const [a, b] = via[i], [c, d] = via[i - 1] || via[i], n = i ? Math.ceil(hypot(c - a, d - b) / 6) : 1; for (let j = 0; j < n; j++) { const e = add(a + ((c - a) * j) / n, b + ((d - b) * j) / n); if (last >= 0) link.push([last, e]); else if (k === id) this.fin = e; last = e } } fin.push(last) }
+    const link = [], fin = []; for (const k of [...Object.keys(LLEGADA), ...(id === 'tom' ? ['tom'] : [])]) { const via = LLEGADA[k]?.map(([x, z]) => [x + X, z + Z]) || [[W.sitios.tom.x, W.sitios.tom.z]]; let last = -1; for (let i = via.length - 1; i >= 0; i--) { const [a, b] = via[i], [c, d] = via[i - 1] || via[i], n = i ? Math.ceil(hypot(c - a, d - b) / 6) : 1; for (let j = 0; j < n; j++) { const e = add(a + ((c - a) * j) / n, b + ((d - b) * j) / n); if (last >= 0) link.push([last, e]); else if (k === id) this.fin = e; last = e } } fin.push(last) }
     const libres = N.length, tira = new Map(); for (const [a, b] of link) { tira.has(a) || tira.set(a, []); tira.has(b) || tira.set(b, []); tira.get(a).push(b); tira.get(b).push(a) }
     for (const [x, z] of ENLACES) add(x + X, z + Z); for (let i = 0; i < net.length; i += 3) add(net[i], net[i + 1]); for (let i = 0; i < R.n; i += 4) add(R.x[i], R.z[i])
     const D = (this.d = new Float64Array(N.length).fill(1e9)), nx = (this.next = new Int32Array(N.length).fill(-1)), heap = [], push = (d, i) => { let k = heap.push([d, i]) - 1; while (k) { const u = (k - 1) >> 1; if (heap[u][0] <= heap[k][0]) break; [heap[u], heap[k]] = [heap[k], heap[u]]; k = u } }

@@ -93,3 +93,14 @@
 #misiones [aria-checked=true]{background:var(--km);color:var(--ink)}#misiones [aria-checked=true] :is(i,svg){color:inherit}@media(hover:hover){#misiones button:hover{background:#2c353b}#misiones [aria-checked=true]:hover{background:#ffcf47}}
 @media(max-height:840px) and (min-height:561px){#misiones button{grid-template-columns:36px minmax(0,1fr) auto;min-height:50px;padding:4px 10px 4px 8px}#misiones svg{width:36px;height:36px}#misiones b{font-size:17px}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){#misiones button{grid-template-columns:32px minmax(0,1fr) auto;min-height:44px;padding:3px 8px 3px 6px;gap:8px}#misiones svg{width:32px;height:32px}#misiones b{font-size:15.5px}#misiones i{font-size:13px}}
+
+/* historia: los capítulos, con su retrato */
+#setup.hist{align-self:stretch;margin-top:0;grid-template-rows:minmax(0,1fr) auto auto}#setup.hist #misiones{overflow-y:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin;scrollbar-color:#56636b #0000}#setup.hist #opts:empty{display:none}
+#misiones .cap{min-height:54px;padding:4px 11px 4px 7px}#misiones .cap .cara{width:42px;height:42px}#misiones .cap:disabled{opacity:1;background:#1f262a}#misiones .cap:disabled :is(b,i){color:#98a2a7}#misiones .cap:disabled .cara{background:#4a555b;box-shadow:none}
+#misiones .quien{display:block;text-align:center;font-size:16px;font-weight:800;min-height:44px;background:#38434a}
+#cars button:disabled{opacity:.45}
+#reparto{padding:0;overflow:hidden;width:min(980px,95vw);height:min(820px,94dvh)}#reparto[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}#reparto>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px 14px;border-bottom:1px solid var(--line)}#reparto h2{font-size:clamp(26px,4vw,46px);margin:0}
+#listaGente{overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;align-content:start}#listaGente article{display:flex;align-items:center;gap:13px;background:#262e33;border-radius:3px;padding:11px 13px}#listaGente .cara{width:60px;height:60px;font-size:24px}
+#listaGente b{display:block;font-size:21px;font-weight:900;font-style:italic;line-height:1.05}#listaGente i{font-style:normal;font-size:15px;font-weight:600;color:#c3cacd}#listaGente p{margin:4px 0 0;font-size:16px;font-weight:600;line-height:1.2}
+@media(max-height:560px) and (min-aspect-ratio:1/1){#misiones .cap{min-height:46px}#misiones .cap .cara{width:34px;height:34px;font-size:14px}#misiones .cap{grid-template-columns:34px minmax(0,1fr) auto}#reparto>header{padding:9px 16px}}
+@media(max-aspect-ratio:1/1){#setup.hist{grid-template-rows:none}#setup.hist #misiones{max-height:46dvh}}

@@ -63,20 +63,20 @@ export class Poderes {
     const c = yo.c, was = this.on; this.inm = max(0, this.inm - dt); this.sin = max(0, this.sin - dt)
     if (corriendo && this.en.step(dt, ritmo)) this.ev.push({ e: 'lista' }); if (was || this.on) this.pon(c); yo.w = this.on
     this.emit += dt; const go = this.emit > 0.016; if (go) this.emit = 0
-    const o = c.origin(), t = this.q.t
+    const o = c.origin(), mio = this.q.t
     for (const q of otros) {
-      if (!q.car) continue; const far = hypot(q.c.p[0] - o[0], q.c.p[2] - o[2]), on = !!q.w && !q.time && far < 190
+      if (!q.car) continue; const t = (q.poder || this.q).t; const far = hypot(q.c.p[0] - o[0], q.c.p[2] - o[2]), on = !!q.w && !q.time && far < 190
       if (q.w && !q.antes && far < 70 && !q.time) this.ev.push({ e: 'suelta', q }); q.antes = q.w; if (on && t !== 'loro') q.car.updateMatrixWorld()
-      if (t === 'loro') { if (on && !q.loro) { q.loro = new Loro(this.spec); q.car.add(q.loro.g); this.loros.push(q.loro) } if (q.loro) { if (on && spm) q.loro.repel(q.c, null, spm, dt); q.loro.update(dt, on, false); q.loro.ev.length = 0 } }
-      else if (on && go) this.estela(q.car, q.c, false)
+      if (t === 'loro') { if (on && !q.loro) { q.loro = new Loro(q.spec || this.spec); q.car.add(q.loro.g); this.loros.push(q.loro) } if (q.loro) { if (on && spm) q.loro.repel(q.c, null, spm, dt); q.loro.update(dt, on, false); q.loro.ev.length = 0 } }
+      else if (on && go) this.estela(q.car, q.c, false, q)
       if (on && (t === 'muelles' || t === 'billetes')) this.suelta(dt, q, q.car)
     }
-    if (yo.w && !yo.time) { if (t === 'turbo' || t === 'caballito') go && this.estela(this.model.root, c, true); if (t === 'muelles' || t === 'billetes') this.suelta(dt, yo, this.model.root) }
+    if (yo.w && !yo.time) { if (mio === 'turbo' || mio === 'caballito') go && this.estela(this.model.root, c, true); if (mio === 'muelles' || mio === 'billetes') this.suelta(dt, yo, this.model.root) }
     if (corriendo) this.golpes(yo, otros)
   }
   // fuego, humo o soplete azul por los escapes de otro coche
-  estela(car, c, yo) {
-    const e = car.matrixWorld.elements, P = this.parts, t = this.q.t, L = this.spec.dim[2] / 2, sale = this.model.exhaust.length ? this.model.exhaust : [[-0.45, 0.32, L], [0.45, 0.32, L]], bx = e[8], bz = e[10], v = c.v
+  estela(car, c, yo, q = {}) {
+    const e = car.matrixWorld.elements, P = this.parts, t = (q.poder || this.q).t, L = (q.spec || this.spec).dim[2] / 2, X = (q.model || this.model).exhaust, sale = X.length ? X : [[-0.45, 0.32, L], [0.45, 0.32, L]], bx = e[8], bz = e[10], v = c.v
     for (const s of sale) {
       const x = e[0] * s[0] + e[4] * s[1] + e[8] * (s[2] + 0.1) + e[12], y = e[1] * s[0] + e[5] * s[1] + e[9] * (s[2] + 0.1) + e[13], z = e[2] * s[0] + e[6] * s[1] + e[10] * (s[2] + 0.1) + e[14]
       if (t === 'humo') { const g = 0.03 + random() ** 2 * 0.14; P.add(x, y, z, v[0] * 0.85 + bx * 2 + J() * 1.6, 1 + random() * 1.8, v[2] * 0.85 + bz * 2 + J() * 1.6, g, g, g * 1.08, 0.5, 0.4, 3.8, 1.3 + random() * 0.8); continue }
@@ -87,20 +87,19 @@ export class Poderes {
   }
   // muelles y billetes: caen detrás, se quedan en la carretera y recuerdan de quién son
   suelta(dt, q, car) {
-    const b = this.q.t === 'billetes', D = this.drops[b ? 'bill' : 'coil'], e = car.matrixWorld.elements, L = this.spec.dim[2] / 2, W = this.spec.dim[0], v = q.c.v; q.cae = (q.cae || 0) + dt * (b ? 21 : 7.5)
-    while (q.cae > 1) { q.cae--; const x = J() * W * (b ? 1 : 1.5), y = b ? 0.7 : 0.35, z = L + 0.25, l = D.add({ x: e[0] * x + e[4] * y + e[8] * z + e[12], y: e[1] * x + e[5] * y + e[9] * z + e[13], z: e[2] * x + e[6] * y + e[10] * z + e[14] }, [v[0] * 0.32 + e[0] * J() * 5, 0.8 + random() * 1.4, v[2] * 0.32 + e[2] * J() * 5]); l.de = q; l.c = q.c }
+    const s = q.spec || this.spec, b = (q.poder || this.q).t === 'billetes', D = this.drops[b ? 'bill' : 'coil'], e = car.matrixWorld.elements, L = s.dim[2] / 2, W = s.dim[0], v = q.c.v; q.cae = (q.cae || 0) + dt * (b ? 21 : 7.5)
+    while (q.cae > 1) { q.cae--; const x = J() * W * (b ? 1 : 1.5), y = b ? 0.7 : 0.35, z = L + 0.25, l = D.add({ x: e[0] * x + e[4] * y + e[8] * z + e[12], y: e[1] * x + e[5] * y + e[9] * z + e[13], z: e[2] * x + e[6] * y + e[10] * z + e[14] }, [v[0] * 0.32 + e[0] * J() * 5, 0.8 + random() * 1.4, v[2] * 0.32 + e[2] * J() * 5]); l.de = q; l.c = q.c; l.muelle = !b }
   }
   golpes(yo, otros) {
-    const t = this.q.t, todos = [yo, ...otros].filter((q) => q.c && !q.time && !q.fuera), [w, , l] = this.spec.dim
+    const de = (q) => (q.poder || this.q).t, todos = [yo, ...otros].filter((q) => q.c && !q.time && !q.fuera), [w, , l] = this.spec.dim
     const toca = (a, x, z, dl, dw) => { const o = a.c.origin(), R = a.c.R, X = x - o[0], Z = z - o[2], n = hypot(R[2], R[8]) || 1, lon = -(X * R[2] + Z * R[8]) / n, lat = (X * -R[8] + Z * R[2]) / -n; return abs(lon) < dl && abs(lat) < dw ? sign(lat) || 1 : 0 }
-    if (t === 'loro') for (const a of todos) if (a.w) for (const b of todos) {
-      if (a === b || b.w) continue; const o = b.c.origin(), s = toca(a, o[0], o[2], l + 0.8, w + 0.75); if (s && abs(o[1] - a.c.origin()[1]) < 2) this.aparta(b, s, a)
+    for (const a of todos) if (a.w && de(a) === 'loro') for (const b of todos) {
+      if (a === b || (b.w && de(b) === 'loro')) continue; const o = b.c.origin(), s = toca(a, o[0], o[2], l + 0.8, w + 0.75); if (s && abs(o[1] - a.c.origin()[1]) < 2) this.aparta(b, s, a)
     }
-    if (t !== 'muelles' && t !== 'billetes') return
-    for (const g of this.drops[t === 'muelles' ? 'coil' : 'bill'].L) {
+    for (const g of [...this.drops.coil.L, ...this.drops.bill.L]) {
       if (!g.de || g.used || g.t < 0.3 || g.t > 13 || g.y - g.g > 0.8) continue
       for (const a of todos) { if (a === g.de) continue; const s = abs(g.x - a.c.p[0]) < 4 && abs(g.z - a.c.p[2]) < 4 && abs(g.y - a.c.origin()[1]) < 1.6 && toca(a, g.x, g.z, l / 2, w / 2); if (!s) continue
-        if (t === 'muelles') { if (this.pisa(a, s, g.de)) Object.assign(g, { used: true, rest: false, vy: 4.5, vx: a.c.v[0] * 0.4 + J() * 4, vz: a.c.v[2] * 0.4 + J() * 4, sq: 0.8 }) } else if (this.coge(a, g.de)) g.used = true
+        if (g.muelle) { if (this.pisa(a, s, g.de)) Object.assign(g, { used: true, rest: false, vy: 4.5, vx: a.c.v[0] * 0.4 + J() * 4, vz: a.c.v[2] * 0.4 + J() * 4, sq: 0.8 }) } else if (this.coge(a, g.de)) g.used = true
         break }
     }
   }
