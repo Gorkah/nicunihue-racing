@@ -1,4 +1,4 @@
-// La historia: todas las misiones del juego, en tres actos. Cada capítulo es un encargo por el campus o un duelo, y se abre al superar el anterior.
+// La historia: todas las misiones del juego, en cuatro actos. Cada capítulo es un encargo por el campus o un duelo, y se abre al superar el anterior.
 // El hilo: el Moll d'Or es el primer muelle que perdió el Abarth de Gorka, bañado en oro. Quien lo guarda convoca la siguiente quedada, y desaparece.
 import { FRASES } from './guion.js'
 export const LIBRE = 9
@@ -8,11 +8,14 @@ const SEGUEIX = { id: 'h.pico', t: '', d: '', sigue: 'pico', icono: 'ull', de: [
 // m: misión sobre el campus abierto · duelo: rivales, en el orden de la parrilla · pasa: último puesto que vale
 // charla: lo que se dicen antes de salir · escena: la de Pico con su moto (cine.js) · medio: a mitad de camino · fin: al superarlo · mal: si no lo superas
 // pista: lo que se sabe después · sin/coche: coche que no puedes o que tienes que llevar · vigila: segundos entre patrullas que salen a por ti
+// Encargos (encargo.js): libre: las paradas en el orden que quieras · foto: hay que quedar mirando hacia la flecha · fum: puntos derrapando · soroll: que no te oigan · cebo: segundos con la SPM detrás
+// Con otro coche en la calle (segueix.js): sigue: de quién es · modo: comboi (ir con él) o cursa (llegar antes)
 // Encargos (encargo.js): pasos: paradas en orden · toca: basta con pasar por encima · kmh: hay que pasar así de rápido · aguante: golpes que admite la carga · bateria: carga con la que sales · di: quién habla en cada parada · con: quién espera allí
 export const ACTOS = [
   { t: 'La convocatoria', d: 'Polikeo ha convocado quedada en Stradi y los quiere a todos. A ti te toca ir a buscarlos.' },
   { t: 'El Moll d’Or', d: 'El Moll d’Or es el primer muelle que perdió el Abarth de Gorka, bañado en oro. Quien lo guarda convoca la siguiente quedada. Y ha desaparecido.' },
-  { t: 'La nit del Moll d’Or', d: 'El muelle ha aparecido donde nadie miraba. Falta poner en marcha el Battle Bus y correr por el trofeo.' }
+  { t: 'La nit del Moll d’Or', d: 'El muelle ha aparecido donde nadie miraba. Falta poner en marcha el Battle Bus y correr por el trofeo.' },
+  { t: 'Et toca convocar', d: 'El Moll d’Or es tuyo, así que la próxima quedada la convocas tú. Y la SPM también se ha enterado.' }
 ]
 export const CAPITULOS = [
   { id: 'convocatoria', t: 'Convocatòria', quien: 'polikeo', hora: 0, d: 'Empieza por ti: llega a Stradi desde las máquinas de la Cívica.',
@@ -113,7 +116,46 @@ export const CAPITULOS = [
   { id: 'trofeu', acto: 2, t: 'Trofeu Moll d’Or', quien: 'polikeo', hora: 2, stage: 12, pasa: 1, poder: 1, spm: 1, duelo: ['gorka', 'polikeo', 'tom'], d: 'La Doble Cívica, de noche, con la SPM y con Tom de vuelta en el Battle Bus. El primero se lleva el Moll d’Or.', o: 'Solo vale llegar primero.',
     charla: [['tom', 'He tornat. I aquest cop no peta res. Crec.'], ['gorka', 'Aquell moll va sortir del meu cotxe, us ho recordo!'], ['polikeo', 'Senyors, pel Moll d’Or. Que guanyi el millor.']],
     fin: [['polikeo', 'El Moll d’Or és teu. Ara et toca convocar a tu.'], ['gorka', 'Bua… cuida’l bé. És com de la família.'], ['tom', 'Drippy. I jo ja torno a casa amb el meu cotxe.']], mal: [['tom', 'Ou shit, he guanyat jo? Ah, no? Una altra!']],
-    pista: 'El Moll d’Or ya es tuyo. La próxima quedada la convocas tú.' }
+    pista: 'El Moll d’Or ya es tuyo. La próxima quedada la convocas tú.' },
+
+  // ---- acto 4
+  { id: 'enma', acto: 3, t: 'Convocatòria en mà', quien: 'polikeo', hora: 0, d: 'La SPM se entera de todo lo que se dice en el grupo, así que esta vez se avisa en persona. Son cuatro y el orden lo eliges tú.', o: 'Para al lado de cada uno, en el orden que quieras.',
+    m: ir('enma', 'maquina', 'domenech', [205, 250, 330], { pasos: ['serra', 'turons', 'sert', 'domenech'], libre: 1, con: { serra: 'puma', turons: 'briet', sert: 'lasus', domenech: 'nordi' }, icono: 'persona', cosa: 'aviso',
+      di: { serra: ['puma', 'Haviam l’hora… D’acord. Ho apunto al cotxe.'], turons: ['briet', '100 %. Hi seré el primer. El primer YA!'], sert: ['lasus', 'Una quedada? Explica-m’ho. Va, vinc.'], domenech: ['nordi', 'Dalee, bro! Porto pastís. Aquest cop, de dos pisos.'] } }),
+    charla: [['polikeo', 'Ara mana qui té el Moll d’Or. I el tens tu!'], ['polikeo', 'Res d’escriure-ho al grup. Convocatòria en mà, com abans.']],
+    fin: [['polikeo', 'Tots avisats i ni una paraula al grup. Quin nivell.']], pista: 'Están todos avisados. Falta un cartel, y Vendrell ya se ha ofrecido.' },
+  { id: 'cartell', acto: 3, t: 'El cartell', quien: 'vendrell', hora: 1, d: 'Vendrell quiere un cartel a la altura. Lleva el coche a tres sitios y colócalo como él dice para la foto.', o: 'Para dentro del círculo, mirando hacia donde marca la flecha.',
+    m: ir('cartell', 'stradi', 'foto3', [140, 175, 245], { pasos: ['foto1', 'foto2', 'foto3'], foto: 1, icono: 'foto', cosa: 'foto' }),
+    charla: [['vendrell', '¿Un cartel? Eso es lo mío. Tengo buen ojo, de locos.'], ['vendrell', 'Tú pones el coche y yo la luz. Mirando a la flecha, ¿eh?']],
+    medio: ['vendrell', 'Esa es buena. Esa es de portada.'], fin: [['vendrell', 'JAJAJA, de locos. Esto va al cartel y a LinkedIn.']], pista: 'El cartel queda tan bien que lo ve todo el campus. La SPM también.' },
+  { id: 'fum', acto: 3, t: 'Fum, fum, fum', quien: 'guixu', hora: 1, d: 'Guixu quiere espectáculo. Junta 1200 puntos derrapando por donde quieras y ven a Stradi.', o: 'Freno de mano, volante y gas. Cuanto más de lado y más rápido, más puntos.',
+    m: ir('fum', 'maquina', 'stradi', [115, 155, 225], { pasos: ['stradi'], fum: 1200, icono: 'fum' }),
+    charla: [['guixu', 'Una quedada sense fum és un aparcament.'], ['gorka', 'Bua! Fre de mà, gas i a veure què surt.']],
+    medio: ['guixu', 'Més angle, més! Que quasi no et veig de tant fum.'], fin: [['guixu', 'Brutal. Molt brutal. Ja tenim espectacle.']], pista: 'Guixu pone el humo y Roca la música. Pero La Cápsula está en la Vila, y de noche se oye desde Sabadell.' },
+  { id: 'soroll', acto: 3, t: 'Ni un soroll', quien: 'roca', hora: 2, coche: 'leon', d: 'Lleva La Cápsula de la Vila a Stradi de noche sin que la SPM la oiga. Justo lo que peor se le da.', o: 'Gas suave y marchas largas. Si el ruido llega al tope, te oyen.',
+    m: ir('soroll', 'bar', 'stradi', [110, 135, 180], { pasos: ['stradi'], soroll: 1, icono: 'orella' }),
+    charla: [['roca', 'Bros, la Càpsula en silenci. Sona a broma, ja ho sé.'], ['roca', 'Amb el gas molt suau, com si dormís algú a dins.'], ['rami', 'Ei, que hi dormo jo, a dins.']],
+    medio: ['roca', 'Suau, suau… que ja som a mig camí.'], fin: [['rami', 'Què? Ja hem arribat? Ni me n’he adonat.'], ['roca', 'Magic. Ni jo sabia que podia anar tan callada.']], mal: [['roca', 'Ens han sentit fins a Sabadell. Una altra.']],
+    pista: 'La música ya está en Stradi. Pero la SPM ha visto el cartel y vigila las entradas.' },
+  { id: 'drecera', acto: 3, t: 'Tots els carrers valen', quien: 'lasus', hora: 2, d: 'Hay que encontrar un camino que la SPM no vigile, y Lasus dice que conoce uno. El primero en llegar a la Vila decide.', o: 'Llega al bar antes que el 1 of 1, por donde quieras.',
+    m: { ...ir('drecera', 'stradi', 'bar', [90, 105, 145]), sigue: 'lasus', modo: 'cursa', icono: 'taza' },
+    charla: [['lasus', 'Conec una drecera. Només la conec jo. 1 of 1.'], ['ivan', 'La verdad, esto se arregla corriendo.'], ['lasus', 'Primer a la Vila. Tots els carrers valen.']],
+    fin: [['lasus', 'Fals. M’he parat a mirar el mapa.'], ['ivan', 'La verdad, buen camino. Entraremos por ahí.']], mal: [['lasus', 'Drecera, en diuen. Torna-hi quan vulguis.']],
+    pista: 'Ya hay camino. Solo falta que la SPM mire hacia otro lado.' },
+  { id: 'esquer', acto: 3, t: 'L’esquer', quien: 'pico', hora: 2, spm: 1, vigila: 3, d: 'La caravana necesita un minuto sin patrullas. Haz que te persigan a ti y luego ve a Stradi.', o: 'Suma 60 segundos con la SPM detrás. Al sexto golpe se acabó.',
+    m: ir('esquer', 'bar', 'stradi', [1, 3, 5], { pasos: ['stradi'], aguante: 6, cebo: 60, icono: 'sirena', carga: 'Tu coche' }),
+    charla: [['pico', 'Necesitamos un cebo. Alguien rápido y que no se queje.'], ['polikeo', 'Per què em mireu a mi? Que hi vagi qui convoca!']],
+    medio: ['pico', 'Buah, los llevas a todos detrás. Sigue, sigue.'], fin: [['pico', 'Heavy. Ni se han enterado de que íbamos por el otro lado.']], mal: [['polikeo', 'T’han agafat! Torna a sortir, que encara hi som a temps.']],
+    pista: 'Mientras la SPM te perseguía, el camino se ha quedado vacío. Es el momento de mover el Battle Bus.' },
+  { id: 'comboi', acto: 3, t: 'El comboi', quien: 'tom', hora: 2, spm: 1, vigila: 14, sin: 'espace', d: 'El Battle Bus va cargado hasta el techo. Escóltalo de Serragalliners a Stradi, bien pegado a él.', o: 'No te separes más de 40 metros ni lo toques.',
+    m: { ...ir('comboi', 'serra', 'stradi', [5, 15, 30]), sigue: 'tom', modo: 'comboi', icono: 'coche' },
+    charla: [['tom', 'Porto les cadires, la música i en Rami, que dorm.'], ['tom', 'Tu, enganxat a mi, eh? Si em quedo sol, m’atrapen.']],
+    medio: ['tom', 'De moment no ha petat res. Drippy.'], fin: [['tom', 'Hem arribat! Amb totes les rodes i tot.'], ['polikeo', 'Obriu pas, que arriba el Battle Bus!']], mal: [['tom', 'Ou shit. Així no arribem. Tornem-hi.']],
+    pista: 'Están todos, hay música y hasta sillas. Solo falta la carrera.' },
+  { id: 'teva', acto: 3, t: 'La teva quedada', quien: 'polikeo', hora: 2, stage: 16, pasa: 1, poder: 1, spm: 1, duelo: ['lasus', 'ivan', 'gorka'], d: 'Tu quedada, tu carrera: La Integral, de noche y con la SPM. El Moll d’Or vuelve a estar en juego.', o: 'Solo vale llegar primero.',
+    charla: [['gorka', 'Bua, el moll torna a casa avui. Ho pressento.'], ['ivan', 'La verdad, vengo a ganar. Sin más.'], ['polikeo', 'Senyors, la quedada més ben organitzada de la història.']],
+    fin: [['polikeo', 'Torna a ser teu. Què en fem, del Moll d’Or?'], ['tom', 'I si es queda al Battle Bus? Allà fa falta de veritat.'], ['gorka', 'Bua… doncs sí. Que l’aguanti ell.']], mal: [['ivan', 'La verdad, otra vez será. ¿Repetimos?']],
+    pista: 'El Moll d’Or vuelve al Battle Bus, esta vez con permiso de todos. Donde pare Tom, hay quedada.' }
 ]
 // todas las frases de un capítulo: [quién, texto]
 export const dialogos = (c) => [...(c.charla || []), ...(c.escena ? FRASES[c.escena].map((q) => ['pico', q[0]]) : []), ...Object.values(c.m?.di || {}), ...(c.medio ? [c.medio] : []), ...c.fin, ...(c.mal || [])]

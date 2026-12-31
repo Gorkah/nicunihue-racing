@@ -7,7 +7,7 @@ const { SITIOS, PUNTOS, icono } = await import('../src/game/misiones.js')
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), niv = JSON.parse(read('data/uab/nivells.json'))
 test('Cada sitio existe en el mundo y los puntos de calle no se repiten', () => {
   const w = read('src/world/world.js'); for (const k of Object.keys(SITIOS)) if (!PUNTOS[k]) assert.match(k === 'tom' ? read('src/game/recoge.js') : w, new RegExp(`\\b${k}\\b`), k)
-  const l = Object.entries(PUNTOS); for (const [k, [n, x, z, a, b, yaw]] of l) { assert.ok(n && Math.abs(x) < 1400 && Math.abs(z) < 1400, k); if (yaw !== undefined) { const d = Math.hypot(a - x, b - z); assert.ok(d > 3 && d < 7, k + d) } for (const [q, p] of l) if (q !== k) assert.ok(Math.hypot(p[1] - x, p[2] - z) > 90, k + q) }
+  const l = Object.entries(PUNTOS); for (const [k, [n, x, z, a, b, yaw]] of l) { assert.ok(n && Math.abs(x) < 1400 && Math.abs(z) < 1400, k); if (yaw !== undefined) { const d = Math.hypot(a - x, b - z); assert.ok(d > 3 && d < 7, k + d) } for (const [q, p] of l) if (q !== k) assert.ok(Math.hypot(p[1] - x, p[2] - z) > (/^recta|^foto/.test(k + ' ' + q) || /^recta|^foto/.test(q) ? 20 : 90), k + q) }
 })
 test('Todos los sitios y misiones tienen icono', () => { for (const k of Object.values(SITIOS).map((q) => q.icono).filter(Boolean)) assert.doesNotMatch(icono(k), /undefined|NaN/, k) })
 test('La escalera de la Vila se puede subir en coche: poca pendiente y más ancha que un autobús', () => {

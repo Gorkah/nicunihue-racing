@@ -17,10 +17,10 @@ export class Charla {
   }
   pinta(l) { const e = $('cineT'); e.classList.toggle('dialogo', !!l); e.hidden = !l; e.textContent = ''; if (!l) return; e.innerHTML = cara(l[0]) + '<b></b><span></span>'; e.querySelector('b').textContent = GENTE[l[0]].n; e.querySelector('b').style.color = 'var(--km)'; e.querySelector('span').textContent = l[1] }
   // el mejor ángulo libre alrededor de un coche: de frente y algo ladeado
-  angulo({ p, yaw, dim }, k) {
+  angulo({ p, yaw, dim }, k, lista = [0.55, -0.55, 0.85, -0.85, 0.2, -0.2, 1.25, -1.25, 2.3, -2.3]) {
     const { W } = this, R = max(4.6, dim[2] * 1.28); let best = -1e9, out = 0
     const tapan = [...(this.otros?.() || []).filter((o) => hypot(o.p[0] - p[0], o.p[2] - p[2]) > 1).flatMap((o) => [-1.2, 1.2].map((e) => [o.p[0] + sin(o.yaw) * e, o.p[2] + cos(o.yaw) * e, 1.9])), ...(W.life?.people?.list || []).filter((o) => hypot(o.x - p[0], o.z - p[2]) < 12).map((o) => [o.x, o.z, 1])]
-    for (const g of [0.55, -0.55, 0.85, -0.85, 0.2, -0.2, 1.25, -1.25, 2.3, -2.3]) {
+    for (const g of lista) {
       const a = yaw + PI + g; let q = -Math.abs(g) * 0.35 + (g > 0 === (k % 2 === 0) ? 0.3 : 0)
       for (const r of [0.6, 1]) { const x = p[0] + sin(a) * R * r, z = p[2] + cos(a) * R * r, o = W.obstacles(x, z), h = W.terrain.floor(x, z, 5, p[1] + 1); if (Math.abs(h - p[1]) > 1.1) q -= 3; if (W.terrain.roof(x, z, p[1] + 0.6) - p[1] < 1.6) q -= 3; for (const e of o.circles) if (!e.gone && e.top > p[1] + 0.6 && hypot(e.x - x, e.z - z) < e.r + 0.7) q -= 2; for (const e of o.boxes || []) if (hypot(e.x - x, e.z - z) < e.L + 0.5) q -= 2; for (const s of o.segs) { if (s.top < p[1] + 0.9) continue; const f = max(0, min(1, ((x - s.ax) * (s.bx - s.ax) + (z - s.az) * (s.bz - s.az)) / s.len ** 2)); if (hypot(x - s.ax - (s.bx - s.ax) * f, z - s.az - (s.bz - s.az) * f) < 0.7) q -= 2 } }
       // ni dentro del coche de al lado ni con un peatón delante

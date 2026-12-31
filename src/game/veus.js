@@ -78,7 +78,7 @@ export const VEUS = {
   ],
   "¿Eing? ¿Dónde está el muelle?": [
     "veu-pico-20",
-    2.0
+    2
   ],
   "Convocatòria oficial: tothom a la línia.": [
     "veu-polikeo-01",
@@ -915,5 +915,189 @@ export const VEUS = {
   "Ou shit, he guanyat jo? Ah, no? Una altra!": [
     "veu-tom-22",
     2.71
+  ],
+  "Ara mana qui té el Moll d’Or. I el tens tu!": [
+    "veu-polikeo-31",
+    2.88
+  ],
+  "Res d’escriure-ho al grup. Convocatòria en mà, com abans.": [
+    "veu-polikeo-32",
+    3.57
+  ],
+  "Haviam l’hora… D’acord. Ho apunto al cotxe.": [
+    "veu-puma-17",
+    3.08
+  ],
+  "100 %. Hi seré el primer. El primer YA!": [
+    "veu-briet-16",
+    3.14
+  ],
+  "Una quedada? Explica-m’ho. Va, vinc.": [
+    "veu-lasus-15",
+    2.38
+  ],
+  "Dalee, bro! Porto pastís. Aquest cop, de dos pisos.": [
+    "veu-nordi-20",
+    2.7
+  ],
+  "Tots avisats i ni una paraula al grup. Quin nivell.": [
+    "veu-polikeo-33",
+    3.75
+  ],
+  "¿Un cartel? Eso es lo mío. Tengo buen ojo, de locos.": [
+    "veu-vendrell-16",
+    3.04
+  ],
+  "Tú pones el coche y yo la luz. Mirando a la flecha, ¿eh?": [
+    "veu-vendrell-17",
+    2.58
+  ],
+  "Esa es buena. Esa es de portada.": [
+    "veu-vendrell-18",
+    2.38
+  ],
+  "JAJAJA, de locos. Esto va al cartel y a LinkedIn.": [
+    "veu-vendrell-19",
+    3.31
+  ],
+  "Una quedada sense fum és un aparcament.": [
+    "veu-guixu-17",
+    2.73
+  ],
+  "Bua! Fre de mà, gas i a veure què surt.": [
+    "veu-gorka-18",
+    2.76
+  ],
+  "Més angle, més! Que quasi no et veig de tant fum.": [
+    "veu-guixu-18",
+    3.31
+  ],
+  "Brutal. Molt brutal. Ja tenim espectacle.": [
+    "veu-guixu-19",
+    3.85
+  ],
+  "Bros, la Càpsula en silenci. Sona a broma, ja ho sé.": [
+    "veu-roca-18",
+    4.2
+  ],
+  "Amb el gas molt suau, com si dormís algú a dins.": [
+    "veu-roca-19",
+    2.47
+  ],
+  "Ei, que hi dormo jo, a dins.": [
+    "veu-rami-13",
+    1.49
+  ],
+  "Suau, suau… que ja som a mig camí.": [
+    "veu-roca-20",
+    3.19
+  ],
+  "Què? Ja hem arribat? Ni me n’he adonat.": [
+    "veu-rami-14",
+    3.48
+  ],
+  "Magic. Ni jo sabia que podia anar tan callada.": [
+    "veu-roca-21",
+    3.42
+  ],
+  "Ens han sentit fins a Sabadell. Una altra.": [
+    "veu-roca-22",
+    2.91
+  ],
+  "Conec una drecera. Només la conec jo. 1 of 1.": [
+    "veu-lasus-16",
+    4.14
+  ],
+  "La verdad, esto se arregla corriendo.": [
+    "veu-ivan-17",
+    1.68
+  ],
+  "Primer a la Vila. Tots els carrers valen.": [
+    "veu-lasus-17",
+    2.84
+  ],
+  "Fals. M’he parat a mirar el mapa.": [
+    "veu-lasus-18",
+    2.03
+  ],
+  "La verdad, buen camino. Entraremos por ahí.": [
+    "veu-ivan-18",
+    3.19
+  ],
+  "Drecera, en diuen. Torna-hi quan vulguis.": [
+    "veu-lasus-19",
+    3.19
+  ],
+  "Necesitamos un cebo. Alguien rápido y que no se queje.": [
+    "veu-pico-21",
+    3.44
+  ],
+  "Per què em mireu a mi? Que hi vagi qui convoca!": [
+    "veu-polikeo-34",
+    2.85
+  ],
+  "Buah, los llevas a todos detrás. Sigue, sigue.": [
+    "veu-pico-22",
+    3.12
+  ],
+  "Heavy. Ni se han enterado de que íbamos por el otro lado.": [
+    "veu-pico-23",
+    4.55
+  ],
+  "T’han agafat! Torna a sortir, que encara hi som a temps.": [
+    "veu-polikeo-35",
+    2.76
+  ],
+  "Porto les cadires, la música i en Rami, que dorm.": [
+    "veu-tom-23",
+    3.6
+  ],
+  "Tu, enganxat a mi, eh? Si em quedo sol, m’atrapen.": [
+    "veu-tom-24",
+    5.41
+  ],
+  "De moment no ha petat res. Drippy.": [
+    "veu-tom-25",
+    2.72
+  ],
+  "Hem arribat! Amb totes les rodes i tot.": [
+    "veu-tom-26",
+    2.77
+  ],
+  "Obriu pas, que arriba el Battle Bus!": [
+    "veu-polikeo-36",
+    1.96
+  ],
+  "Ou shit. Així no arribem. Tornem-hi.": [
+    "veu-tom-27",
+    3.42
+  ],
+  "Bua, el moll torna a casa avui. Ho pressento.": [
+    "veu-gorka-19",
+    3.43
+  ],
+  "La verdad, vengo a ganar. Sin más.": [
+    "veu-ivan-19",
+    1.85
+  ],
+  "Senyors, la quedada més ben organitzada de la història.": [
+    "veu-polikeo-37",
+    2.56
+  ],
+  "Torna a ser teu. Què en fem, del Moll d’Or?": [
+    "veu-polikeo-38",
+    3.26
+  ],
+  "I si es queda al Battle Bus? Allà fa falta de veritat.": [
+    "veu-tom-28",
+    3.98
+  ],
+  "Bua… doncs sí. Que l’aguanti ell.": [
+    "veu-gorka-20",
+    2.24
+  ],
+  "La verdad, otra vez será. ¿Repetimos?": [
+    "veu-ivan-20",
+    3.08
   ]
 }

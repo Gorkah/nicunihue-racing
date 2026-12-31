@@ -13,14 +13,18 @@ export const SITIOS = {
 export const PUNTOS = {
   recta1: ['Recta 1', 200, 543], recta2: ['Recta 2', 470, 338], recta3: ['Recta 3', 445, 157], recta4: ['Recta 4', -33, -254], // en rectas seguidas de la carretera del campus: se pasa a fondo y sin volver atrás
   ciencia: ['Avinguda de la Ciència', 84.4, 714.1], serra: ['Plaça de les Oliveres', -299.8, -379.7, -303.9, -376.4, -2.46],
+  domenech: ['Avinguda de Can Domènech', 235.1, 511.7, 231.9, 507.6, 2.25],
   turons: ['Travessera dels Turons', -735.4, -165.4, -739, -168.7, 2.39], sert: ['Cases Sert', -800.9, 129, -799.6, 123.8, -1.82],
   pol2: ['Polígono, calle 2', -1149.4, -806.7, -1154.3, -806.3, 0.08], pol11: ['Polígono, calle 11', -584.7, -759.7, -589.2, -761.6, -0.39]
 }
+// sitios de las fotos y hacia dónde tiene que mirar el coche
+PUNTOS.foto1 = ['La Vall Moronta', -38, 333]; PUNTOS.foto2 = ['Plaça Cívica', -180, 16]; PUNTOS.foto3 = ['La Vila', -651, 316]
+export const RUMBO = { foto1: 0.28, foto2: 0.88, foto3: -1.77 }
 for (const [k, [n]] of Object.entries(PUNTOS)) SITIOS[k] = { n, de: n, a: n, icono: 'persona', color: '#f3b81c', hecho: '¡Hecho!', espera: 'Espera un momento' }
 // deja listo un punto de calle: su altura se mide sobre el terreno ya cargado
 export function punto(W, id) {
   const q = PUNTOS[id]; if (!q || W.sitios[id]) return W.sitios[id]; const x = q[1] + X, z = q[2] + Z, H = (a, b) => W.terrain.floor(a, b, 5, W.terrain.height(a, b) + 1)
-  return (W.sitios[id] = { x, z, y: H(x, z), r: 5, coche: q.length > 3 ? { x: q[3] + X, z: q[4] + Z, yaw: q[5] } : null })
+  return (W.sitios[id] = { x, z, y: H(x, z), r: RUMBO[id] === undefined ? 5 : 7, coche: q.length > 3 ? { x: q[3] + X, z: q[4] + Z, yaw: q[5] } : null })
 }
 export const MEDALLAS = ['Oro', 'Plata', 'Bronce']
 export const origen = (m, k = 0) => m.de[min(k, m.de.length - 1)]
@@ -36,6 +40,10 @@ DIB.persona = ['M32 8A10 10 0 1 0 32 28A10 10 0 1 0 32 8ZM14 56C14 42 20 32 32 3
 DIB.moll = ['', 'M20 12H44M20 18L44 24M44 24L20 30M20 30L44 36M44 36L20 42M20 42L44 48M20 54H44']
 DIB.radar = ['M29 34L43 20L46 23L34 38A4 4 0 0 1 29 34Z', 'M12 46A22 22 0 1 1 52 46M12 46H18M46 46H52M32 16V21M16 29L20 31']
 DIB.caixa = ['M12 26H52V52H12ZM10 16H54V23H10Z', 'M32 16C24 4 16 12 32 16C48 12 40 4 32 16']
+DIB.foto = ['M8 20H20L25 13H39L44 20H56V51H8ZM32 24A11 11 0 1 0 32 46A11 11 0 1 0 32 24ZM32 29.5A5.5 5.5 0 1 1 32 40.5A5.5 5.5 0 1 1 32 29.5Z', '']
+DIB.fum = ['M18 50A10 10 0 0 1 14 31A12 12 0 0 1 28 18A13 13 0 0 1 50 25A11 11 0 0 1 48 50Z', 'M12 57H52']
+DIB.orella = ['M10 25H20L34 13V51L20 39H10Z', 'M42 24A11 11 0 0 1 42 40M48 17A20 20 0 0 1 48 47']
+DIB.sirena = ['M18 44V32A14 14 0 0 1 46 32V44ZM12 47H52V54H12Z', 'M32 6V11M11 15L15 19M53 15L49 19']
 DIB.raig = ['M36 6L14 36H29L25 58L50 26H34Z', '']
 export const icono = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${DIB[k][0]}" fill="currentColor" fill-rule="evenodd"/><path d="${DIB[k][1]}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`
 
@@ -90,6 +98,12 @@ export class Mision {
     // el icono se ve también a través de los edificios: es lo que dice hacia dónde queda
     this.icon = chincheta(this.s.icono, this.s.color); g.add(this.icon); this.alto = min(2.15, top - 1.7); scene.add(g); this.guia(W.sitios[origen(m, k)])
   }
+  // hay que quedar mirando hacia `yaw`: flecha pintada en el suelo
+  mira(yaw) {
+    this.rumbo = yaw; const { x, y, z } = this.q, s = new T.Shape([[0, -3.5], [1.7, -1.1], [0.7, -1.1], [0.7, 3.2], [-0.7, 3.2], [-0.7, -1.1], [-1.7, -1.1]].map((q) => new T.Vector2(...q))), o = new T.ShapeGeometry(s); o.rotateX(PI / 2)
+    const P = o.attributes.position, c = cos(yaw), e = sin(yaw); for (let i = 0; i < P.count; i++) { const a = P.getX(i), b = P.getZ(i), X = x + a * c + b * e, Z = z - a * e + b * c; P.setXYZ(i, X, this.W.terrain.floor(X, Z, 5, y + 0.8) + 0.08, Z) }
+    const w = (this.flecha = new T.Mesh(o, new T.MeshBasicMaterial({ color: new T.Color(this.s.color).multiplyScalar(1.6), transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }))); w.renderOrder = 7; w.frustumCulled = false; this.g.add(w)
+  }
   // otro icono sobre el círculo
   cambia(k) { this.icon.material.map.dispose(); this.icon.material.dispose(); this.g.remove(this.icon); this.icon = chincheta(k, this.s.color); this.g.add(this.icon) }
   guia(p) { const { l, m } = this.r.desde(p.x, p.z); this.l = l; this.falta = m; let i = 1, d = 0; while (i < l.length - 1 && d < 28) { d += hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); i++ } this.hacia = l[i] || [this.q.x, this.q.z] }
@@ -99,7 +113,8 @@ export class Mision {
     if ((this.look -= dt) < 0) { this.look = 0.25; this.guia({ x, z }) }
     const D = hypot(cam.position.x - q.x, cam.position.y - q.y - 3, cam.position.z - q.z), s = max(0.7, min(D, 900) * 0.062) * (1 + 0.2 * this.fill), f = D > 900 ? 900 / D : 1, C = cam.position; this.icon.scale.set(s, s * 1.17, 1); this.icon.position.set(C.x + (q.x - C.x) * f, C.y + (q.y + this.alto + min(24, D * 0.03) + 0.12 * sin(this.t * 2.6) - C.y) * f, C.z + (q.z - C.z) * f); this.icon.material.opacity = D > 60 ? 0.86 : 1; this.beam.visible = D < 700
     this.ring.material.opacity = 0.7 + 0.3 * sin(this.t * 4); this.disc.material.opacity = this.dentro ? 0.3 : 0.16
-    if (!activa) return false; this.fill = this.dentro && v < 1.2 ? this.fill + dt / QUIETO : max(0, this.fill - dt * 2); this.bar.geometry.setDrawRange(0, Math.round(min(1, this.fill) * 56) * 6); return this.fill >= 1
+    const bien = this.rumbo === undefined || cos(atan2(c.R[2], c.R[8]) - this.rumbo) > 0.94; this.torcido = this.dentro && !bien; if (this.flecha) this.flecha.material.opacity = this.dentro && bien ? 0.35 : 0.95, this.flecha.material.color.set(this.dentro && bien ? 0x37e070 : this.s.color).multiplyScalar(1.6)
+    if (!activa) return false; this.fill = this.dentro && bien && v < 1.2 ? this.fill + dt / QUIETO : max(0, this.fill - dt * 2); this.bar.geometry.setDrawRange(0, Math.round(min(1, this.fill) * 56) * 6); return this.fill >= 1
   }
   dispose() { this.scene.remove(this.g); this.g.traverse((o) => { o.geometry && o.type !== 'Sprite' && o.geometry.dispose(); o.material?.map?.dispose(); o.material?.dispose() }) }
 }

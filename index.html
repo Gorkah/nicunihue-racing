@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="src/game/ui.css?v=7">
 <link rel="stylesheet" href="src/game/daily.css?v=3">
 <link rel="stylesheet" href="src/game/online.css?v=4">
-<link rel="stylesheet" href="src/game/menu.css?v=6">
+<link rel="stylesheet" href="src/game/menu.css?v=7">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -112,6 +112,7 @@
     <small id="escape"></small>
   </div>
   <div id="msg"></div>
+  <div id="polaroid" hidden aria-hidden="true"></div>
   <div id="dice" hidden aria-live="polite"></div>
   <div id="count"></div>
   <div id="salida" hidden><h2 id="salT"></h2><p id="salO"></p><ul id="teclas" class="teclas"></ul></div>
@@ -151,7 +152,7 @@
 <ol id="positions" class="puestos" hidden></ol>
 <dialog id="pause" aria-labelledby="pauseT"><header><h2 id="pauseT">Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Empezar de nuevo</button><button data-d="fix">Reparar el coche (+20 s)</button><button id="pauseAjustes">Ajustes</button><button data-d="menu">Volver al garaje</button></div>
   <div><div id="radioP"></div><ul id="teclasP" class="teclas"></ul></div></div></dialog>
-<dialog id="end" aria-labelledby="et"><header><b id="ep" hidden></b><div><h2 id="et"></h2><p id="er"></p></div></header><div id="ef" hidden></div><ol id="results" class="puestos" hidden></ol><dl id="es"></dl><div class="col"><button data-d="again"><span>Repetir</span></button><button data-d="next">Siguiente circuito</button><button data-d="menu">Volver al garaje</button></div></dialog>
+<dialog id="end" aria-labelledby="et"><header><b id="ep" hidden></b><div><h2 id="et"></h2><p id="er"></p></div></header><div id="ef" hidden></div><div id="fotos" hidden></div><ol id="results" class="puestos" hidden></ol><dl id="es"></dl><div class="col"><button data-d="again"><span>Repetir</span></button><button data-d="next">Siguiente circuito</button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
 <script>
 // Si un fichero no llega (GitHub o la red fallan un momento), se vuelve a intentar tres veces y luego se avisa, en vez de dejar la carga parada
@@ -163,6 +164,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=hist4" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=hist5" onerror="falla()"></script>
 </body>
 </html>

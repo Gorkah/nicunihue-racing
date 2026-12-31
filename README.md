@@ -19,7 +19,7 @@ Todos se corren en los dos sentidos. El garaje enseña el dibujo del circuito, l
 
 | Modo | Qué hay que hacer |
 | --- | --- |
-| Historia | todas las misiones del juego en 22 capítulos y tres actos: reunir al grupo en Stradi, encontrar el Moll d’Or y correr por él. Cada capítulo se abre al superar el anterior y se puede repetir para mejorar la medalla |
+| Historia | todas las misiones del juego en 30 capítulos y cuatro actos: reunir al grupo en Stradi, encontrar el Moll d’Or, correr por él y organizar tu propia quedada. Cada capítulo se abre al superar el anterior y se puede repetir para mejorar la medalla |
 | Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales del grupo, cada uno con su coche y con tu mismo ritmo, y tres niveles, sin tráfico. **Poderes** y **SPM** se ponen o se quitan en el menú; con los dos en «No» es una carrera limpia |
 | Contrarreloj | bajar tu mejor tiempo, con o sin tráfico |
 | Explorar | conducir sin meta por el campus y el Parc de l’Alba |
@@ -44,7 +44,9 @@ La historia está en `src/game/historia.js`: actos, capítulos, diálogos, pista
 
 - llegar a un sitio y dejar el coche parado dentro del círculo (`misiones.js`, con la ruta y los sitios);
 - recoger muelles, hablar con gente en varias paradas, pasar por puntos a más de una velocidad, llevar una carga que admite pocos golpes o llegar con la batería justa (`encargo.js`);
-- recoger a Tom y llevarlo sin golpes (`recoge.js`), y seguir a Pico o a Vendrell sin que te vean (`segueix.js`).
+- recoger a Tom y llevarlo sin golpes (`recoge.js`), y seguir a Pico o a Vendrell sin que te vean (`segueix.js`);
+- avisar a varias personas en el orden que se quiera, hacer fotos del coche mirando hacia una flecha, sumar puntos derrapando, cruzar el campus sin hacer ruido o entretener a la SPM un minuto antes de llegar (`encargo.js`);
+- escoltar al Battle Bus sin separarse de él y ganar a Lasus por el camino que se prefiera (`segueix.js`, con `modo`).
 
 La medalla de cada capítulo se guarda en el navegador. Recolocarse suma 5 s y reparar, 20 s. Algunos capítulos sacan patrullas de la SPM o se juegan con un coche concreto; al salir vuelve el tuyo.
 
