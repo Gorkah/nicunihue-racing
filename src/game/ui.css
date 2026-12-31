@@ -224,7 +224,7 @@ body:has(#salida:not([hidden])) #dmg{visibility:hidden}
 
 /* misiones: destino arriba en el centro y medalla al acabar */
 #destino{position:absolute;top:var(--e);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto auto auto;align-items:center;gap:12px;padding:8px 14px 8px 10px;background:var(--pan);border-radius:4px;text-shadow:none;line-height:1.1;white-space:nowrap;overflow:hidden}#destino[hidden]{display:none}
-#destino::before{content:"";position:absolute;inset:0;background:#1f8b45;transform-origin:left;transform:scaleX(var(--f,0))}#destino>*{position:relative}
+#destino::before{content:"";position:absolute;inset:0;background:#1f8b45;transform-origin:left;transform:scaleX(var(--f,0))}#destino.mal::before{background:#c4271c}#destino>*{position:relative}
 #destino .ico{width:46px;height:46px;border-radius:50%;background:var(--km);color:var(--ink);display:grid;place-items:center}#destino .ico svg{width:34px;height:34px}
 #destino b{display:block;font-size:clamp(17px,1.6vw,22px);font-weight:900;font-style:italic}#destino small{font-size:clamp(15px,1.4vw,19px);font-weight:700;font-variant-numeric:tabular-nums}
 #destino .fle{width:34px;height:34px;color:var(--km)}#destino .fle svg{display:block;width:100%;height:100%}

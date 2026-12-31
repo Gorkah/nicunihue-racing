@@ -144,7 +144,7 @@ export class Traffic {
   }
   // decide velocidad y carril una vez por fotograma. `others`: coches con física propia (jugador y patrulla)
   update(dt, player, foe, seen, bills) {
-    this.time += dt; const oth = [player]; const foes = foe ? (foe.units || [foe]).filter((q) => q.state !== 'off' && (q.live > 0 || q.dist < 400)) : [], hunt = foes.filter((q) => q.state === 'chase'); for (const q of foes) oth.push(q.c); this.renew(player.origin(), foes)
+    this.time += dt; const oth = [player]; const foes = foe ? (foe.units || [foe]).filter((q) => q.state !== 'off' && (q.live > 0 || q.dist < 400)) : [], hunt = foes.filter((q) => q.state === 'chase'); for (const q of foes) oth.push(q.c); if (this.mas) oth.push(this.mas); this.renew(player.origin(), foes)
     if (bills && this.escort.update(player,this.list,bills,hunt)) this.ev.push({escort:true})
     for (const c of this.list) {
       if (!c.on) continue; const R = c.R0, o = player.origin(), gone = hypot(o[0] - c.x, o[2] - c.z); c.dist = gone; c.near = gone < 40 || foes.some((q) => q.near && hypot(q.c.p[0] - c.x, q.c.p[2] - c.z) < 30); c.t = (c.t || 0) + dt

@@ -85,10 +85,11 @@
   #circuitos>header,#ajustes>header{padding:12px 16px}#listaCircuitos{padding:0 14px 18px}#ajustes section{padding:0 16px}
 }
 
-/* misiones: tres encargos en lugar del circuito */
+/* misiones: los encargos, en lugar del circuito */
 #misiones{display:grid;gap:5px}#misiones[hidden],#circuito[hidden]{display:none}
 #misiones button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:11px;text-align:left;padding:7px 11px 7px 8px;min-height:58px;background:#262e33}#misiones svg{width:44px;height:44px;color:var(--km)}#misiones span{display:grid;gap:2px}
 #misiones b{font-size:clamp(17px,1.42vw,20px);line-height:1.05;font-weight:900;font-style:italic;text-wrap:balance}#misiones i{font-style:normal;font-size:14.5px;font-weight:600;color:#d3d8da;font-variant-numeric:tabular-nums}
 #misiones u{text-decoration:none;font-size:14.5px;font-weight:900;color:var(--ink);background:#e8b923;padding:3px 7px;border-radius:3px}#misiones .m1{background:#c9d1d5}#misiones .m2{background:#c98a54}
 #misiones [aria-checked=true]{background:var(--km);color:var(--ink)}#misiones [aria-checked=true] :is(i,svg){color:inherit}@media(hover:hover){#misiones button:hover{background:#2c353b}#misiones [aria-checked=true]:hover{background:#ffcf47}}
+@media(max-height:840px) and (min-height:561px){#misiones button{grid-template-columns:36px minmax(0,1fr) auto;min-height:50px;padding:4px 10px 4px 8px}#misiones svg{width:36px;height:36px}#misiones b{font-size:17px}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){#misiones button{grid-template-columns:32px minmax(0,1fr) auto;min-height:44px;padding:3px 8px 3px 6px;gap:8px}#misiones svg{width:32px;height:32px}#misiones b{font-size:15.5px}#misiones i{font-size:13px}}

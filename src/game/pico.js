@@ -1,9 +1,10 @@
 // Pico, el amigo que propone los encargos: figura con esqueleto (esculpida en tools/pico.py), ropa y tatuajes dibujados aquí, y su moto.
+// Polikeo comparte esqueleto y gestos, con su propia figura (tools/polikeo.py): camisa blanca y un café en la mano.
 import * as T from '../../lib/three.module.js'
 import { rng } from '../world/util.js'
 const { sin, cos, PI, min, max, abs, floor } = Math
-let datos
-export const carga = () => (datos ??= fetch('./assets/pico.bin').then((r) => { if (!r.ok) throw new Error('pico.bin ' + r.status); return r.arrayBuffer() }).catch((e) => { datos = null; throw e }))
+const datos = {}
+export const carga = (q = 'pico') => (datos[q] ??= fetch(`./assets/${q}.bin`).then((r) => { if (!r.ok) throw new Error(q + '.bin ' + r.status); return r.arrayBuffer() }).catch((e) => { datos[q] = null; throw e }))
 
 const lienzo = (w, h, f, o = {}) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; t.wrapS = T.RepeatWrapping; return Object.assign(t, o) }
 // --- sudadera negra con ramas blancas por hombros, pecho, espalda y mangas
@@ -21,6 +22,11 @@ function dibujaSudadera(g, W, H) {
   }
   for (let i = 0; i < 7; i++) rama(u((i + r() * 0.6) / 7), H * 0.535, PI / 2 + (r() - 0.5) * 0.5, 620 + r() * 180, 13, 2) // mangas
   g.shadowBlur = 0; g.globalAlpha = 0.05; for (let i = 0; i < 9000; i++) { g.fillStyle = r() < 0.5 ? '#000' : '#fff'; g.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 5) } g.globalAlpha = 1
+}
+// --- lino blanco: trama fina con hilos más gruesos sueltos
+function dibujaLino(g, W, H) {
+  g.fillStyle = '#d9d6ce'; g.fillRect(0, 0, W, H); const r = rng(88)
+  for (let i = 0; i < 2600; i++) { const v = r() < 0.5, l = 20 + r() * 90, x = r() * W, y = r() * H; g.fillStyle = r() < 0.5 ? 'rgba(255,255,252,.16)' : 'rgba(120,112,100,.10)'; for (const o of [0, -W]) for (const u of [0, -H]) g.fillRect(x + o, y + u, v ? 1 : l, v ? l : 1) }
 }
 // --- tatuajes: x da la vuelta al brazo (0,5 = dorso, 0,75 = lado del pulgar, 0/1 = cara interna) e y baja del codo a los dedos
 function tatus(lado) {
@@ -66,16 +72,17 @@ float altura(vec3 p){return nq(p*950.)*.55+nq(p*2100.)*.35+nq(p*260.)*.5;}`)
 const mechones = () => lienzo(1024, 512, (g, W, H) => { const r = rng(7), w = W / 4; g.clearRect(0, 0, W, H); g.lineCap = 'round'; for (let c = 0; c < 4; c++) for (let i = 0; i < 150; i++) { const u = r(), b = abs(u - 0.5) * 2, x = c * w + w * (0.05 + 0.9 * u), l = H * (1 - 0.5 * b * b * r() - 0.16 * r()), e = c * w + w * (0.5 + (u - 0.5) * (0.35 + 0.45 * r())), k = 120 + r() * 135 | 0; g.strokeStyle = `rgb(${k},${k * 0.97 | 0},${k * 0.94 | 0})`; for (let j = 0; j < 7; j++) { const a = j / 7, d = (j + 1.08) / 7, X = (t) => x + (e - x) * t * t + sin(t * 5 + i) * 2.2, Y = (t) => t * l; g.lineWidth = (4.4 - 3.2 * d) * (0.7 + r() * 0.5); g.beginPath(); g.moveTo(X(a), Y(a)); g.lineTo(X(d), Y(d)); g.stroke() } } }, { wrapS: T.ClampToEdgeWrapping })
 
 export class Pico {
-  static async crea(o) { return new Pico(await carga(), o) }
-  constructor(buf, { sombra = true } = {}) {
+  static async crea(o) { return new Pico(await carga(o?.quien), o) }
+  constructor(buf, { sombra = true, quien = 'pico' } = {}) {
+    const poli = quien === 'polikeo'
     const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n
     this.g = new T.Group(); this.fig = new T.Group(); this.moto = new T.Group(); this.casco = new T.Group(); this.g.add(this.fig, this.moto); this.moto.add(this.casco); this.usa = []; this.pelos = []
     const B = (this.b = {}), lista = []; H.huesos.forEach(([k, x, y, z, p], i) => { const b = (B[k] = new T.Bone()), q = p < 0 ? [0, 0, 0, 0] : H.huesos[p]; b.position.set(x - (p < 0 ? 0 : q[1]), y - (p < 0 ? 0 : q[2]), z - (p < 0 ? 0 : q[3])); b.p0 = b.position.clone(); lista.push(b); if (p >= 0) lista[p].add(b) })
     this.fig.add(lista[0]); this.fig.updateMatrixWorld(true); const esq = (this.esq = new T.Skeleton(lista))
-    const S = (o) => new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1, ...o }), F = (o) => new T.MeshPhysicalMaterial({ vertexColors: true, ...o }), piel = (o) => F({ roughness: 0.52, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new T.Color(0.9, 0.35, 0.22), envMapIntensity: 1.5, emissive: new T.Color(0.030, 0.017, 0.011), ...o })
+    const S = (o) => new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1, ...o }), F = (o) => new T.MeshPhysicalMaterial({ vertexColors: true, ...o }), piel = (o) => F({ roughness: 0.52, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new T.Color(0.9, 0.35, 0.22), envMapIntensity: 1.5, emissive: new T.Color(0.030, 0.017, 0.011), ...(poli ? { sheen: 0.12, sheenColor: new T.Color(0.6, 0.45, 0.38), emissive: new T.Color(0.014, 0.010, 0.008) } : {}), ...o })
     const M = {
-      piel: poros(piel({})), brazoI: poros(piel({ map: lienzo(1024, 1024, tatus(1)) })), brazoD: poros(piel({ map: lienzo(1024, 1024, tatus(0)) })), dientes: S({ roughness: 0.3 }), pelo: F({ roughness: 0.58, sheen: 0.6, sheenColor: new T.Color(0.25, 0.2, 0.18), sheenRoughness: 0.35 }), mecha: F({ roughness: 0.52, map: mechones(), alphaTest: 0.3, side: T.DoubleSide, envMapIntensity: 0.6, specularIntensity: 0.55 }), vello: S({ roughness: 0.7 }), hilo: S({ roughness: 0.8 }), cuentas: S({ roughness: 0.25 }), reloj: S({ roughness: 0.3, metalness: 0.4 }),
-      ropa: S({ roughness: 0.92, map: lienzo(2048, 2048, dibujaSudadera) }), cordon: S({ roughness: 0.8 }), cadena: S({ roughness: 0.22, metalness: 1 }), oro: S({ roughness: 0.24, metalness: 1 }), pantalon: S({ roughness: 0.95, color: 0x2b2d32 }), zapas: S({ roughness: 0.55 }),
+      piel: poros(piel({})), brazoI: poros(piel(poli ? {} : { map: lienzo(1024, 1024, tatus(1)) })), brazoD: poros(piel(poli ? {} : { map: lienzo(1024, 1024, tatus(0)) })), dientes: S({ roughness: 0.3 }), pelo: F({ roughness: 0.58, sheen: 0.6, sheenColor: new T.Color(0.25, 0.2, 0.18), sheenRoughness: 0.35 }), mecha: F({ roughness: 0.52, map: mechones(), alphaTest: 0.3, side: T.DoubleSide, envMapIntensity: 0.6, specularIntensity: 0.55 }), vello: S({ roughness: 0.7 }), hilo: S({ roughness: 0.8 }), cuentas: S({ roughness: 0.25 }), reloj: S({ roughness: 0.3, metalness: 0.4 }),
+      ropa: poli ? S({ roughness: 0.9, map: lienzo(512, 512, dibujaLino, { wrapT: T.RepeatWrapping }), side: T.DoubleSide }) : S({ roughness: 0.92, map: lienzo(2048, 2048, dibujaSudadera) }), cordon: S({ roughness: 0.8 }), cadena: S({ roughness: 0.22, metalness: 1 }), oro: S({ roughness: 0.24, metalness: 1 }), pantalon: S({ roughness: 0.95, color: poli ? 0x17181b : 0x2b2d32 }), zapas: S({ roughness: 0.55 }),
       casco: F({ roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0.2, map: lienzo(256, 256, (g) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.fillStyle = (i + j) % 4 < 2 ? '#fff' : '#8d9298'; g.fillRect(i * 16, j * 16, 16, 16) } }) }), visor: F({ roughness: 0.05, clearcoat: 1, metalness: 0.6 }), pegatina: S({ roughness: 0.4, side: T.DoubleSide }),
       rojo: F({ roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04, metalness: 0.15 }), negro: S({ roughness: 0.75 }), motor: S({ roughness: 0.42, metalness: 0.75 }), goma: S({ roughness: 0.85 }), llanta: S({ roughness: 0.3, metalness: 0.9 }), metal: S({ roughness: 0.25, metalness: 1 }), cristal: F({ roughness: 0.04, transparent: true, opacity: 0.55, clearcoat: 1 }), luz: new T.MeshBasicMaterial({ color: new T.Color(3, 3.2, 3.6) }), freno: new T.MeshBasicMaterial({ color: new T.Color(2.4, 0.1, 0.06) })
     }
@@ -94,6 +101,10 @@ export class Pico {
     // ojos y párpados, colgados de la cabeza
     const [ex, ey, ez] = H.ojo, R = H.re, c = H.huesos.find((h) => h[0] === 'cabeza'), bola = new T.SphereGeometry(R, 32, 24).rotateX(PI / 2), tapa = new T.SphereGeometry(R + 0.0011, 28, 12, 0, 2 * PI, 0, PI * 0.5), mo = F({ vertexColors: false, map: ojo(), roughness: 0.08, clearcoat: 1 }), mt = new T.MeshStandardMaterial({ color: new T.Color(0.55, 0.34, 0.26), roughness: 0.6 }); this.ojos = []; this.tapas = []; this.usa.push(bola, tapa, mo, mt)
     for (const s of [1, -1]) for (const [g, m, l] of [[bola, mo, this.ojos], [tapa, mt, this.tapas]]) { const o = new T.Mesh(g, m); o.position.set(s * ex - c[1], ey - c[2], ez - c[3]); B.cabeza.add(o); l.push(o) }
+    if (poli) { // vaso de café para llevar, cogido con la derecha
+      const v = (this.vaso = new T.Group()), w = (r1, r2, h, y, c) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r2, h, 24), new T.MeshStandardMaterial({ color: c, roughness: 0.75 })); o.position.y = y; o.castShadow = sombra; v.add(o); this.usa.push(o.geometry, o.material) }
+      w(0.039, 0.028, 0.105, 0, 0xe9e4d8); w(0.0385, 0.0335, 0.05, 0.004, 0x6b4a30); w(0.041, 0.041, 0.009, 0.055, 0x17181a); w(0.033, 0.036, 0.008, 0.062, 0x17181a); v.position.set(0.001, -0.09, 0.004); v.rotation.x = PI / 2; B.manoD.add(v)
+    }
     // la moto, apoyada en la pata de cabra, y el casco encima del depósito
     this.moto.rotation.z = 0.12; this.casco.position.set(0.0, 1.165, 0.06); this.casco.rotation.set(-0.12, 0.35, 0); this.t = 0; this.habla = 0; this.risa = 0; this.mira = new T.Vector3(0, 1.75, 3); this.gesto = 'quieto'; this.v = {}
   }
@@ -106,7 +117,7 @@ export class Pico {
   update(dt) {
     dt = min(dt, 0.05); this.t += dt; const t = this.t, B = this.b, P = postura[this.gesto](t, this), v = this.v
     // la postura va hacia el gesto con inercia
-    const k = 1 - Math.exp(-dt * 5.5); for (const h in base) for (let e = 0; e < 3; e++) { const a = h + e, w = (base[h][e] || 0) + (P[h]?.[e] || 0); v[a] = v[a] === undefined ? w : v[a] + (w - v[a]) * k }
+    const k = 1 - Math.exp(-dt * (this.gesto === 'camina' ? 22 : 5.5)); for (const h in base) for (let e = 0; e < 3; e++) { const a = h + e, w = (base[h][e] || 0) + (P[h]?.[e] || 0); v[a] = v[a] === undefined ? w : v[a] + (w - v[a]) * k }
     const s = this.habla, br = sin(t * 1.5) * 0.012; for (const h in base) { let [x, y, z] = [v[h + 0], v[h + 1], v[h + 2]]; if (h === 'pecho') x += br; if (h === 'cabeza') { x += s * 0.05 * sin(t * 7.3) + 0.02 * sin(t * 0.9); y += 0.05 * sin(t * 0.63) + s * 0.05 * sin(t * 3.1); z += 0.03 * sin(t * 0.5 + 1) + s * 0.03 * sin(t * 4.3) } B[h].rotation.set(x, y, z, 'YXZ') }
     B.cabeza.scale.setScalar(1.09); B.cadera.position.set(B.cadera.p0.x + v.cadera2 * -0.35 + 0.004 * sin(t * 0.8), B.cadera.p0.y - 0.012 - abs(v.cadera2) * 0.05, B.cadera.p0.z)
     // boca: la malla nace entreabierta; el hueso la cierra y la abre con las sílabas
@@ -127,6 +138,16 @@ const postura = {
   buah: (t) => ({ brazoD: [-1.35, 0, -0.5], codoD: [-1.75, 0.15, 0.25], manoD: [-0.2, 0, 0.2], brazoI: [-0.2, 0, 0.05], codoI: [-0.7, 0.2, 0], cabeza: [-0.12, 0, 0.1], cuello: [-0.06, 0, 0], tronco: [-0.05, 0, 0.04] }),
   // señala por encima del hombro, hacia donde hay que ir
   senala: (t) => ({ brazoI: [-0.9, 0, 0.75 + 0.05 * sin(t * 6)], codoI: [-0.35, 0, 0.1], ind1I: [0, 0, 0.24], ind2I: [0, 0, 0.36], ded1I: [0, 0, -0.9], ded2I: [0, 0, -1], brazoD: [-0.15, 0, 0], codoD: [-0.6, -0.4, 0], pecho: [0, 0.22, 0], cabeza: [0, -0.12, 0] }),
+  // anda: `fase` avanza media vuelta por paso, al ritmo que marque quien lo mueve
+  camina: (t, p) => { const f = p.fase || 0, a = sin(f), q = (e) => max(0, sin(e)); return { musloI: [-0.42 * a - 0.06, 0, -0.02], rodillaI: [0.78 * q(f + 2.2) + 0.06, 0, 0], pieI: [0.22 * sin(f + 0.6), 0, 0], musloD: [0.42 * a + 0.02, 0.1, 0.06], rodillaD: [0.78 * q(f + 2.2 + PI) - 0.06, 0, 0], pieD: [0.22 * sin(f + 0.6 + PI), 0, 0], brazoI: [0.40 * a, 0, 0.04], codoI: [-0.22 - 0.16 * q(f + PI), 0, 0], brazoD: [-0.40 * a, 0, -0.04], codoD: [-0.22 - 0.16 * q(f), 0, 0], cadera: [0, 0.07 * a, -0.045 + 0.02 * cos(f)], pecho: [0.02, -0.10 * a, 0.03], tronco: [0.05, 0, 0.03] } },
+  // apoyado en el coche, con el café a la altura del pecho
+  cafe: (t) => ({ cadera: [-0.16, 0, 0], tronco: [0.06, 0, 0], musloI: [-0.14, 0, 0.02], rodillaI: [0.02, 0, 0], musloD: [-0.24, 0.12, 0.13], rodillaD: [0.10, 0, 0], brazoD: [-0.30, 0, -0.02], codoD: [-1.42 + 0.03 * sin(t * 0.9), 0.35, 0], manoD: [0.05, 0, -0.1], ded1D: [0, 0, 0.65], ded2D: [0, 0, 0.45], ind1D: [0, 0, 0.7], ind2D: [0, 0, 0.5], brazoI: [0.22, 0, 0.02], codoI: [-0.75, 0, 0], cabeza: [0.02, 0, 0] }),
+  // señala con la libre y no se le cae el café de la otra
+  tira: (t, p) => { const { brazoD, codoD, ded1D, ded2D, ind1D, ind2D } = postura.flipa(t, p); return { ...postura.senala(t, p), brazoD, codoD, ded1D, ded2D, ind1D, ind2D } },
+  // la mano a la puerta del coche
+  abre: () => ({ brazoI: [-0.75, 0, 0.02], codoI: [-0.35, -0.2, 0], ded1I: [0, 0, -0.5], ded2I: [0, 0, -0.6], ind1I: [0, 0, -0.4], tronco: [0.08, 0.05, 0], cabeza: [0.12, 0, 0] }),
+  // «¿dónde va?»: el brazo libre abierto con la palma hacia arriba y los hombros arriba
+  flipa: (t) => { const a = sin(t * 5.2), e = sin(t * 2.1); return { cadera: [-0.02, 0, 0], brazoI: [-0.55 + 0.10 * a, 0, 0.62 + 0.06 * e], codoI: [-0.78 + 0.12 * a, 0.9, 0.1], manoI: [0.1, 0.9, 0.5], ind1I: [0, 0, 0.1], ind2I: [0, 0, 0.2], ded1I: [0, 0, 0.1], ded2I: [0, 0, 0.25], brazoD: [-0.26, 0, -0.14], codoD: [-1.32, 0.3, 0], ded1D: [0, 0, 0.65], ded2D: [0, 0, 0.45], ind1D: [0, 0, 0.7], ind2D: [0, 0, 0.5], pecho: [-0.04, 0.05 * e, 0], cabeza: [0, 0.05 * a, 0.05 * e], cuello: [0.05, 0, 0] } },
   // venga, tira
   vamos: (t) => { const a = max(0, sin(t * 7)); return { brazoI: [-0.75 - 0.35 * a, 0, 0.25], codoI: [-1.15 - 0.5 * a, 0.2, 0], ded1I: [0, 0, -0.3], brazoD: [-0.1, 0, 0], cabeza: [0.05 * a, 0, 0.05], tronco: [0.05, 0, 0] } }
 }

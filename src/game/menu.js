@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id), num = (v, d = 1) => v.toFixed(d).
 export const MODOS = {
   carrera: { t: 'Carrera', d: 'Sales el último. Adelanta a tres rivales con tu mismo coche y llega primero a la meta.', go: 'Correr' },
   crono: { t: 'Contrarreloj', d: 'Solo tú y el reloj. Llega a la meta y baja tu mejor tiempo.', go: 'Salir a pista' },
-  mision: { t: 'Misiones', d: 'Encargos contrarreloj por el campus. Ve por donde quieras y deja el coche parado dentro del círculo.', go: 'Empezar' },
+  mision: { t: 'Misiones', d: 'Encargos por el campus, por el camino que quieras.', go: 'Empezar' },
   libre: { t: 'Explorar', d: 'Sin rivales, reloj ni meta. Conduce por donde quieras del campus y del Parc de l’Alba.', go: 'Explorar' },
   online: { t: 'Con amigos', d: 'Crea una sala, pasa el enlace y corred juntos. Hasta 10 pilotos con el mismo coche.', go: 'Crear sala' }
 }
@@ -83,17 +83,17 @@ export function crearMenu(ctx) {
     $('circuito').hidden = !!enc(); $('misiones').hidden = !enc(); if (enc()) encargos()
     $('circuito').innerHTML = `${free ? calles(W) : silueta(tramos[i].d, opt.dir < 0, tramos[i].vuelta)}<span><b>${nombre(i)}</b><i>${free ? 'Calles abiertas' : zona(i) === nombre(i) ? tipo(i) : zona(i)}</i>${free ? '' : `<i>${ficha(i)}</i><i>${desnivel(i)}</i>`}</span>${opt.modo === 'libre' ? '' : '<em>Cambiar</em>'}`
     opciones()
-    if (enc()) { const k = +opt.desde, b = store.get(clave(enc(), k)); $('startT').textContent = m.go; $('startS').textContent = b ? 'A batir: ' + fmt(b.t) : `De ${SITIOS[origen(enc(), k)].de} a ${SITIOS[enc().a].a}`.replace(/ a el /, ' al '); $('best').textContent = tiempos(enc(), k).map((t, i) => `${MEDALLAS[i]} ${fmt(t).replace(/,\d$/, '')}`).join(' · '); return coche() }
+    if (enc()) { const k = +opt.desde, b = store.get(clave(enc(), k)); $('startT').textContent = m.go; $('startS').textContent = enc().sigue ? (b ? `A batir: ${100 - b.t} % a buena distancia` : 'Sales de Stradi, detrás de Pico') : b ? 'A batir: ' + fmt(b.t) : `De ${SITIOS[origen(enc(), k)].de} a ${SITIOS[enc().a].a}`.replace(/ a el /, ' al '); $('best').textContent = tiempos(enc(), k).map((t, i) => `${MEDALLAS[i]} ${enc().sigue ? 100 - t + ' %' : fmt(t).replace(/,\d$/, '')}`).join(' · '); return coche() }
     const b = ctx.marca(), top = ctx.record(), crono = opt.modo === 'crono'
     $('startT').textContent = m.go; $('startS').textContent = opt.modo === 'carrera' ? `4 coches · ${num(km(i))} km` : crono ? (b ? 'A batir: ' + fmt(b.t) : 'Marca tu primer tiempo') : opt.modo === 'online' ? (free ? 'Paseo libre, sin meta' : `${num(km(i))} km`) : 'Sin reloj'
     $('best').textContent = opt.modo === 'carrera' ? logro(i) || 'Aún no has corrido aquí' : crono && top ? `Récord del circuito: ${fmt(top.t)} con ${GARAJE[top.c.id][0]}` : ''
     coche()
   }
-  // las tres misiones, con la mejor marca y la medalla de cada una
+  // las misiones, con la mejor marca y la medalla de cada una
   function encargos() {
     $('misiones').replaceChildren(...MISIONES.map((m, i) => {
-      const b = document.createElement('button'), ks = m.de.map((_, k) => k), l = ks.map((k) => [store.get(clave(m, k))?.t, k]).filter((q) => q[0] > 0), v = l.length ? Math.min(...l.map(([t, k]) => medalla(m, k, t)).map((q) => (q < 0 ? 9 : q))) : 9, now = store.get(clave(m, +opt.desde))?.t ?? l[0]?.[0]
-      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === opt.mision); b.innerHTML = `${icono(SITIOS[m.a].icono)}<span><b>${m.t}</b><i>${now ? 'Tu mejor tiempo: ' + fmt(now) : 'Sin tiempo todavía'}</i></span>${v < 3 ? `<u class="m${v}">${MEDALLAS[v]}</u>` : ''}`; b.onclick = () => { mision(i); ctx.cambia('mision'); pinta(); $('misiones').children[i].focus({ preventScroll: true }) }; return b
+      const b = document.createElement('button'), ks = m.de.map((_, k) => k), l = ks.map((k) => [store.get(clave(m, k))?.t, k]).filter((q) => q[0] > 0 || (m.sigue && q[0] === 0)), v = l.length ? Math.min(...l.map(([t, k]) => medalla(m, k, t)).map((q) => (q < 0 ? 9 : q))) : 9, now = store.get(clave(m, +opt.desde))?.t ?? l[0]?.[0]
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === opt.mision); b.innerHTML = `${icono(m.icono || SITIOS[m.a].icono)}<span><b>${m.t}</b><i>${m.sigue ? (now >= 0 ? `Lo mejor: ${100 - now} %` : 'Sin completar todavía') : now ? 'Lo mejor: ' + fmt(now) : 'Sin tiempo todavía'}</i></span>${v < 3 ? `<u class="m${v}">${MEDALLAS[v]}</u>` : ''}`; b.onclick = () => { mision(i); ctx.cambia('mision'); pinta(); $('misiones').children[i].focus({ preventScroll: true }) }; return b
     })); $('objetivo').textContent = enc().d
   }
   const mision = (i) => { opt.mision = i }

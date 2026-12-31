@@ -11,7 +11,9 @@ export const SITIOS = {
 export const MISIONES = [
   { id: 'vila', t: 'Un café en la Vila', de: ['stradi'], a: 'bar', d: 'De Stradi al bar de la Vila. Al final hay que subir las escaleras con el coche.', m: [95, 115, 145] },
   { id: 'maquina', t: 'El café de la máquina', de: ['stradi'], a: 'maquina', d: 'De Stradi a las máquinas del paso que hay entre la biblioteca y la cafetería.', m: [88, 106, 132] },
-  { id: 'quedada', t: 'Llegas tarde a la quedada', de: ['maquina', 'bar'], a: 'stradi', d: 'Con el café en la mano, vuelve a Stradi: ya están todos los coches aparcados.', m: [87, 105, 130], extra: { bar: 8 } }
+  { id: 'quedada', t: 'Llegas tarde a la quedada', de: ['maquina', 'bar'], a: 'stradi', d: 'Con el café en la mano, vuelve a Stradi: ya están todos los coches aparcados.', m: [87, 105, 130], extra: { bar: 8 } },
+  // aquí no cuenta el crono: `m` es el tanto por ciento del camino que puedes pasarte fuera de la distancia buena
+  { id: 'segueix', t: 'On va en Pico?', sigue: true, icono: 'ull', de: ['stradi'], a: 'maquina', d: 'Pico se ha ido de la quedada sin decir nada. Síguelo de lejos y descubre a dónde va.', o: 'Ni tan cerca que te vea ni tan lejos que se escape.', m: [10, 25, 45] }
 ]
 export const MEDALLAS = ['Oro', 'Plata', 'Bronce']
 export const origen = (m, k = 0) => m.de[min(k, m.de.length - 1)]
@@ -24,7 +26,8 @@ const DIB = {
   vaso: ['M18 22H46L42 57H22ZM15 14H49V20H15ZM20 8H44L46 13H18Z', ''],
   coche: ['M8 34C8 30 11 29 16 28L22 20C23 18 25 17 28 17H40C43 17 45 18 47 20L52 28C56 29 57 31 57 34V43H52A6 6 0 0 0 40 43H25A6 6 0 0 0 13 43H8ZM19 39A4.6 4.6 0 1 0 19 48.2A4.6 4.6 0 1 0 19 39ZM46 39A4.6 4.6 0 1 0 46 48.2A4.6 4.6 0 1 0 46 39Z', '']
 }
-export const icono = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${DIB[k][0]}" fill="currentColor"/><path d="${DIB[k][1]}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`
+DIB.ull = ['M32 16C46 16 56 26 61 33C56 40 46 50 32 50C18 50 8 40 3 33C8 26 18 16 32 16ZM32 22A11 11 0 1 0 32 44A11 11 0 1 0 32 22ZM32 27.5A5.5 5.5 0 1 1 32 38.5A5.5 5.5 0 1 1 32 27.5Z', '']
+export const icono = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${DIB[k][0]}" fill="currentColor" fill-rule="evenodd"/><path d="${DIB[k][1]}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`
 
 // Últimos metros hasta cada círculo, por donde no hay calle (x, z locales)
 const LLEGADA = {
@@ -61,6 +64,11 @@ export function salida(W, m, k) {
 }
 const lienzo = (w, h, f) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t }
 const QUIETO = 1.1
+// Chincheta con un icono dentro; se ve a través de lo que haya delante
+export function chincheta(k, color) {
+  const map = lienzo(256, 300, (c) => { c.fillStyle = '#14181b'; c.beginPath(); c.moveTo(128, 296); c.lineTo(96, 236); c.lineTo(160, 236); c.fill(); c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(128, 128, 108, 0, 7); c.fill(); c.translate(32, 30); c.scale(3, 3); c.fillStyle = c.strokeStyle = '#14181b'; c.fill(new Path2D(DIB[k][0])); c.lineWidth = 4; c.lineCap = 'round'; c.stroke(new Path2D(DIB[k][1])) })
+  const o = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.center.set(0.5, 0); o.renderOrder = 20; return o
+}
 // El encargo en marcha: círculo en el suelo, columna de luz e icono flotante
 export class Mision {
   constructor(scene, W, m, k) {
@@ -70,8 +78,7 @@ export class Mision {
     const top = min(W.terrain.roof(x, z, y + 1) - y - 0.1, 26), beam = new T.CylinderGeometry(r, r, top, 40, 1, true); beam.translate(x, y + top / 2, z)
     this.beam = new T.Mesh(beam, new T.MeshBasicMaterial({ color: col, map: lienzo(4, 128, (c) => { const f = c.createLinearGradient(0, 0, 0, 128); f.addColorStop(0, '#000'); f.addColorStop(1, '#888'); c.fillStyle = f; c.fillRect(0, 0, 4, 128) }), transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false, opacity: 0.5 })); this.beam.renderOrder = 7; g.add(this.beam)
     // el icono se ve también a través de los edificios: es lo que dice hacia dónde queda
-    const map = lienzo(256, 300, (c) => { c.fillStyle = '#14181b'; c.beginPath(); c.moveTo(128, 296); c.lineTo(96, 236); c.lineTo(160, 236); c.fill(); c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill(); c.fillStyle = this.s.color; c.beginPath(); c.arc(128, 128, 108, 0, 7); c.fill(); c.translate(32, 30); c.scale(3, 3); c.fillStyle = c.strokeStyle = '#14181b'; c.fill(new Path2D(DIB[this.s.icono][0])); c.lineWidth = 4; c.lineCap = 'round'; c.stroke(new Path2D(DIB[this.s.icono][1])) })
-    this.icon = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); this.icon.center.set(0.5, 0); this.icon.renderOrder = 20; g.add(this.icon); this.alto = min(2.15, top - 1.7); scene.add(g); this.guia(W.sitios[origen(m, k)])
+    this.icon = chincheta(this.s.icono, this.s.color); g.add(this.icon); this.alto = min(2.15, top - 1.7); scene.add(g); this.guia(W.sitios[origen(m, k)])
   }
   guia(p) { const { l, m } = this.r.desde(p.x, p.z); this.l = l; this.falta = m; let i = 1, d = 0; while (i < l.length - 1 && d < 28) { d += hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); i++ } this.hacia = l[i] || [this.q.x, this.q.z] }
   // devuelve true al cumplirse. `c`: coche; `cam`: cámara

@@ -55,6 +55,7 @@ void person(inout vec3 p,inout vec3 n){
   if(ps==1){float w=sd>0.?1.:.35;a=mix(a,-.8*w-.1,up);e=mix(e,-1.7*w,up);o=mix(o,-sd*.26*w,up);}
   if(ps==2){float w=.18*sin(ph*2.6+sd);a=mix(a,-2.75+w,up);e=mix(e,-.35+w,up);o=mix(o,sd*.28,up);}
   if(ps==4&&sd>0.){a=mix(a,-1.5+.5*sin(ph*2.),up);e=mix(e,-.1,up);}
+  if(ps==5){a=mix(a,-2.2,up);e=mix(e,-1.83,up);o=mix(o,-sd*.3,up);}
   float rest=sit*(1.-up*(ps==1?1.:0.));a=mix(a,-.3,rest);e=mix(e,-1.02,rest);o=mix(o,-sd*.1,rest);
   float sw=smoothstep(1.47,1.35,y0);rx(p,n,1.145,0.,e*smoothstep(1.225,1.075,y0));rx(p,n,1.4,0.,a*sw);rz(p,n,sx,1.4,o*sw);
  }else if(L>8.5){float c=cos(iB.x),s=sin(iB.x);p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z);n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z);rx(p,n,1.5,0.,.16*up*(ps==1?1.:0.)+.06*sit);}

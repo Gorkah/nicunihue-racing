@@ -52,6 +52,8 @@ export class CarAudio {
     const here = () => import('./juerga.js').then((m) => ids.forEach((id) => P[id] || save({ id, ch: m.PIEZAS[id](sr) }))).catch((e) => console.warn('Sin sonidos del modo:', e))
     try { const w = new Worker(new URL('./juerga.js', import.meta.url), { type: 'module' }); let n = 0; w.onmessage = (e) => { save(e.data); if (++n === ids.length) w.terminate() }; w.onerror = () => { w.terminate(); here() }; ids.forEach((id) => w.postMessage({ id, sr })) } catch { here() }
   }
+  // frases sueltas en mp3: se piden al entrar en la misión y luego suenan con shot()
+  frases(ids) { if (!this.ctx) return; const P = this.pieces ||= {}; for (const id of ids) if (!(id in P)) { P[id] = null; fetch(`assets/audio/${id}.mp3`).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() }).then((b) => this.ctx.decodeAudioData(b)).then((b) => { P[id] = b; const q = this.late; if (q?.id === id) { this.late = null; if (performance.now() - q.t < 900) this.shot(id, q.g, q.rate) } }).catch((e) => { delete P[id]; console.warn('Sin la frase', id, e) }) } }
   shot(id, g = 1, rate = 1) { const b = this.pieces?.[id]; if (!b || !this.ready) { this.late = { id, g, rate, t: performance.now() }; return false } const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const q = this.ctx.createGain(); q.gain.value = g; s.connect(q).connect(this.master); s.start(); return true }
   // música del modo: entra de golpe pasados `wait` segundos y se apaga al quitarlo. gas abre el filtro
   music(on, gas = 1, inside = false, wait = 0) {
