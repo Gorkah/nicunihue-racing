@@ -15,7 +15,7 @@ export const ACTOS = [
   { t: 'La nit del Moll d’Or', d: 'El muelle ha aparecido donde nadie miraba. Falta poner en marcha el Battle Bus y correr por el trofeo.' }
 ]
 export const CAPITULOS = [
-  { id: 'convocatoria', t: 'Convocatòria', quien: 'polikeo', hora: 0, d: 'Polikeo ha convocado quedada en Stradi. Llega desde las máquinas de la Cívica.',
+  { id: 'convocatoria', t: 'Convocatòria', quien: 'polikeo', hora: 0, d: 'Empieza por ti: llega a Stradi desde las máquinas de la Cívica.',
     m: ir('convocatoria', 'maquina', 'stradi', [87, 105, 130]),
     charla: [['polikeo', 'Convocatòria oficial: avui, quedada a Stradi.'], ['polikeo', 'Vull tothom. I quan dic tothom, vull dir tothom.'], ['polikeo', 'Tira cap allà, que el Major no espera.']],
     medio: ['polikeo', 'Vas bé de temps? Ho pregunto per tu, eh.'], fin: [['polikeo', 'Ja en tinc un. Ara, els altres.']], pista: 'Faltan casi todos: Tom, Nordi, Rami, Guixu, Briet, Vendrell, Roca y Lasus.' },
