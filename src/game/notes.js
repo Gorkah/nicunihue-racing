@@ -14,5 +14,7 @@ export class CoDriver {
   speak(t, urgent) { if (!this.on || !window.speechSynthesis || !this.voice) return; if (urgent || speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = this.voice; u.lang = this.voice.lang; u.rate = 1.32; u.volume = 0.95; speechSynthesis.speak(u) }
   // voz de Pico: solo si el dispositivo tiene una masculina en español; si no, bastan los subtítulos
   amigo(t, sigue) { if (!this.on || !window.speechSynthesis) return; const v = speechSynthesis.getVoices().filter((x) => x.lang.replace('_', '-') === 'es-ES' && /jorge|pablo|[aá]lvaro|enrique|diego|carlos/i.test(x.name))[0]; if (!v) return; if (!sigue) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = 1.12; u.pitch = 0.95; speechSynthesis.speak(u) }
+  // quien presenta en la radio: otra voz que la del copiloto, si la hay
+  locuta(t) { if (!this.on || !window.speechSynthesis || !this.voice) return; const v = speechSynthesis.getVoices().filter((x) => /^es/i.test(x.lang) && x.name !== this.voice.name && !/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|abuel)/i.test(x.name)), u = new SpeechSynthesisUtterance(t); u.voice = v.find((x) => x.lang.replace('_', '-') === 'es-ES') || v[0] || this.voice; u.lang = u.voice.lang; u.rate = 1.1; u.pitch = 1.05; u.volume = 0.8; speechSynthesis.speak(u) }
   stop() { window.speechSynthesis?.cancel() }
 }

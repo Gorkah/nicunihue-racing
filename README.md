@@ -31,6 +31,12 @@ En el campus, las vallas cierran las salidas ajenas a cada circuito. Se puede pa
 
 Día, Atardecer o Noche, en el menú y en las salas con amigos. De noche alumbran los faros de todos los coches, las farolas, las ventanas, los rotativos de la SPM y las llamas del escape. Las luces se suman en un pase aparte (`src/fx/noche.js`) con las 26 más cercanas, así que cuesta casi lo mismo que de día; solo los faros propios proyectan sombra. Derribar una farola la apaga.
 
+## Radio
+
+Seis emisoras inventadas (Stradi FM, Ràdio Cívica, Vila Nit, Biblio Lofi, Demonio FM y Rabassada Rock) y «Tu música», con archivos del propio aparato que se guardan en el navegador y no se envían a ningún sitio. Un toque en la M pasa a la siguiente; manteniéndola se abre la rueda y se elige con el ratón, su rueda o los números. La N cambia de canción. Con mando, cruceta izquierda y derecha; en el móvil, el botón Radio. Las emisoras siguen emitiendo aunque no se escuchen: al volver, la canción va por donde le toca.
+
+El dial está en `src/audio/dial.js`; el sintonizador, en `src/audio/radio.js`; la rueda, en `src/game/rueda.js`. La música es de Kevin MacLeod (incompetech.com), CC BY 4.0, salvo tres piezas propias de `tools/emisoras.js` y `src/audio/juerga.js`. `node tools/radio.mjs` prepara los archivos de `assets/radio` y la lista completa está en `credits.html`.
+
 ## Misiones
 
 En el campus hay tres encargos contrarreloj, por el camino que se quiera: de Stradi al bar de la Vila (subiendo las escaleras con el coche), de Stradi a las máquinas del paso cubierto que hay entre la Biblioteca de Ciències Socials y la cafetería, y de cualquiera de los dos de vuelta a la quedada de coches de Stradi. Se cumplen dejando el coche parado dentro del círculo. Cada salida guarda su mejor tiempo y su medalla en el navegador. Recolocarse suma 5 s y reparar, 20 s. La lógica está en `src/game/misiones.js`; los sitios, en `src/world/biblioteca.js`, `src/world/vila.js` y `src/world/quedada.js`.

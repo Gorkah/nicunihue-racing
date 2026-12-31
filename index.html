@@ -59,6 +59,8 @@
   <section><h3>Imagen y sonido</h3>
     <label>Gráficos<select id="gfx"><option value="0">Rápidos</option><option value="1">Altos</option><option value="2">Máximos</option></select></label>
     <label>Volumen<input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+    <div id="radioA"></div>
+    <label>Volumen de la radio<input type="range" id="volR" min="0" max="1" step="0.05" value="0.8"></label>
     <label>Copiloto que canta las curvas<input type="checkbox" id="codriver" checked></label>
   </section>
 </dialog>
@@ -98,6 +100,7 @@
   <div id="destino" hidden><span class="ico"></span><div><b></b><small></small></div><span class="fle" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3L35 36L20 28L5 36Z" fill="currentColor"/></svg></span></div>
   <button id="pz" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4.5v16H4zM11.5 2H16v16h-4.5z" fill="currentColor"/></svg><b>Pausa</b><kbd>P</kbd></button>
   <div id="place"></div>
+  <div id="sintonia" aria-live="polite"><b></b><span></span><small></small></div>
   <canvas id="map" width="300" height="300"></canvas>
   <div id="dash"><svg id="dmg" viewBox="0 0 60 110" aria-label="Daños"><path id="db" d="M14 14Q30 2 46 14L50 40V92Q30 106 10 92V40Z"/><rect x="2" y="16" width="9" height="20" rx="3"/><rect x="49" y="16" width="9" height="20" rx="3"/><rect x="2" y="74" width="9" height="20" rx="3"/><rect x="49" y="74" width="9" height="20" rx="3"/></svg><canvas id="rev-c" width="760" height="330"></canvas></div>
   <div id="cel" hidden role="alert"><svg viewBox="0 0 64 44" aria-hidden="true"><path d="M22 4h18M31 4v8M14 12h28l6 7h6v-5h6v22h-6v-6h-5l-7 8H24l-7-7h-5v7H6V16h6v6h2z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/></svg><div><b>Avería motor</b><span>Otra vez. Acuda al taller</span></div></div>
@@ -127,7 +130,7 @@
   <div id="stick" aria-hidden="true"><i></i><span>Desliza para girar</span></div>
   <div id="gears"><button data-a="down" aria-label="Bajar marcha">−</button><button data-a="up" aria-label="Subir marcha">+</button></div>
   <div id="pedals"><button data-p="hand" tabindex="-1">Freno<br>mano</button><button data-p="brake" tabindex="-1">Freno</button><button data-p="gas" tabindex="-1">Gas</button></div>
-  <div class="t"><button data-a="reset">Recolocar</button><button data-a="cam">Cámara</button></div>
+  <div class="t"><button data-a="reset">Recolocar</button><button data-a="cam">Cámara</button><button data-a="radio">Radio</button></div>
 </div>
 <dialog id="lobby" aria-labelledby="roomTitle">
   <button id="leaveRoom" aria-label="Salir de la sala">×</button>
@@ -145,7 +148,7 @@
 </dialog>
 <ol id="positions" class="puestos" hidden></ol>
 <dialog id="pause" aria-labelledby="pauseT"><header><h2 id="pauseT">Pausa</h2><p id="pinfo"></p></header><div class="two"><div class="col"><button data-d="go"><span>Seguir</span></button><button data-d="again">Empezar de nuevo</button><button data-d="fix">Reparar el coche (+20 s)</button><button id="pauseAjustes">Ajustes</button><button data-d="menu">Volver al garaje</button></div>
-  <ul id="teclasP" class="teclas"></ul></div></dialog>
+  <div><div id="radioP"></div><ul id="teclasP" class="teclas"></ul></div></div></dialog>
 <dialog id="end" aria-labelledby="et"><header><b id="ep" hidden></b><div><h2 id="et"></h2><p id="er"></p></div></header><ol id="results" class="puestos" hidden></ol><dl id="es"></dl><div class="col"><button data-d="again"><span>Repetir</span></button><button data-d="next">Siguiente circuito</button><button data-d="menu">Volver al garaje</button></div></dialog>
 <noscript>Este juego necesita JavaScript y WebGL 2.</noscript>
 <script>
@@ -158,6 +161,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=noche1" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=radio2" onerror="falla()"></script>
 </body>
 </html>

@@ -3,9 +3,9 @@
 const TAU = Math.PI * 2, { sin, exp, tanh, max, min, abs, floor, PI } = Math
 export const BPM = 156
 // Azar con semilla: siempre sale la misma pista
-const dado = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1
+export const dado = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1
 // Filtro de estado variable
-class Svf {
+export class Svf {
   constructor() { this.a = this.b = 0 }
   run(x, f, q, sr) { const g = Math.tan(PI * min(0.45, f / sr)), k = 1 / q, a1 = 1 / (1 + g * (g + k)), v3 = x - this.b, v1 = a1 * this.a + g * a1 * v3, v2 = this.b + g * v1; this.a = 2 * v1 - this.a; this.b = 2 * v2 - this.b; this.bp = v1 * k; this.hp = x - v1 * k - v2; return (this.lp = v2) }
 }
@@ -42,7 +42,7 @@ export function techno(sr = 44100) {
 }
 
 // Voz por formantes: [inicio, F1, F2, F3, voz, aire, tono]
-function voz(sr, dur, P, o = {}) {
+export function voz(sr, dur, P, o = {}) {
   const n = Math.round(dur * sr), out = new Float32Array(n), w = dado(o.seed || 11), F = Array.from({ length: 5 }, () => new Svf()); let p = 0, p2 = 0, jit = 0
   for (let i = 0; i < n; i++) {
     const t = i / sr; let k = 0; while (k < P.length - 2 && P[k + 1][0] <= t) k++; const A = P[k], B = P[k + 1], q = min(1, max(0, (t - A[0]) / (B[0] - A[0]))), s = q * q * (3 - 2 * q), v = (j) => A[j] + (B[j] - A[j]) * s, x = w()

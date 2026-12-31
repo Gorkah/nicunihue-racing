@@ -3,7 +3,7 @@ const STOP = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'], DRIVE
 export class Input {
   constructor() {
     this.k = {}; this.gas = this.brake = this.steer = this.hand = 0; this.on = {}; this.touch = { gas: 0, brake: 0, steer: 0, key: 0, hand: 0, auto: null }; this.pad = {}; this.arrow = 0
-    addEventListener('keydown', (e) => { if (e.target.closest?.('input,select')) return; if (STOP.includes(e.code) && !document.body.classList.contains('menu')) e.preventDefault(); if (!e.repeat) { this.k[e.code] = 1; if (DRIVE.includes(e.code)) this.hands(false); this.on.key?.(e.code, e) } }); addEventListener('keyup', (e) => (this.k[e.code] = 0)); addEventListener('blur', () => (this.k = {}))
+    addEventListener('keydown', (e) => { if (e.target.closest?.('input,select')) return; if (STOP.includes(e.code) && !document.body.classList.contains('menu')) e.preventDefault(); if (!e.repeat) { this.k[e.code] = 1; if (DRIVE.includes(e.code)) this.hands(false); this.on.key?.(e.code, e) } }); addEventListener('keyup', (e) => { this.k[e.code] = 0; this.on.up?.(e.code) }); addEventListener('blur', () => (this.k = {}))
   }
   // Con dedos o con teclado/mando: en un portátil o una tableta con teclado manda lo último que se ha tocado
   hands(on) { if (!!this.touch.active === on) return; this.touch.active = on; this.on.hands?.(on) }

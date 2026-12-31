@@ -41,23 +41,45 @@ function tatus(lado) {
     else { en(0.6, -0.105, 0.0135, 0.15, serpiente); en(0.86, -0.13, 0.013, -0.2, rosa); en(0.88, -0.05, 0.0105, 0, texto('Pico')); en(0.3, -0.11, 0.0125, 0.1, rayo); en(0.08, -0.12, 0.0125, 0, punal); aro(-0.193, 0.004); aro(-0.186, 0.0014); en(0.5, 0.05, 0.011, 0.4, estrella); en(0.58, 0.028, 0.006, 0.1, estrella) }
   }
 }
-const ojo = () => lienzo(4, 256, (g, w, h) => { for (let y = 0; y < h; y++) { const a = (1 - y / h) * PI, d = sin(min(a, PI / 2)) * 12.5; let c = [236, 228, 220]; if (d < 6.6) { const k = d / 6.5; c = d < 2.7 ? [8, 6, 6] : k > 0.9 ? [30, 18, 12] : [86 - 30 * k, 50 - 18 * k, 26 - 10 * k] } else if (d > 9) c = [226, 200, 190]; g.fillStyle = `rgb(${c.map((v) => v | 0)})`; g.fillRect(0, y, w, 1) } })
+const ojo = () => lienzo(512, 256, (g, w, h) => { // u da la vuelta a la pupila; v va del fondo al centro
+  const r = rng(5), fib = Array.from({ length: w }, () => r()), I = g.createImageData(w, h), D = I.data; for (let k = 0; k < 2; k++) for (let x = 0; x < w; x++) fib[x] = (fib[x] * 2 + fib[(x + 1) % w]) / 3
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = (1 - y / h) * PI, d = sin(min(a, PI / 2)) * 12.5, up = -sin((x / w) * 2 * PI) * min(1, d / 6), f = fib[x], q = floor(d * 3 + f * 9) % 2 * 0.06; let c
+    if (d < 2.5) c = [7, 5, 5]; else if (d < 6.7) { const k = (d - 2.5) / 4.2, b = (0.62 + 0.75 * f * (1 - k * 0.5) + q) * (k > 0.78 ? 1 - (k - 0.78) * 3.4 : 1) * (1 - 0.35 * max(0, up)); c = [104 * b, 62 * b, 32 * b]; if (d < 2.9) c = c.map((v) => v * 0.5) } else { const k = min(1, (d - 6.7) / 0.7), s = 1 - 0.30 * max(0, up) - 0.1 * max(0, d - 8) / 4, v = f > 0.62 && d > 8 ? 12 : 0; c = [40 + 184 * k, 28 + (180 - v) * k, 24 + (170 - v) * k].map((e) => e * s) }
+    const i = (y * w + x) * 4; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255
+  } g.putImageData(I, 0, 0)
+})
+// Poros, manchas suaves y luz que se cuela por la piel, calculados sobre la figura en reposo
+const poros = (m) => { m.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vQ;
+float hq(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float nq(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hq(i),hq(i+vec3(1,0,0)),f.x),mix(hq(i+vec3(0,1,0)),hq(i+vec3(1,1,0)),f.x),f.y),mix(mix(hq(i+vec3(0,0,1)),hq(i+vec3(1,0,1)),f.x),mix(hq(i+vec3(0,1,1)),hq(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float altura(vec3 p){return nq(p*950.)*.55+nq(p*2100.)*.35+nq(p*260.)*.5;}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\nfloat ma=nq(vQ*85.)*.6+nq(vQ*330.)*.4-.5;diffuseColor.rgb*=1.+ma*vec3(.10,.20,.22);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{float pz=max(length(dFdx(vQ)),length(dFdy(vQ))),fu=.00016*(1.-smoothstep(.0003,.0011,pz));if(fu>0.){float h0=altura(vQ);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=(altura(vQ+dFdx(vQ))-h0)*fu,hy=(altura(vQ+dFdy(vQ))-h0)*fu;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1);normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2));}}')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=.86+.3*nq(vQ*420.);')
+}; return m }
+
+// mechones: cuatro tiras de pelos finos que se afilan hacia la punta
+const mechones = () => lienzo(1024, 512, (g, W, H) => { const r = rng(7), w = W / 4; g.clearRect(0, 0, W, H); g.lineCap = 'round'; for (let c = 0; c < 4; c++) for (let i = 0; i < 150; i++) { const u = r(), b = abs(u - 0.5) * 2, x = c * w + w * (0.05 + 0.9 * u), l = H * (1 - 0.5 * b * b * r() - 0.16 * r()), e = c * w + w * (0.5 + (u - 0.5) * (0.35 + 0.45 * r())), k = 120 + r() * 135 | 0; g.strokeStyle = `rgb(${k},${k * 0.97 | 0},${k * 0.94 | 0})`; for (let j = 0; j < 7; j++) { const a = j / 7, d = (j + 1.08) / 7, X = (t) => x + (e - x) * t * t + sin(t * 5 + i) * 2.2, Y = (t) => t * l; g.lineWidth = (4.4 - 3.2 * d) * (0.7 + r() * 0.5); g.beginPath(); g.moveTo(X(a), Y(a)); g.lineTo(X(d), Y(d)); g.stroke() } } }, { wrapS: T.ClampToEdgeWrapping })
 
 export class Pico {
   static async crea(o) { return new Pico(await carga(), o) }
   constructor(buf, { sombra = true } = {}) {
     const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n
-    this.g = new T.Group(); this.fig = new T.Group(); this.moto = new T.Group(); this.casco = new T.Group(); this.g.add(this.fig, this.moto); this.moto.add(this.casco); this.usa = []
+    this.g = new T.Group(); this.fig = new T.Group(); this.moto = new T.Group(); this.casco = new T.Group(); this.g.add(this.fig, this.moto); this.moto.add(this.casco); this.usa = []; this.pelos = []
     const B = (this.b = {}), lista = []; H.huesos.forEach(([k, x, y, z, p], i) => { const b = (B[k] = new T.Bone()), q = p < 0 ? [0, 0, 0, 0] : H.huesos[p]; b.position.set(x - (p < 0 ? 0 : q[1]), y - (p < 0 ? 0 : q[2]), z - (p < 0 ? 0 : q[3])); b.p0 = b.position.clone(); lista.push(b); if (p >= 0) lista[p].add(b) })
     this.fig.add(lista[0]); this.fig.updateMatrixWorld(true); const esq = (this.esq = new T.Skeleton(lista))
     const S = (o) => new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1, ...o }), F = (o) => new T.MeshPhysicalMaterial({ vertexColors: true, ...o }), piel = (o) => F({ roughness: 0.52, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new T.Color(0.9, 0.35, 0.22), envMapIntensity: 1.5, emissive: new T.Color(0.030, 0.017, 0.011), ...o })
     const M = {
-      piel: piel({}), brazoI: piel({ map: lienzo(1024, 1024, tatus(1)) }), brazoD: piel({ map: lienzo(1024, 1024, tatus(0)) }), dientes: S({ roughness: 0.3 }), pelo: F({ roughness: 0.58, sheen: 0.6, sheenColor: new T.Color(0.25, 0.2, 0.18), sheenRoughness: 0.35 }), hilo: S({ roughness: 0.8 }), cuentas: S({ roughness: 0.25 }), reloj: S({ roughness: 0.3, metalness: 0.4 }),
+      piel: poros(piel({})), brazoI: poros(piel({ map: lienzo(1024, 1024, tatus(1)) })), brazoD: poros(piel({ map: lienzo(1024, 1024, tatus(0)) })), dientes: S({ roughness: 0.3 }), pelo: F({ roughness: 0.58, sheen: 0.6, sheenColor: new T.Color(0.25, 0.2, 0.18), sheenRoughness: 0.35 }), mecha: F({ roughness: 0.52, map: mechones(), alphaTest: 0.3, side: T.DoubleSide, envMapIntensity: 0.6, specularIntensity: 0.55 }), vello: S({ roughness: 0.7 }), hilo: S({ roughness: 0.8 }), cuentas: S({ roughness: 0.25 }), reloj: S({ roughness: 0.3, metalness: 0.4 }),
       ropa: S({ roughness: 0.92, map: lienzo(2048, 2048, dibujaSudadera) }), cordon: S({ roughness: 0.8 }), cadena: S({ roughness: 0.22, metalness: 1 }), oro: S({ roughness: 0.24, metalness: 1 }), pantalon: S({ roughness: 0.95, color: 0x2b2d32 }), zapas: S({ roughness: 0.55 }),
       casco: F({ roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0.2, map: lienzo(256, 256, (g) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.fillStyle = (i + j) % 4 < 2 ? '#fff' : '#8d9298'; g.fillRect(i * 16, j * 16, 16, 16) } }) }), visor: F({ roughness: 0.05, clearcoat: 1, metalness: 0.6 }), pegatina: S({ roughness: 0.4, side: T.DoubleSide }),
       rojo: F({ roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04, metalness: 0.15 }), negro: S({ roughness: 0.75 }), motor: S({ roughness: 0.42, metalness: 0.75 }), goma: S({ roughness: 0.85 }), llanta: S({ roughness: 0.3, metalness: 0.9 }), metal: S({ roughness: 0.25, metalness: 1 }), cristal: F({ roughness: 0.04, transparent: true, opacity: 0.55, clearcoat: 1 }), luz: new T.MeshBasicMaterial({ color: new T.Color(3, 3.2, 3.6) }), freno: new T.MeshBasicMaterial({ color: new T.Color(2.4, 0.1, 0.06) })
     }
-    M.casco.map.wrapT = T.RepeatWrapping; M.casco.map.repeat.set(9, 9); const cuerpo = new Set(['piel', 'brazoI', 'brazoD', 'dientes', 'pelo', 'hilo', 'cuentas', 'reloj', 'ropa', 'cordon', 'cadena', 'pantalon', 'zapas'])
+    M.casco.map.wrapT = T.RepeatWrapping; M.casco.map.repeat.set(9, 9); const cuerpo = new Set(['piel', 'brazoI', 'brazoD', 'dientes', 'pelo', 'mecha', 'vello', 'hilo', 'cuentas', 'reloj', 'ropa', 'cordon', 'cadena', 'pantalon', 'zapas'])
     for (const [k, nv, ni, off, big, mo] of H.partes) {
       let q = base + off; const g = new T.BufferGeometry(), at = (N, C, s, l, nm, no) => { g.setAttribute(nm, new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new C(buf, q, nv * s), s), l, 0, no)); q += nv * s * C.BYTES_PER_ELEMENT }
       { const p = new Int16Array(buf, q, nv * 4), f = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let e = 0; e < 3; e++) f[i * 3 + e] = p[i * 4 + e] / 14000; g.setAttribute('position', new T.BufferAttribute(f, 3)); q += nv * 8 } at(4, Int8Array, 4, 3, 'normal', true)
@@ -65,7 +87,7 @@ export class Pico {
       { const p = new Uint16Array(buf, q, nv * 2), f = new Float32Array(nv * 2); for (let i = 0; i < f.length; i++) f[i] = p[i] / 16384; g.setAttribute('uv', new T.BufferAttribute(f, 2)); q += nv * 4 }
       g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(buf, q, nv * 4), 4)); q += nv * 4; g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(buf, q, nv * 4), 4, true)); q += nv * 4
       g.setIndex(new T.BufferAttribute(new (big ? Uint32Array : Uint16Array)(buf, q, ni), 1)); const fig = mo === undefined ? cuerpo.has(k) : !mo
-      let m; if (fig) { if (k === 'piel') this.gestos(g, H); m = new T.SkinnedMesh(g, M[k]); m.bind(esq, new T.Matrix4()); m.frustumCulled = false; this.fig.add(m); if (k === 'piel') this.cara = m } else { m = new T.Mesh(g, M[k]); (k === 'casco' || k === 'pegatina' || (k === 'visor' && !this.casco.userData.v) ? this.casco : this.moto).add(m) }
+      let m; if (fig) { if (k === 'piel' || k === 'vello') this.gestos(g, H); m = new T.SkinnedMesh(g, M[k]); m.bind(esq, new T.Matrix4()); m.frustumCulled = false; this.fig.add(m); if (k === 'piel') this.cara = m; if (k === 'vello') this.pelos.push(m) } else { m = new T.Mesh(g, M[k]); (k === 'casco' || k === 'pegatina' || (k === 'visor' && !this.casco.userData.v) ? this.casco : this.moto).add(m) }
       if (k === 'visor') this.casco.userData.v = 1; m.castShadow = sombra && k !== 'cristal'; m.receiveShadow = true; this.usa.push(g)
     }
     this.usa.push(...Object.values(M))
@@ -78,7 +100,7 @@ export class Pico {
   // sonrisa y cejas: desplazamientos calculados sobre la malla de la cara
   gestos(g, H) {
     const p = g.attributes.position, a = new Float32Array(p.count * 3), b = new Float32Array(p.count * 3), Y = H.ojo[1] - 0.0725, E = H.ojo[1]
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = Math.sign(x), X = abs(x), k = Math.exp(-(((X - 0.0275) / 0.013) ** 2) - ((y - Y) / 0.014) ** 2) * (z > 0.03), m = Math.exp(-(((X - 0.044) / 0.016) ** 2) - ((y - Y - 0.028) / 0.018) ** 2) * (z > 0.02), c = Math.exp(-(((X - 0.03) / 0.022) ** 2) - ((y - E - 0.02) / 0.012) ** 2) * (z > 0.03); a[i * 3] = s * k * 0.0052; a[i * 3 + 1] = k * 0.0058 + m * 0.0024; a[i * 3 + 2] = -k * 0.0035 + m * 0.0028; b[i * 3 + 1] = c * 0.005 }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = Math.sign(x), X = abs(x), k = Math.exp(-(((X - 0.0275) / 0.013) ** 2) - ((y - Y) / 0.014) ** 2) * (z > 0.03), m = Math.exp(-(((X - 0.044) / 0.016) ** 2) - ((y - Y - 0.028) / 0.018) ** 2) * (z > 0.02), c = Math.exp(-(((X - 0.03) / 0.022) ** 2) - ((y - E - 0.02) / 0.012) ** 2) * (z > 0.03); a[i * 3] = s * k * 0.0052; a[i * 3 + 1] = k * 0.0058 + m * 0.0024; a[i * 3 + 2] = -k * 0.0035 + m * 0.0028; b[i * 3 + 1] = c * 0.0034 }
     g.morphAttributes.position = [new T.BufferAttribute(a, 3), new T.BufferAttribute(b, 3)]; g.morphTargetsRelative = true
   }
   update(dt) {
@@ -88,9 +110,9 @@ export class Pico {
     const s = this.habla, br = sin(t * 1.5) * 0.012; for (const h in base) { let [x, y, z] = [v[h + 0], v[h + 1], v[h + 2]]; if (h === 'pecho') x += br; if (h === 'cabeza') { x += s * 0.05 * sin(t * 7.3) + 0.02 * sin(t * 0.9); y += 0.05 * sin(t * 0.63) + s * 0.05 * sin(t * 3.1); z += 0.03 * sin(t * 0.5 + 1) + s * 0.03 * sin(t * 4.3) } B[h].rotation.set(x, y, z, 'YXZ') }
     B.cabeza.scale.setScalar(1.09); B.cadera.position.set(B.cadera.p0.x + v.cadera2 * -0.35 + 0.004 * sin(t * 0.8), B.cadera.p0.y - 0.012 - abs(v.cadera2) * 0.05, B.cadera.p0.z)
     // boca: la malla nace entreabierta; el hueso la cierra y la abre con las sílabas
-    const sil = s * max(0, 0.45 + 0.55 * sin(t * 21) * sin(t * 8.7 + 1)) * (0.6 + 0.4 * sin(t * 5.1)), risa = this.risa; B.boca.rotation.x = -0.062 + sil * 0.17 + risa * 0.02; this.cara.morphTargetInfluences[0] += (risa * (1 - sil * 0.4) - this.cara.morphTargetInfluences[0]) * k; this.cara.morphTargetInfluences[1] += ((s ? 0.4 + 0.5 * sin(t * 2.3) : 0.1) - this.cara.morphTargetInfluences[1]) * k
+    const sil = s * max(0, 0.45 + 0.55 * sin(t * 21) * sin(t * 8.7 + 1)) * (0.6 + 0.4 * sin(t * 5.1)), risa = max(this.risa, 0.2); B.boca.rotation.x = -0.062 + sil * 0.17 + risa * 0.02; this.cara.morphTargetInfluences[0] += (risa * (1 - sil * 0.4) - this.cara.morphTargetInfluences[0]) * k; this.cara.morphTargetInfluences[1] += ((s ? 0.3 + 0.4 * sin(t * 2.3) : 0) - this.cara.morphTargetInfluences[1]) * k; for (const m of this.pelos) for (let i = 0; i < 2; i++) m.morphTargetInfluences[i] = this.cara.morphTargetInfluences[i]
     // mirada y parpadeo
-    const c = t % 3.7, pa = c < 0.16 ? sin((c / 0.16) * PI) : 0; for (const o of this.tapas) o.rotation.x = -0.36 + pa * 0.66 + risa * 0.08; const q = B.cabeza.worldToLocal(_v.copy(this.mira)), ay = max(-0.45, min(0.45, Math.atan2(q.x, q.z))), ax = max(-0.3, min(0.3, -Math.atan2(q.y - 0.08, Math.hypot(q.x, q.z)))); for (const o of this.ojos) o.rotation.set(ax, ay, 0)
+    const c = t % 3.7, pa = c < 0.16 ? sin((c / 0.16) * PI) : 0; for (const o of this.tapas) o.rotation.x = -0.26 + pa * 0.6 + risa * 0.08; const q = B.cabeza.worldToLocal(_v.copy(this.mira)), ay = max(-0.45, min(0.45, Math.atan2(q.x, q.z))), ax = max(-0.3, min(0.3, -Math.atan2(q.y - 0.08, Math.hypot(q.x, q.z)))); for (const o of this.ojos) o.rotation.set(ax, ay, 0)
   }
   dispose() { this.g.removeFromParent(); this.esq.dispose(); for (const o of this.usa) { o.map?.dispose(); o.dispose() } }
 }

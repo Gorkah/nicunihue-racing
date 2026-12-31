@@ -243,3 +243,22 @@ html.t #destino .ico{width:36px;height:36px}html.t #destino .ico svg{width:27px;
 #cineS{position:absolute;right:max(var(--e),var(--safe-r,0px));bottom:var(--e);pointer-events:auto;touch-action:none;font-size:15px;white-space:nowrap;background:var(--pan)}
 html.t #cineS kbd{display:none}body.cine #hud,body.cine #pads{visibility:hidden}
 @media(orientation:portrait){#cineT{max-width:100%;font-size:19px}#cineS{bottom:auto;top:var(--e)}#cine{border-block-width:13vh}#cineNegro{inset:-13vh 0}}
+/* radio */
+.rad{display:flex;align-items:center;gap:6px}.rad>span{flex:1;font-weight:700}.rad button{min-width:44px;min-height:44px;padding:0;font-size:26px;line-height:1;border-radius:4px}.rad output{width:190px;text-align:center;line-height:1.15}.rad output b{display:block;font-size:18px;font-weight:900;font-style:italic}.rad output small{display:block;font-size:14px;color:#d3d8da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mia{position:relative;cursor:pointer}.mia[hidden]{display:none!important}.mia input{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;font-size:0}.mia b{pointer-events:none;background:#283035;border-radius:4px;padding:11px 16px;font-size:16px;margin-left:auto}.mia:focus-within b{outline:3px solid var(--km);outline-offset:2px}
+.rad.otra{justify-content:flex-end}.rad.otra[hidden]{display:none}.rad.otra button{width:290px;font-size:16px;margin-top:6px}#ajustes .rad.otra{border:0;min-height:0;padding-bottom:10px}
+/* Qué suena */
+#sintonia{position:absolute;left:calc(clamp(8px,1.6vw,24px) + clamp(120px,13vw,190px) + 16px);bottom:calc(clamp(8px,1.6vw,24px) + 14px);max-width:min(300px,26vw);line-height:1.2;opacity:0;transform:translateX(-10px);transition:opacity .3s,transform .3s}#sintonia.on{opacity:1;transform:none}
+#sintonia>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sintonia b{font-size:16px;font-weight:900;font-style:italic;color:var(--km)}#sintonia span{font-size:20px;font-weight:800}#sintonia small{font-size:15px;font-weight:600}
+/* La rueda de emisoras */
+#rueda{position:fixed;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,#0a0c0d99 0,#0a0c0d55 34%,#0a0c0d00 62%)}#rueda[hidden]{display:none}
+#rueda .disco{position:relative;width:min(92vmin,470px);aspect-ratio:1;animation:abre .16s ease-out}@keyframes abre{from{transform:scale(.92);opacity:0}}
+#rueda svg{position:absolute;inset:0;width:100%;height:100%}#rueda .gajo{pointer-events:auto;cursor:pointer}#rueda .fondo{fill:var(--pan)}#rueda .dib{fill:none;stroke:var(--paper);stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}#rueda text{fill:var(--paper);font-size:6.4px;font-weight:800;font-style:italic;text-anchor:middle}
+#rueda .on .fondo{fill:var(--km)}#rueda .on .dib{stroke:var(--ink)}#rueda .on text{fill:var(--ink)}
+#rueda .centro{position:absolute;inset:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;line-height:1.15;text-shadow:0 1px 4px #000,0 0 14px #000}#rueda .centro small{font-size:17px;font-weight:700}#rueda .centro b{font-size:clamp(20px,5.6vmin,29px);font-weight:900;font-style:italic;color:var(--km)}#rueda .centro p{margin:0 0 7px;font-size:clamp(14px,3.8vmin,17px);font-weight:600;text-wrap:balance}
+#rueda .centro button{pointer-events:auto;min-height:44px;padding:0 14px;font-size:15px;text-shadow:none}#rueda .centro button[hidden]{display:none}#rueda kbd{margin-left:8px}html.t #rueda kbd{display:none}
+html.t #sintonia{left:calc(var(--e) + clamp(72px,11vw,104px) + 12px);bottom:auto;top:104px;max-width:min(168px,40vw)}html.t #sintonia b{font-size:14px}html.t #sintonia span{font-size:16px}html.t #sintonia small{font-size:13px}html.t .corre #sintonia,html.t.online #sintonia{top:158px}
+@media(max-height:420px){html.t #sintonia{top:86px}}@media(max-aspect-ratio:1/1){html.t #sintonia{top:118px;left:calc(var(--e) + 114px);max-width:calc(100vw - var(--e)*2 - 222px)}}
+@media(prefers-reduced-motion:reduce){#rueda .disco{animation:none}}
+#ajustes .rad{min-height:56px;border-top:1px solid var(--line);font-size:17px;font-weight:600}#radioP{margin-bottom:16px}#radioP .mia{display:flex;margin-top:6px}
+/* YouTube pide un reproductor a la vista de 200 px como mínimo y sin nada encima */
