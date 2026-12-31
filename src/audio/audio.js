@@ -55,6 +55,9 @@ export class CarAudio {
   // frases sueltas en mp3: se piden al entrar en la misión y luego suenan con shot()
   frases(ids) { if (!this.ctx) return; const P = this.pieces ||= {}; for (const id of ids) if (!(id in P)) { P[id] = null; fetch(`assets/audio/${id}.mp3`).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer() }).then((b) => this.ctx.decodeAudioData(b)).then((b) => { P[id] = b; const q = this.late; if (q?.id === id) { this.late = null; if (performance.now() - q.t < 900) this.shot(id, q.g, q.rate) } }).catch((e) => { delete P[id]; console.warn('Sin la frase', id, e) }) } }
   shot(id, g = 1, rate = 1) { const b = this.pieces?.[id]; if (!b || !this.ready) { this.late = { id, g, rate, t: performance.now() }; return false } const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const q = this.ctx.createGain(); q.gain.value = g; s.connect(q).connect(this.master); s.start(); return true }
+  // la voz de alguien: una cada vez, la nueva corta a la anterior
+  voz(id, g = 1.5, n = 0) { this.calla(); const b = this.pieces?.[id]; if (!b || !this.ready) { if (n < 12) this.espera = setTimeout(() => this.voz(id, g, n + 1), 120); return false } const s = this.ctx.createBufferSource(), q = this.ctx.createGain(); s.buffer = b; q.gain.value = g; s.connect(q).connect(this.master); s.start(); this.boca = { s, q }; s.onended = () => { if (this.boca?.s === s) this.boca = null }; return true }
+  calla() { clearTimeout(this.espera); const b = this.boca; if (!b) return; this.boca = null; const t = this.ctx.currentTime; b.q.gain.setTargetAtTime(0, t, 0.03); b.s.stop(t + 0.15) }
   // música del modo: entra de golpe pasados `wait` segundos y se apaga al quitarlo. gas abre el filtro
   music(on, gas = 1, inside = false, wait = 0) {
     if (!this.ready) return; const c = this.ctx, t = c.currentTime

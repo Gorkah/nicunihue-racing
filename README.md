@@ -46,6 +46,8 @@ Antes de cada encargo, Pico propone el plan en una escena de unos diez segundos 
 
 El cuarto, «On va en Pico?», es distinto: Pico coge su Focus en plena quedada, se va sin decir nada y hay que seguirlo hasta descubrir a dónde va (unas veces al bar de la Vila y otras a las máquinas). A menos de 14 m acaba viéndote y a más de 170 se escapa. Puntúa el tanto por ciento del camino que pasas entre 14 y 85 m: oro desde el 90 %, plata desde el 75 % y bronce desde el 55 %. El Focus va guiado por la ruta, frena en las curvas, respeta y adelanta al tráfico y se para una vez por sorpresa. Está en `src/game/segueix.js` y la escena de entrada en `src/game/huida.js`; Polikeo se esculpe con `python tools/polikeo.py`, que escribe `assets/polikeo.bin`, y sus frases en catalán son los `assets/audio/poli-*.mp3`. `tools/prueba-segueix.js` lo sigue solo, para probar.
 
+En la historia, las frases de Pico y Polikeo también suenan: voz sintética hecha a partir de audios suyos y con su permiso (`src/game/veus.js`, ficheros `assets/audio/veu-*.mp3`). Los demás hablan solo con texto; nadie recibe voz sin dar antes su sí, y `tools/test-veus.mjs` lo comprueba.
+
 En contrarreloj y explorando circulan coches y autobuses que cambian en cada salida; se quitan con Tráfico en el menú, y las marcas con y sin tráfico se guardan aparte. En los tramos de montaña hay público en las curvas cerradas, en la salida y en la meta. En Tibidabo i Vallvidrera pasa además el tren de los FGC, con parada en Baixador de Vallvidrera y en les Planes.
 
 El cambio entre mapas recarga la página para liberar los recursos de la escena anterior. Datos y elaboración: [campus de la UAB](tools/uab-data.md) y [carreteras de Collserola](tools/collserola-data.md).

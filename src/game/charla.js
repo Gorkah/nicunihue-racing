@@ -3,8 +3,9 @@ import * as T from '../../lib/three.module.js'
 import { Pico } from './pico.js'
 import { Cine } from './cine.js'
 import { GENTE, cara } from './personajes.js'
+import { VEUS } from './veus.js'
 const { min, max, hypot, sin, cos, atan2, PI } = Math, $ = (i) => document.getElementById(i)
-const dura = (t) => 1.25 + t.length * 0.055, FIG = new Set(['polikeo', 'pico']), GESTO = { polikeo: ['cafe', 'flipa', 'tira'], pico: ['buah', 'cuenta', 'vamos'] }, hechas = {}
+const dura = (t) => max(1.25 + t.length * 0.055, (VEUS[t]?.[1] || 0) + 0.55), FIG = new Set(['polikeo', 'pico']), GESTO = { polikeo: ['cafe', 'flipa', 'tira'], pico: ['buah', 'cuenta', 'vamos'] }, hechas = {}
 let fig = null
 export class Charla {
   // frases: [quién, texto]; de(quién): { p, yaw, dim } de su coche, si está en pista; aviso(n): empieza la frase n
