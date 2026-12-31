@@ -123,6 +123,6 @@ El Gran Circuit · UAB + Alba ocupa el índice 29, enlaza La Integral con el Par
 
 La distribución del aparcamiento sale de las páginas de la UAB sobre [cómo aparcar en la Plaça Cívica](https://www.uab.cat/web/means-of-transport/accessibility/how-to-park-in-the-placa-civica-1345796337471.html) y de las fotos del autor. El vuelo del edificio, los acabados, los rótulos y toda la quedada de Stradi son aproximados o inventados.
 
-`tools/prueba-misiones.js` recorre las misiones con la física real desde localhost; de ahí salen los tiempos de las medallas. `node --test tools/test-misiones.mjs` comprueba los datos.
+`tools/prueba-misiones.js` y `tools/prueba-historia.js` recorren los encargos de la historia con la física real desde localhost; de ahí salen los tiempos de las medallas. `node --test tools/test-misiones.mjs` comprueba los datos.
 
 Biblioteca de Ciències Socials y cafetería: el mapa municipal las trae como un anillo alto con un patio. Aquí son un pabellón bajo de hormigón (`bib` en `nivells.json`, marco del porche de la avenida), como en la foto aérea, con dos cajas de vidrio y un paso cubierto en medio donde están las máquinas. Se llega en coche por dos rampas suaves que siguen los caminos existentes. Interpretado a partir de una foto de calle de 2017 y de la foto aérea: medidas interiores, número de máquinas, jardinera, caseta y tienda son aproximados.

@@ -3,9 +3,9 @@ import { NIVELES } from './carrera.js'
 import { PODERES } from './poderes.js'
 import { puesto } from './puestos.js'
 import { fmt } from './hud.js?v=3'
-import { MISIONES, MEDALLAS, SITIOS, clave, icono, medalla, origen, tiempos } from './misiones.js'
+import { SITIOS } from './misiones.js'
 import { GARAJE } from '../cars/garaje.js'
-import { CAPITULOS, GUARDA, NOTA, abierto, reglas, toca } from './historia.js'
+import { ACTOS, CAPITULOS, GUARDA, NOTA, abierto, acto, reglas, toca } from './historia.js'
 import { GENTE, cara } from './personajes.js'
 export { GARAJE }
 const $ = (id) => document.getElementById(id), num = (v, d = 1) => v.toFixed(d).replace('.', ',')
@@ -13,7 +13,6 @@ export const MODOS = {
   historia: { t: 'Historia', d: '', go: 'Empezar' },
   carrera: { t: 'Carrera', d: 'Sales el último. Adelanta a tres de los nuestros, cada uno con su coche, y llega primero a la meta.', go: 'Correr' },
   crono: { t: 'Contrarreloj', d: 'Solo tú y el reloj. Llega a la meta y baja tu mejor tiempo.', go: 'Salir a pista' },
-  mision: { t: 'Misiones', d: 'Encargos por el campus, por el camino que quieras.', go: 'Empezar' },
   libre: { t: 'Explorar', d: 'Sin rivales, reloj ni meta. Conduce por donde quieras del campus y del Parc de l’Alba.', go: 'Explorar' },
   online: { t: 'Con amigos', d: 'Crea una sala, pasa el enlace y corred juntos. Hasta 10 pilotos con el mismo coche.', go: 'Crear sala' }
 }
@@ -56,14 +55,13 @@ export function crearMenu(ctx) {
   // mejor puesto conseguido en cada nivel: { nivel: puesto }
   const logro = (i) => { const p = store.get('p.' + i, {}); for (let n = NIVELES.length - 1; n >= 0; n--) if (p[n] === 1) return 'Ganado en ' + NIVELES[n][0].toLowerCase(); const b = Math.min(...Object.values(p)); return b < 9 ? 'Mejor puesto: ' + puesto(b) : '' }
   const varios = () => opt.modo === 'carrera' || opt.modo === 'online'
-  const enc = () => opt.modo === 'mision' && MISIONES[opt.mision], cap = () => opt.modo === 'historia' && (CAPITULOS[opt.cap] || CAPITULOS[0]), hechos = () => store.get('hist', {})
+  const cap = () => opt.modo === 'historia' && (CAPITULOS[opt.cap] || CAPITULOS[0]), hechos = () => store.get('hist', {})
   const SEG = [
-    { k: 'desde', t: () => 'Sales de', o: () => enc().de.map((d, i) => [i, d === 'bar' ? 'La Vila' : 'La máquina']), si: () => enc()?.de?.length > 1 },
-    { k: 'dir', si: () => opt.modo !== 'mision' && !cap(), t: () => (opt.modo === 'libre' ? 'Salida' : 'Sentido'), o: () => [[1, sense(opt.stage)[0]], [-1, sense(opt.stage)[1]]] },
+    { k: 'dir', si: () => !cap(), t: () => (opt.modo === 'libre' ? 'Salida' : 'Sentido'), o: () => [[1, sense(opt.stage)[0]], [-1, sense(opt.stage)[1]]] },
     { k: 'nivel', t: () => 'Rivales', o: () => NIVELES.map((n, i) => [i, n[0]]), si: () => opt.modo === 'carrera' || !!cap()?.duelo },
     { k: 'poder', t: () => 'Poderes', o: () => [[1, 'Sí'], [0, 'No']], si: varios },
-    { k: 'spm', t: () => 'SPM', o: () => [[1, 'Sí'], [0, 'No']], si: () => (varios() || enc()) && mapOf(opt.stage) === 'uab' },
-    { k: 'traffic', t: () => 'Tráfico', o: () => [[1, 'Sí'], [0, 'No']], si: () => ['crono', 'libre', 'mision'].includes(opt.modo) },
+    { k: 'spm', t: () => 'SPM', o: () => [[1, 'Sí'], [0, 'No']], si: () => varios() && mapOf(opt.stage) === 'uab' },
+    { k: 'traffic', t: () => 'Tráfico', o: () => [[1, 'Sí'], [0, 'No']], si: () => ['crono', 'libre'].includes(opt.modo) },
     { k: 'hora', si: () => !cap(), t: () => 'Luz', o: () => [[0, 'Día'], [1, 'Atardecer'], [2, 'Noche']] },
     { k: 'wet', si: () => !cap(), t: () => 'Asfalto', o: () => [[0, 'Seco'], [1, 'Mojado']] }
   ]
@@ -78,49 +76,43 @@ export function crearMenu(ctx) {
     if (m === opt.modo) return
     if (m === 'historia') { opt.antes = Object.fromEntries(GUARDA.map((k) => [k, opt[k]])); opt.modo = m; return capitulo(CAPITULOS[opt.cap] && abierto(opt.cap, hechos()) ? opt.cap : toca(hechos())) }
     // al salir de la historia vuelven tus ajustes de luz, circuito y demás
-    if (cap()) { const { stage: s, ...q } = opt.antes || {}; Object.assign(opt, q); delete opt.antes; opt.modo = m; ctx.cambia('hora'); const L = m === 'libre' || m === 'mision', i = STAGES[s] ? s : 23; if (L && i !== libre) opt.ult = i; return ctx.elegir(L ? libre : i === libre ? (STAGES[opt.ult] && opt.ult !== libre ? opt.ult : 23) : i) }
+    if (cap()) { const { stage: s, ...q } = opt.antes || {}; Object.assign(opt, q); delete opt.antes; opt.modo = m; ctx.suyo(); ctx.cambia('hora'); const L = m === 'libre', i = STAGES[s] ? s : 23; if (L && i !== libre) opt.ult = i; return ctx.elegir(L ? libre : i === libre ? (STAGES[opt.ult] && opt.ult !== libre ? opt.ult : 23) : i) }
     const was = opt.stage === libre; opt.modo = m
-    if (m === 'libre' || m === 'mision') { if (!was) { opt.ult = opt.stage; return ctx.elegir(libre) } } else if (was) return ctx.elegir(STAGES[opt.ult] && opt.ult !== libre ? opt.ult : 23)
+    if (m === 'libre') { if (!was) { opt.ult = opt.stage; return ctx.elegir(libre) } } else if (was) return ctx.elegir(STAGES[opt.ult] && opt.ult !== libre ? opt.ult : 23)
     ctx.cambia('modo'); pinta()
   }
   // la historia: cada capítulo pone su circuito, su luz y sus reglas
   function capitulo(i) { const c = CAPITULOS[i]; opt.cap = i; Object.assign(opt, reglas(c)); ctx.capitulo(c) }
   function pinta() {
     const i = opt.stage, m = MODOS[opt.modo], free = i === libre
-    $('setup').classList.toggle('hist', !!cap()); for (const b of $('cars').children) b.disabled = cap()?.sin === b.dataset.id
+    $('setup').classList.toggle('hist', !!cap()); for (const b of $('cars').children) { const c = cap(); b.disabled = !!c && (c.sin === b.dataset.id || (!!c.coche && c.coche !== b.dataset.id)) }
     for (const b of $('modos').querySelectorAll('[data-modo]')) b.setAttribute('aria-checked', b.dataset.modo === opt.modo)
     $('objetivo').textContent = m.d; $('circuito').disabled = opt.modo === 'libre'
-    $('circuito').hidden = !!enc() || !!cap(); $('misiones').hidden = !enc() && !cap(); if (enc()) encargos(); if (cap()) capitulos()
+    $('circuito').hidden = !!cap(); $('misiones').hidden = !cap(); if (cap()) capitulos()
     $('circuito').innerHTML = `${free ? calles(W) : silueta(tramos[i].d, opt.dir < 0, tramos[i].vuelta)}<span><b>${nombre(i)}</b><i>${free ? 'Calles abiertas' : zona(i) === nombre(i) ? tipo(i) : zona(i)}</i>${free ? '' : `<i>${ficha(i)}</i><i>${desnivel(i)}</i>`}</span>${opt.modo === 'libre' ? '' : '<em>Cambiar</em>'}`
     opciones()
-    if (enc()) { const k = +opt.desde, b = store.get(clave(enc(), k)); $('startT').textContent = m.go; $('startS').textContent = enc().sigue ? (b ? `A batir: ${100 - b.t} % a buena distancia` : 'Sales de Stradi, detrás de Pico') : b ? 'A batir: ' + fmt(b.t) : `De ${SITIOS[origen(enc(), k)].de} a ${SITIOS[enc().a].a}`.replace(/ a el /, ' al '); $('best').textContent = tiempos(enc(), k).map((t, i) => `${MEDALLAS[i]} ${enc().sigue ? 100 - t + ' %' : fmt(t).replace(/,\d$/, '')}`).join(' · '); return coche() }
-    if (cap()) { const c = cap(), h = hechos(), v = h[c.id]; $('startT').textContent = v === undefined ? m.go : 'Repetir'; $('startS').textContent = c.duelo ? `${nombre(c.stage)} · ${num(km(c.stage))} km` : `De ${SITIOS[c.m.de[0]].de} a ${c.m.sigue ? 'donde vaya Pico' : c.m.recoge ? 'por Tom, y a la Vila' : SITIOS[c.m.a].a}`; $('best').textContent = `${Object.keys(h).length} de ${CAPITULOS.length} capítulos`; return coche() }
+    if (cap()) { const c = cap(), h = hechos(), v = h[c.id]; $('startT').textContent = v === undefined ? m.go : 'Repetir'; $('startS').textContent = c.duelo ? `${nombre(c.stage)} · ${num(km(c.stage))} km` : tarea(c.m); $('best').textContent = `${Object.keys(h).length} de ${CAPITULOS.length} capítulos`; return coche() }
     const b = ctx.marca(), top = ctx.record(), crono = opt.modo === 'crono'
     $('startT').textContent = m.go; $('startS').textContent = opt.modo === 'carrera' ? `4 coches · ${num(km(i))} km` : crono ? (b ? 'A batir: ' + fmt(b.t) : 'Marca tu primer tiempo') : opt.modo === 'online' ? (free ? 'Paseo libre, sin meta' : `${num(km(i))} km`) : 'Sin reloj'
     $('best').textContent = opt.modo === 'carrera' ? logro(i) || 'Aún no has corrido aquí' : crono && top ? `Récord del circuito: ${fmt(top.t)} con ${GARAJE[top.c.id][0]}` : ''
     coche()
   }
-  // las misiones, con la mejor marca y la medalla de cada una
-  function encargos() {
-    $('misiones').replaceChildren(...MISIONES.map((m, i) => {
-      const b = document.createElement('button'), ks = m.de.map((_, k) => k), l = ks.map((k) => [store.get(clave(m, k))?.t, k]).filter((q) => q[0] > 0 || (m.sigue && q[0] === 0)), v = l.length ? Math.min(...l.map(([t, k]) => medalla(m, k, t)).map((q) => (q < 0 ? 9 : q))) : 9, now = store.get(clave(m, +opt.desde))?.t ?? l[0]?.[0]
-      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === opt.mision); b.innerHTML = `${icono(m.icono || SITIOS[m.a].icono)}<span><b>${m.t}</b><i>${m.sigue ? (now >= 0 ? `Lo mejor: ${100 - now} %` : 'Sin completar todavía') : now ? 'Lo mejor: ' + fmt(now) : 'Sin tiempo todavía'}</i></span>${v < 3 ? `<u class="m${v}">${MEDALLAS[v]}</u>` : ''}`; b.onclick = () => { mision(i); ctx.cambia('mision'); pinta(); $('misiones').children[i].focus({ preventScroll: true }) }; return b
-    })); $('objetivo').textContent = enc().d
-  }
-  const mision = (i) => { opt.mision = i }
+  // en una línea, qué se hace en ese encargo
+  const tarea = (m) => { const n = m.pasos?.length; return m.cosa === 'muelle' ? `${n} muelles por el campus` : m.kmh ? `${n} puntos a más de ${m.kmh} km/h` : n > 1 ? `${n} paradas` : `De ${SITIOS[m.de[0]].de} a ${m.sigue ? 'donde vaya ' + GENTE[m.sigue].n : m.recoge ? 'por Tom, y a la Vila' : m.a === 'tom' ? 'Serragalliners' : m.a === 'pol2' ? 'el polígono' : SITIOS[m.a].a}`.replace(/ de el /, ' del ').replace(/ a el /, ' al ').replace(/^De el /, 'Del ') }
+  let visto = -1 // el capítulo elegido queda a la vista en la lista
   function capitulos() {
     const h = hechos(), box = $('misiones'), top = box.scrollTop, nuevo = !box.querySelector('.cap')
-    box.replaceChildren(...CAPITULOS.map((c, i) => {
-      const b = document.createElement('button'), v = h[c.id], ya = abierto(i, h); b.className = 'cap'; b.disabled = !ya; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === opt.cap)
-      b.innerHTML = `${cara(c.quien)}<span><b>${i + 1}. ${c.t}</b><i>${!ya ? 'Se abre al superar el anterior' : v === undefined ? (c.duelo ? 'Duelo con ' : 'Con ') + GENTE[c.quien].n : 'Superado'}</i></span>${v < 3 ? `<u class="m${v}">${NOTA[v]}</u>` : ''}`; b.onclick = () => { capitulo(i); box.children[i].focus({ preventScroll: true }) }; return b
-    }), (() => { const b = document.createElement('button'); b.className = 'quien'; b.textContent = 'Quién es quién'; b.onclick = reparto; return b })()); box.scrollTop = top; if (nuevo) box.children[opt.cap]?.scrollIntoView({ block: 'nearest' }); $('objetivo').textContent = cap().d
+    box.replaceChildren(...CAPITULOS.flatMap((c, i) => {
+      const nuevoActo = !i || acto(c) !== acto(CAPITULOS[i - 1]), cab = document.createElement('p'); if (nuevoActo) { cab.className = 'acto'; cab.innerHTML = `<b>Acto ${acto(c) + 1}</b> ${ACTOS[acto(c)].t}` } const b = document.createElement('button'), v = h[c.id], ya = abierto(i, h); b.className = 'cap'; b.disabled = !ya; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === opt.cap)
+      b.innerHTML = `${cara(c.quien)}<span><b>${i + 1}. ${c.t}</b><i>${!ya ? 'Se abre al superar el anterior' : v === undefined ? (c.duelo ? 'Duelo con ' : 'Misión con ') + GENTE[c.quien].n : 'Superado'}</i></span>${v < 3 ? `<u class="m${v}">${NOTA[v]}</u>` : ''}`; b.onclick = () => { capitulo(i); box.querySelectorAll('.cap')[i].focus({ preventScroll: true }) }; return nuevoActo ? [cab, b] : [b]
+    }), (() => { const b = document.createElement('button'); b.className = 'quien'; b.textContent = 'Quién es quién'; b.onclick = reparto; return b })()); box.scrollTop = top; if (nuevo || visto !== opt.cap) { visto = opt.cap; const e = box.querySelectorAll('.cap')[visto]; if (e) box.scrollTop += e.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - e.offsetHeight) / 2 } { const c = cap(), i = opt.cap, abre = !i || acto(c) !== acto(CAPITULOS[i - 1]); $('objetivo').textContent = (abre && h[c.id] === undefined ? ACTOS[acto(c)].d + ' ' : '') + c.d + (h[c.id] !== undefined && c.pista ? ` Lo que sabes: ${c.pista}` : '') }
   }
   // las fichas de todos, con su coche y su frase
   function reparto() {
-    $('listaGente').replaceChildren(...Object.entries(GENTE).map(([id, g]) => { const d = document.createElement('article'); d.innerHTML = `${cara(id)}<div><b>${g.n}</b><i>${id === 'tom' ? 'Battle Bus, ahora averiado' : GARAJE[g.coche][0] + (g.pintura ? ' gris' : '')}</i><p></p></div>`; d.querySelector('p').textContent = `«${g.f.salida[0]}»`; return d })); $('reparto').showModal()
+    $('listaGente').replaceChildren(...Object.entries(GENTE).map(([id, g]) => { const d = document.createElement('article'); d.innerHTML = `${cara(id)}<div><b>${g.n}</b><i>${id === 'tom' ? (hechos().recanvis === undefined ? 'Battle Bus, ahora averiado' : 'Battle Bus, otra vez en marcha') : GARAJE[g.coche][0] + (g.pintura ? ' gris' : '')}</i><p></p><p class="bio"></p></div>`; d.querySelector('p').textContent = `«${g.f.salida[0]}»`; d.querySelector('.bio').textContent = g.bio; return d })); $('reparto').showModal()
   }
   function coche() {
-    const id = opt.car, q = MODES[id], vale = ['crono', 'libre', 'mision'].includes(opt.modo) || !!cap()?.m
+    const id = opt.car, q = MODES[id], vale = ['crono', 'libre'].includes(opt.modo) || !!cap()?.m
     $('truco').textContent = !vale && +opt.poder ? `Superpoder: ${PODERES[id].name}. ${PODERES[id].d}` : q ? (vale ? `${q.name}. ${TRUCO[id]}` : 'Sin poderes: gana quien mejor conduzca.') : TRUCO[id]
     $('bufm').hidden = !q || !vale; $('bufm').textContent = (opt[q?.opt] ? 'Desactivar ' : 'Activar ') + (q?.name || '').replace(/^(Modo|Launch)/, (w) => w.toLowerCase())
   }
@@ -147,5 +139,5 @@ export function crearMenu(ctx) {
   // el siguiente circuito de la misma zona, del más corto al más largo
   const siguiente = () => { const f = ZONAS.find(([, q]) => q(opt.stage, mapOf(opt.stage)))[1], l = STAGES.map((_, i) => i).filter((i) => i !== libre && f(i, mapOf(i))).sort((a, b) => km(a) - km(b)); return l[(l.indexOf(opt.stage) + 1) % l.length] }
   const texto = () => [GARAJE[opt.car][0], nombre(opt.stage), sense(opt.stage)[opt.dir > 0 ? 0 : 1], opt.wet ? 'Mojado' : 'Seco', ['Día', 'Atardecer', 'Noche'][+opt.hora] ?? 'Día', +opt.poder ? 'Con poderes' : 'Sin poderes', ...(+opt.spm && mapOf(opt.stage) === 'uab' ? ['Con SPM'] : [])].join(' · ')
-  return { pinta, coche, mision, capitulo, nombre, siguiente, texto, logro, vuelta: (i) => !!tramos[i]?.vuelta, km }
+  return { pinta, coche, capitulo, nombre, siguiente, texto, logro, vuelta: (i) => !!tramos[i]?.vuelta, km }
 }

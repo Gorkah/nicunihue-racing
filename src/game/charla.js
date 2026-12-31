@@ -5,22 +5,26 @@ import { Cine } from './cine.js'
 import { GENTE, cara } from './personajes.js'
 import { VEUS } from './veus.js'
 const { min, max, hypot, sin, cos, atan2, PI } = Math, $ = (i) => document.getElementById(i)
-const dura = (t) => max(1.25 + t.length * 0.055, (VEUS[t]?.[1] || 0) + 0.55), FIG = new Set(['polikeo', 'pico']), GESTO = { polikeo: ['cafe', 'flipa', 'tira'], pico: ['buah', 'cuenta', 'vamos'] }, hechas = {}
+const dura = (t) => max(1.25 + t.length * 0.055, (VEUS[t]?.[1] || 0) + 0.55), GESTO = { polikeo: ['cafe', 'flipa', 'tira'], pico: ['buah', 'cuenta', 'vamos'] }, hechas = {}
+export const FIG = new Set(['polikeo', 'pico']) // quien tiene figura propia
 let fig = null
 export class Charla {
-  // frases: [quién, texto]; de(quién): { p, yaw, dim } de su coche, si está en pista; aviso(n): empieza la frase n
-  constructor({ scene, W, c, mision, frases, de, aviso, fin }) {
-    Object.assign(this, { scene, W, c, m: mision, f: frases, de, aviso, fin, t: 0, n: -1, V: new T.Vector3(), L: new T.Vector3() }); document.body.classList.add('cine'); $('cine').hidden = false; $('cineQ').hidden = $('cineD').hidden = true; $('cineNegro').style.opacity = 1; this.pinta(null)
-    const q = mision && frases[0][0]; this.lista = true
+  // frases: [quién, texto]; de(quién): { p, yaw, dim } de su coche, si está en pista; otros(): los demás coches, para no taparse; aviso(n): empieza la frase n
+  constructor({ scene, W, c, mision, frases, de, otros, aviso, fin }) {
+    Object.assign(this, { scene, W, c, m: mision, f: frases, de, otros, aviso, fin, t: 0, n: -1, V: new T.Vector3(), L: new T.Vector3() }); document.body.classList.add('cine'); $('cine').hidden = false; $('cineQ').hidden = $('cineD').hidden = true; $('cineNegro').style.opacity = 1; this.pinta(null)
+    const q = mision && frases.find((l) => FIG.has(l[0]))?.[0]; this.lista = true
     if (q && FIG.has(q)) { this.lista = false; Cine.prototype.sitio.call(this); (hechas[q] ? Promise.resolve(hechas[q]) : Pico.crea(q === 'pico' ? {} : { quien: q })).then((f) => { hechas[q] = f; if (this.cerrada) return; fig = f; this.quien = q; f.moto.visible = false; f.g.position.set(0, 0, 0); f.fig.position.set(this.p.x, this.p.y, this.p.z); f.fig.rotation.y = atan2(this.p.ux, this.p.uz); f.v = {}; f.habla = f.risa = 0; f.gesto = GESTO[q][0]; f.mira.set(c.p[0], c.p[1] + 1, c.p[2]); for (let i = 0; i < 40; i++) f.update(0.05); scene.add(f.g); f.g.visible = true; this.lista = true; this.t = 0 }).catch((e) => { console.warn('Sin figura:', e); this.lista = true }) }
   }
   pinta(l) { const e = $('cineT'); e.classList.toggle('dialogo', !!l); e.hidden = !l; e.textContent = ''; if (!l) return; e.innerHTML = cara(l[0]) + '<b></b><span></span>'; e.querySelector('b').textContent = GENTE[l[0]].n; e.querySelector('b').style.color = 'var(--km)'; e.querySelector('span').textContent = l[1] }
   // el mejor ángulo libre alrededor de un coche: de frente y algo ladeado
   angulo({ p, yaw, dim }, k) {
     const { W } = this, R = max(4.6, dim[2] * 1.28); let best = -1e9, out = 0
-    for (const g of [0.55, -0.55, 0.85, -0.85, 1.25, -1.25, 2.3, -2.3]) {
+    const tapan = [...(this.otros?.() || []).filter((o) => hypot(o.p[0] - p[0], o.p[2] - p[2]) > 1).flatMap((o) => [-1.2, 1.2].map((e) => [o.p[0] + sin(o.yaw) * e, o.p[2] + cos(o.yaw) * e, 1.9])), ...(W.life?.people?.list || []).filter((o) => hypot(o.x - p[0], o.z - p[2]) < 12).map((o) => [o.x, o.z, 1])]
+    for (const g of [0.55, -0.55, 0.85, -0.85, 0.2, -0.2, 1.25, -1.25, 2.3, -2.3]) {
       const a = yaw + PI + g; let q = -Math.abs(g) * 0.35 + (g > 0 === (k % 2 === 0) ? 0.3 : 0)
       for (const r of [0.6, 1]) { const x = p[0] + sin(a) * R * r, z = p[2] + cos(a) * R * r, o = W.obstacles(x, z), h = W.terrain.floor(x, z, 5, p[1] + 1); if (Math.abs(h - p[1]) > 1.1) q -= 3; if (W.terrain.roof(x, z, p[1] + 0.6) - p[1] < 1.6) q -= 3; for (const e of o.circles) if (!e.gone && e.top > p[1] + 0.6 && hypot(e.x - x, e.z - z) < e.r + 0.7) q -= 2; for (const e of o.boxes || []) if (hypot(e.x - x, e.z - z) < e.L + 0.5) q -= 2; for (const s of o.segs) { if (s.top < p[1] + 0.9) continue; const f = max(0, min(1, ((x - s.ax) * (s.bx - s.ax) + (z - s.az) * (s.bz - s.az)) / s.len ** 2)); if (hypot(x - s.ax - (s.bx - s.ax) * f, z - s.az - (s.bz - s.az) * f) < 0.7) q -= 2 } }
+      // ni dentro del coche de al lado ni con un peatón delante
+      for (const r of [0.6, 0.8, 1]) { const x = p[0] + sin(a) * R * r, z = p[2] + cos(a) * R * r; for (const e of tapan) if (hypot(e[0] - x, e[1] - z) < e[2]) q -= 2 }
       if (q > best) { best = q; out = a }
     }
     return out

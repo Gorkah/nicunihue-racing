@@ -10,7 +10,9 @@ const { min, max, hypot, atan2, abs, sqrt, random } = Math, clamp = (x, a, b) =>
 // metros: a menos de `pegado` te acaba viendo; a más de `lejos` se escapa. La zona buena queda en medio
 export const DIST = { pegado: 14, lejos: 170, buena: [14, 85] }
 export const FRASES_POLI = { onvas: 'Ei, Pico! On vas?', perque: 'Però… per què ha marxat? On va?', segueix: 'Corre, segueix-lo! A veure on va.', perdis: 'No el perdis, no el perdis!', escapa: 'Que se’ns escapa! Accelera!', compte: 'Compte, que ens veurà!', perdut: 'L’hem perdut!', marxat: 'Un cafè? Ha marxat per un cafè?', tenim: 'Mira-te’l, ja és aquí!' }
-const SPEC = CARS.find((c) => c.id === 'focus'), CRUCERO = 24
+const CRUCERO = 24
+// a quién se sigue y cómo lo llama el marcador
+const QUIEN = { pico: { coche: 'focus', n: 'El Focus de Pico' }, vendrell: { coche: 'golfito', n: 'El Golfito de Vendrell' } }
 // Recorrido a un punto por metro, suavizado, con la velocidad que admite cada curva y la frenada que pide la siguiente
 export function trazado(l) {
   const una = (l) => { const o = [l[0]]; let r = 0; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], q = hypot(bx - ax, bz - az); if (q < 1e-6) continue; let t = 1 - r; while (t <= q) { o.push([ax + ((bx - ax) * t) / q, az + ((bz - az) * t) / q]); t += 1 } r = q - (t - 1) } return o }
@@ -19,17 +21,17 @@ export function trazado(l) {
   for (let i = 0; i < n; i++) { const d = yaw(min(n - 1, i + 4)) - yaw(max(0, i - 4)), k = abs(atan2(Math.sin(d), Math.cos(d))) / 8; v[i] = min(CRUCERO, sqrt(6.6 / max(0.002, k))) } v[n - 1] = 0
   for (let i = n - 2; i >= 0; i--) v[i] = min(v[i], sqrt(v[i + 1] ** 2 + 2 * 4.6)); return { l, v, n }
 }
-let coche = null // se construye una vez y se reutiliza
-export const prepara = () => (coche ||= createCar(SPEC).catch((e) => { coche = null; throw e }))
+const coches = {} // se construyen una vez y se reutilizan; aparte de los del garaje, por si tú llevas el mismo
+export const prepara = (q = 'pico') => { const id = QUIEN[q].coche; return (coches[id] ||= createCar(CARS.find((c) => c.id === id)).catch((e) => { coches[id] = null; throw e })) }
 export class Segueix extends Mision {
   // a: destino, distinto cada vez. env.attach pone los reflejos al coche
-  constructor(scene, W, m, k, { env, G, dice, a = random() < 0.5 ? 'bar' : 'maquina' }) {
-    super(scene, W, { ...m, a }, k); Object.assign(this, { sigue: true, G, dice, final: this.s, s: { n: 'El Focus de Pico', icono: 'coche', espera: 'Lo tienes' }, visto: 0, perdido: 0, buena: 0, total: 0, st: 0, u: 0, v: 0, drift: 0, dir: 1, bot: true, ya: {}, quien: null })
-    this.g.visible = false; this.destino = { ...this.q }; this.tr = trazado(this.l); this.S0 = 15; this.st = this.S0; this.contactos = collisions(W, G.spec); this.c = new Blanco(SPEC); this.gr = { n: [0, 1, 0] }; this.F = new T.Vector3(); this.U = new T.Vector3(); this.X = new T.Vector3(); this.M4 = new T.Matrix4(); this.l = []
+  constructor(scene, W, m, k, { env, G, dice, a = m.sigue !== 'pico' ? m.a : random() < 0.5 ? 'bar' : 'maquina' }) {
+    super(scene, W, { ...m, a }, k); const { coche, n: titulo } = QUIEN[m.sigue]; Object.assign(this, { sigue: true, spec: CARS.find((c) => c.id === coche), G, dice, final: this.s, s: { n: titulo, icono: 'coche', espera: 'Lo tienes' }, visto: 0, perdido: 0, buena: 0, total: 0, st: 0, u: 0, v: 0, drift: 0, dir: 1, bot: true, ya: {}, quien: null })
+    this.g.visible = false; this.destino = { ...this.q }; this.tr = trazado(this.l); this.S0 = 15; this.st = this.S0; this.contactos = collisions(W, G.spec); this.c = new Blanco(this.spec); this.gr = { n: [0, 1, 0] }; this.F = new T.Vector3(); this.U = new T.Vector3(); this.X = new T.Vector3(); this.M4 = new T.Matrix4(); this.l = []
     // para a mirar una o dos veces por el camino: ahí es donde cuesta no echársele encima
     const n = this.tr.n; this.paradas = [0.34 + random() * 0.12, 0.62 + random() * 0.12].map((f) => Math.round(f * n)); this.espera = 0
     this.marca = chincheta('coche', '#e8b923'); this.disc.visible = this.ring.visible = this.bar.visible = false; scene.add(this.marca); this.marca.visible = false; this.q = { x: 0, z: 0, y: 0, r: 5 }
-    prepara().then((M) => { if (this.fuera) return; this.car = M.root; this.M = M; if (!M.puesto) { M.puesto = 1; env.attach(M.root) } scene.add(M.root); GHOSTS.add(M.root); M.root.visible = true; this.pon(0); this.luces(this.st > this.S0 + 20, false) }).catch((e) => console.warn('Sin el Focus de Pico:', e))
+    prepara(m.sigue).then((M) => { if (this.fuera) return; this.car = M.root; this.M = M; if (!M.puesto) { M.puesto = 1; env.attach(M.root) } scene.add(M.root); GHOSTS.add(M.root); M.root.visible = true; this.pon(0); this.luces(this.st > this.S0 + 20, false) }).catch((e) => console.warn('Sin su coche:', e))
     this.pon(0)
   }
   luces(on, freno) { const L = this.M?.lights; if (!L) return; for (const h of L.head) h.emissiveIntensity = on ? 6 : 0; for (const h of L.brake || []) h.emissiveIntensity = freno ? 4 : on ? 1.2 : 0 }
@@ -40,7 +42,7 @@ export class Segueix extends Mision {
     this.N = this.N || [0, 1, 0]; const e = dt ? 1 - Math.exp(-dt * 9) : 1; for (let i = 0; i < 3; i++) this.N[i] += (g.n[i] - this.N[i]) * e
     U.set(...this.N).normalize(); F.set(tx * c - tz * s, 0, tz * c + tx * s); F.addScaledVector(U, -F.dot(U)).normalize(); X.crossVectors(F, U); M4.makeBasis(X, U, F.clone().negate()); const q = (this.quat ||= new T.Quaternion()).setFromRotationMatrix(M4); if (dt > 0) { this.vx = (x - this.x) / dt; this.vz = (z - this.z) / dt } else this.vx = this.vz = 0
     this.x = x; this.z = z; this.q.x = x; this.q.z = z; this.q.y = this.y; this.c.pon(x, this.y, z, q.toArray(), this.vx, this.vz); if (!this.car) return; this.car.position.set(x, this.y + 0.012, z); this.car.quaternion.copy(q)
-    for (const w of this.M.wheels) { if (w.f) w.g.rotation.y = clamp(-giro * 2 - (this.curva || 0) * 2.6, -0.5, 0.5); w.spin.rotation.x -= ((this.v * dt) / SPEC.tyre.r) * w.sd }
+    for (const w of this.M.wheels) { if (w.f) w.g.rotation.y = clamp(-giro * 2 - (this.curva || 0) * 2.6, -0.5, 0.5); w.spin.rotation.x -= ((this.v * dt) / this.spec.tyre.r) * w.sd }
   }
   // con ventaja: ya fuera del aparcamiento cuando empieza la cuenta atrás
   adelanta() { this.st = max(this.st, this.S0 + 42); this.v = 0; this.pon(0); this.luces(true, true) }

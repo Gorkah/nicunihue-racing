@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="src/game/ui.css?v=7">
 <link rel="stylesheet" href="src/game/daily.css?v=3">
 <link rel="stylesheet" href="src/game/online.css?v=4">
-<link rel="stylesheet" href="src/game/menu.css?v=4">
+<link rel="stylesheet" href="src/game/menu.css?v=5">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="Juego de rally"></canvas>
@@ -29,7 +29,6 @@
       <button data-modo="historia" role="radio"><span>Historia</span></button>
       <button data-modo="carrera" role="radio"><span>Carrera</span></button>
       <button data-modo="crono" role="radio"><span>Contrarreloj</span></button>
-      <button data-modo="mision" role="radio"><span>Misiones</span></button>
       <button data-modo="libre" role="radio"><span>Explorar</span></button>
       <button data-modo="online" role="radio"><span>Con amigos</span></button>
       <a id="openDaily" href="?daily=1"><span>Reto del día <small id="dailyTag">Con invitación</small></span></a>
@@ -41,7 +40,7 @@
   <section id="cars" role="radiogroup" aria-label="Coche"></section>
   <section id="setup">
     <button id="circuito" aria-label="Cambiar de circuito"></button>
-    <div id="misiones" role="radiogroup" aria-label="Misión" hidden></div>
+    <div id="misiones" role="radiogroup" aria-label="Capítulos de la historia" hidden></div>
     <div id="opts"></div>
     <button id="start"><b id="startT">Correr</b><span id="startS"></span></button>
     <p id="best"></p>
@@ -164,6 +163,6 @@ function falla(e) {
   const b = document.createElement('button'); b.textContent = 'Reintentar'; b.onclick = () => location.reload(); t.append(b)
 }
 </script>
-<script type="module" src="src/main.js?v=hist3" onerror="falla()"></script>
+<script type="module" src="src/main.js?v=hist4" onerror="falla()"></script>
 </body>
 </html>

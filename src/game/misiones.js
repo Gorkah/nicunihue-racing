@@ -1,5 +1,5 @@
-// Misiones del campus: ir de un sitio a otro lo antes posible, por donde sea, y dejar el coche parado dentro del círculo.
-// Aquí están los encargos, la ruta que marca el plano y el círculo con su icono; el crono y los menús los lleva main.js
+// Lo que comparten todos los encargos de la historia: los sitios del campus, la ruta que marca el plano y el círculo con su icono.
+// Qué hay que hacer en cada uno está en historia.js; el crono y los menús los lleva main.js
 import * as T from '../../lib/three.module.js'
 const { min, max, hypot, atan2, sin, cos, PI } = Math, X = -2208, Z = -2336
 export const SITIOS = {
@@ -9,19 +9,22 @@ export const SITIOS = {
   // solo en la historia: junto al Battle Bus averiado (recoge.js)
   tom: { n: 'Tom', de: 'Tom', a: 'Tom', icono: 'persona', color: '#f0a33a', hecho: '¡Tom a bordo!', espera: 'Tom se sube' }
 }
-// `t`: segundos para oro, plata y bronce, sacados de recorrerlas con el piloto de pruebas (tools/prueba-misiones.js)
-export const MISIONES = [
-  { id: 'vila', t: 'Un café en la Vila', de: ['stradi'], a: 'bar', d: 'De Stradi al bar de la Vila. Al final hay que subir las escaleras con el coche.', m: [95, 115, 145] },
-  { id: 'maquina', t: 'El café de la máquina', de: ['stradi'], a: 'maquina', d: 'De Stradi a las máquinas del paso que hay entre la biblioteca y la cafetería.', m: [88, 106, 132] },
-  { id: 'quedada', t: 'Llegas tarde a la quedada', de: ['maquina', 'bar'], a: 'stradi', d: 'Con el café en la mano, vuelve a Stradi: ya están todos los coches aparcados.', m: [87, 105, 130], extra: { bar: 8 } },
-  // aquí no cuenta el crono: `m` es el tanto por ciento del camino que puedes pasarte fuera de la distancia buena
-  { id: 'segueix', t: 'On va en Pico?', sigue: true, icono: 'ull', de: ['stradi'], a: 'maquina', d: 'Pico se ha ido de la quedada sin decir nada. Síguelo de lejos y descubre a dónde va.', o: 'Ni tan cerca que te vea ni tan lejos que se escape.', m: [10, 25, 45] }
-]
+// Paradas a pie de calle: nombre, círculo sobre la calzada y, si alguien espera allí, dónde está su coche (x, z locales y rumbo)
+export const PUNTOS = {
+  recta1: ['Recta 1', 200, 543], recta2: ['Recta 2', 470, 338], recta3: ['Recta 3', 445, 157], recta4: ['Recta 4', -33, -254], // en rectas seguidas de la carretera del campus: se pasa a fondo y sin volver atrás
+  ciencia: ['Avinguda de la Ciència', 84.4, 714.1], serra: ['Plaça de les Oliveres', -299.8, -379.7, -303.9, -376.4, -2.46],
+  turons: ['Travessera dels Turons', -735.4, -165.4, -739, -168.7, 2.39], sert: ['Cases Sert', -800.9, 129, -799.6, 123.8, -1.82],
+  pol2: ['Polígono, calle 2', -1149.4, -806.7, -1154.3, -806.3, 0.08], pol11: ['Polígono, calle 11', -584.7, -759.7, -589.2, -761.6, -0.39]
+}
+for (const [k, [n]] of Object.entries(PUNTOS)) SITIOS[k] = { n, de: n, a: n, icono: 'persona', color: '#f3b81c', hecho: '¡Hecho!', espera: 'Espera un momento' }
+// deja listo un punto de calle: su altura se mide sobre el terreno ya cargado
+export function punto(W, id) {
+  const q = PUNTOS[id]; if (!q || W.sitios[id]) return W.sitios[id]; const x = q[1] + X, z = q[2] + Z, H = (a, b) => W.terrain.floor(a, b, 5, W.terrain.height(a, b) + 1)
+  return (W.sitios[id] = { x, z, y: H(x, z), r: 5, coche: q.length > 3 ? { x: q[3] + X, z: q[4] + Z, yaw: q[5] } : null })
+}
 export const MEDALLAS = ['Oro', 'Plata', 'Bronce']
 export const origen = (m, k = 0) => m.de[min(k, m.de.length - 1)]
-export const clave = (m, k) => `m.${m.id}${m.de.length > 1 ? '.' + origen(m, k) : ''}`
-export const tiempos = (m, k) => m.m.map((t) => t + (m.extra?.[origen(m, k)] || 0))
-export const medalla = (m, k, t) => tiempos(m, k).findIndex((q) => t <= q) // 0 oro, 1 plata, 2 bronce, −1 ninguna
+export const medalla = (m, t) => m.m.findIndex((q) => t <= q) // 0 oro, 1 plata, 2 bronce, −1 ninguna
 // Dibujos en un cuadro de 64: los mismos para el menú, el marcador y el icono que flota sobre el círculo
 const DIB = {
   taza: ['M13 27H45V37A13 13 0 0 1 32 50H26A13 13 0 0 1 13 37ZM9 53H49V57H9Z', 'M45 30H49A6 6 0 0 1 49 42H44M22 21C18 17 26 14 22 8M32 21C28 17 36 14 32 8'],
@@ -30,6 +33,10 @@ const DIB = {
 }
 DIB.ull = ['M32 16C46 16 56 26 61 33C56 40 46 50 32 50C18 50 8 40 3 33C8 26 18 16 32 16ZM32 22A11 11 0 1 0 32 44A11 11 0 1 0 32 22ZM32 27.5A5.5 5.5 0 1 1 32 38.5A5.5 5.5 0 1 1 32 27.5Z', '']
 DIB.persona = ['M32 8A10 10 0 1 0 32 28A10 10 0 1 0 32 8ZM14 56C14 42 20 32 32 32C44 32 50 42 50 56Z', '']
+DIB.moll = ['', 'M20 12H44M20 18L44 24M44 24L20 30M20 30L44 36M44 36L20 42M20 42L44 48M20 54H44']
+DIB.radar = ['M29 34L43 20L46 23L34 38A4 4 0 0 1 29 34Z', 'M12 46A22 22 0 1 1 52 46M12 46H18M46 46H52M32 16V21M16 29L20 31']
+DIB.caixa = ['M12 26H52V52H12ZM10 16H54V23H10Z', 'M32 16C24 4 16 12 32 16C48 12 40 4 32 16']
+DIB.raig = ['M36 6L14 36H29L25 58L50 26H34Z', '']
 export const icono = (k) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${DIB[k][0]}" fill="currentColor" fill-rule="evenodd"/><path d="${DIB[k][1]}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`
 
 // Últimos metros hasta cada círculo, por donde no hay calle (x, z locales)
@@ -37,15 +44,15 @@ const LLEGADA = {
   bar: [[-687, 311], [-687, 299], [-685, 287], [-680.5, 278], [-678.6, 271.5], [-684, 271], [-699, 271], [-713, 271.2]],
   maquina: [[-128, 63.6], [-133, 63.4], [-142.3, 66.5], [-152, 72.6], [-158.5, 78.9], [-163.8, 83.6], [-169.8, 85.1], [-175.5, 81.0], [-186.2, 72.0]], stradi: [[228, 1270], [228, 1259], [228, 1240]]
 }
-// Dos rotondas donde el eje de las calles queda cortado: por aquí se enlazan
-const ENLACES = [[-334, -106], [301, 437], [302.5, 448], [304.5, 458]]
+// Cruces donde el eje de las calles queda cortado: por aquí se enlazan
+const ENLACES = [[-334, -106], [301, 437], [302.5, 448], [304.5, 458], [-628, -335.5], [-623, -342], [-618, -348.5], [528, 283]]
 // Ruta más corta por las calles hasta un sitio, desde cualquier punto
 export class Ruta {
   constructor(W, id) {
     const N = (this.p = []), net = W.streets.data.net, R = W.road, cells = new Map(), key = (i, j) => i * 100003 + j, S = 14
     const add = (x, z) => { const i = N.length; N.push([x, z]); const c = key(Math.floor(x / S), Math.floor(z / S)); cells.has(c) ? cells.get(c).push(i) : cells.set(c, [i]); return i }
     // cada sitio cuelga de la calle por su propio camino, seguido punto a punto
-    const link = [], fin = []; for (const k of [...Object.keys(LLEGADA), ...(id === 'tom' ? ['tom'] : [])]) { const via = LLEGADA[k]?.map(([x, z]) => [x + X, z + Z]) || [[W.sitios.tom.x, W.sitios.tom.z]]; let last = -1; for (let i = via.length - 1; i >= 0; i--) { const [a, b] = via[i], [c, d] = via[i - 1] || via[i], n = i ? Math.ceil(hypot(c - a, d - b) / 6) : 1; for (let j = 0; j < n; j++) { const e = add(a + ((c - a) * j) / n, b + ((d - b) * j) / n); if (last >= 0) link.push([last, e]); else if (k === id) this.fin = e; last = e } } fin.push(last) }
+    const link = [], fin = []; for (const k of [...Object.keys(LLEGADA), ...(id === 'tom' || PUNTOS[id] ? [id] : [])]) { const via = LLEGADA[k]?.map(([x, z]) => [x + X, z + Z]) || [[W.sitios[k].x, W.sitios[k].z]]; let last = -1; for (let i = via.length - 1; i >= 0; i--) { const [a, b] = via[i], [c, d] = via[i - 1] || via[i], n = i ? Math.ceil(hypot(c - a, d - b) / 6) : 1; for (let j = 0; j < n; j++) { const e = add(a + ((c - a) * j) / n, b + ((d - b) * j) / n); if (last >= 0) link.push([last, e]); else if (k === id) this.fin = e; last = e } } fin.push(last) }
     const libres = N.length, tira = new Map(); for (const [a, b] of link) { tira.has(a) || tira.set(a, []); tira.has(b) || tira.set(b, []); tira.get(a).push(b); tira.get(b).push(a) }
     for (const [x, z] of ENLACES) add(x + X, z + Z); for (let i = 0; i < net.length; i += 3) add(net[i], net[i + 1]); for (let i = 0; i < R.n; i += 4) add(R.x[i], R.z[i])
     const D = (this.d = new Float64Array(N.length).fill(1e9)), nx = (this.next = new Int32Array(N.length).fill(-1)), heap = [], push = (d, i) => { let k = heap.push([d, i]) - 1; while (k) { const u = (k - 1) >> 1; if (heap[u][0] <= heap[k][0]) break; [heap[u], heap[k]] = [heap[k], heap[u]]; k = u } }
@@ -83,6 +90,8 @@ export class Mision {
     // el icono se ve también a través de los edificios: es lo que dice hacia dónde queda
     this.icon = chincheta(this.s.icono, this.s.color); g.add(this.icon); this.alto = min(2.15, top - 1.7); scene.add(g); this.guia(W.sitios[origen(m, k)])
   }
+  // otro icono sobre el círculo
+  cambia(k) { this.icon.material.map.dispose(); this.icon.material.dispose(); this.g.remove(this.icon); this.icon = chincheta(k, this.s.color); this.g.add(this.icon) }
   guia(p) { const { l, m } = this.r.desde(p.x, p.z); this.l = l; this.falta = m; let i = 1, d = 0; while (i < l.length - 1 && d < 28) { d += hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); i++ } this.hacia = l[i] || [this.q.x, this.q.z] }
   // devuelve true al cumplirse. `c`: coche; `cam`: cámara
   update(dt, c, cam, activa) {

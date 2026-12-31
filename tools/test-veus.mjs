@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { GENTE } from '../src/game/personajes.js'
-import { CAPITULOS } from '../src/game/historia.js'
+import { CAPITULOS, dialogos } from '../src/game/historia.js'
 import { VEUS } from '../src/game/veus.js'
 // dieron su sí el 31-12-2026; quien lo retire sale de esta lista y se borran sus ficheros veu-*
 const SI = ['gorka', 'briet', 'nordi', 'rami', 'ivan', 'lasus', 'puma', 'vendrell', 'guixu', 'roca', 'tom', 'pico', 'polikeo'], dir = new URL('../assets/audio/', import.meta.url), de = {}
 for (const id in GENTE) for (const l of Object.values(GENTE[id].f)) for (const t of l) (de[t] ||= new Set()).add(id)
-for (const c of CAPITULOS) for (const [q, t] of [...(c.charla || []), ...c.fin, ...(c.mal || []), ...(c.medio ? [c.medio] : [])]) (de[t] ||= new Set()).add(q)
+for (const c of CAPITULOS) for (const [q, t] of dialogos(c)) (de[t] ||= new Set()).add(q)
 const vistos = new Set()
 for (const [t, [f, s]] of Object.entries(VEUS)) {
   assert.ok(de[t], `«${t}» ya no está en el guion`)

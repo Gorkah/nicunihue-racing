@@ -19,7 +19,7 @@ Todos se corren en los dos sentidos. El garaje enseña el dibujo del circuito, l
 
 | Modo | Qué hay que hacer |
 | --- | --- |
-| Historia | diez capítulos en un día: misiones y duelos para reunir a todo el grupo en la quedada de Stradi. Cada uno se abre al superar el anterior |
+| Historia | todas las misiones del juego en 22 capítulos y tres actos: reunir al grupo en Stradi, encontrar el Moll d’Or y correr por él. Cada capítulo se abre al superar el anterior y se puede repetir para mejorar la medalla |
 | Carrera | sales el último de cuatro y ganas si llegas primero. Tres rivales del grupo, cada uno con su coche y con tu mismo ritmo, y tres niveles, sin tráfico. **Poderes** y **SPM** se ponen o se quitan en el menú; con los dos en «No» es una carrera limpia |
 | Contrarreloj | bajar tu mejor tiempo, con o sin tráfico |
 | Explorar | conducir sin meta por el campus y el Parc de l’Alba |
@@ -38,13 +38,19 @@ Seis emisoras inventadas (Stradi FM, Ràdio Cívica, Vila Nit, Biblio Lofi, Demo
 
 El dial está en `src/audio/dial.js`; el sintonizador, en `src/audio/radio.js`; la rueda, en `src/game/rueda.js`. La música es de Kevin MacLeod (incompetech.com), CC BY 4.0, salvo tres piezas propias de `tools/emisoras.js` y `src/audio/juerga.js`. `node tools/radio.mjs` prepara los archivos de `assets/radio` y la lista completa está en `credits.html`.
 
-## Misiones
+## Historia y misiones
 
-En el campus hay cuatro encargos. Tres son contrarreloj, por el camino que se quiera: de Stradi al bar de la Vila (subiendo las escaleras con el coche), de Stradi a las máquinas del paso cubierto que hay entre la Biblioteca de Ciències Socials y la cafetería, y de cualquiera de los dos de vuelta a la quedada de coches de Stradi. Se cumplen dejando el coche parado dentro del círculo. Cada salida guarda su mejor tiempo y su medalla en el navegador. Recolocarse suma 5 s y reparar, 20 s. La lógica está en `src/game/misiones.js`; los sitios, en `src/world/biblioteca.js`, `src/world/vila.js` y `src/world/quedada.js`.
+La historia está en `src/game/historia.js`: actos, capítulos, diálogos, pistas y medallas. Un capítulo es un duelo en un circuito o un encargo por el campus, por el camino que se quiera. Hay estos encargos:
 
-Antes de cada encargo, Pico propone el plan en una escena de unos diez segundos (`src/game/cine.js`: planos, frases y voz; se salta con Intro o con el botón, y no sale al repetir). La figura, su casco y su moto se esculpen con `python tools/pico.py`, que escribe `assets/pico.bin`; la ropa y los tatuajes se dibujan en `src/game/pico.js`. Las frases se oyen solo si el dispositivo tiene una voz masculina en castellano y el copiloto está encendido.
+- llegar a un sitio y dejar el coche parado dentro del círculo (`misiones.js`, con la ruta y los sitios);
+- recoger muelles, hablar con gente en varias paradas, pasar por puntos a más de una velocidad, llevar una carga que admite pocos golpes o llegar con la batería justa (`encargo.js`);
+- recoger a Tom y llevarlo sin golpes (`recoge.js`), y seguir a Pico o a Vendrell sin que te vean (`segueix.js`).
 
-El cuarto, «On va en Pico?», es distinto: Pico coge su Focus en plena quedada, se va sin decir nada y hay que seguirlo hasta descubrir a dónde va (unas veces al bar de la Vila y otras a las máquinas). A menos de 14 m acaba viéndote y a más de 170 se escapa. Puntúa el tanto por ciento del camino que pasas entre 14 y 85 m: oro desde el 90 %, plata desde el 75 % y bronce desde el 55 %. El Focus va guiado por la ruta, frena en las curvas, respeta y adelanta al tráfico y se para una vez por sorpresa. Está en `src/game/segueix.js` y la escena de entrada en `src/game/huida.js`; Polikeo se esculpe con `python tools/polikeo.py`, que escribe `assets/polikeo.bin`, y sus frases en catalán son los `assets/audio/poli-*.mp3`. `tools/prueba-segueix.js` lo sigue solo, para probar.
+La medalla de cada capítulo se guarda en el navegador. Recolocarse suma 5 s y reparar, 20 s. Algunos capítulos sacan patrullas de la SPM o se juegan con un coche concreto; al salir vuelve el tuyo.
+
+En dos capítulos Pico propone el plan en una escena de unos diez segundos (`src/game/cine.js` y `guion.js`; se salta con Intro o con el botón, y no sale al repetir). La figura, su casco y su moto se esculpen con `python tools/pico.py`, que escribe `assets/pico.bin`; la ropa y los tatuajes se dibujan en `src/game/pico.js`.
+
+En «On va en Pico?», Pico coge su Focus en plena quedada, se va sin decir nada y hay que seguirlo hasta descubrir a dónde va (unas veces al bar de la Vila y otras a las máquinas). A menos de 14 m acaba viéndote y a más de 170 se escapa. Puntúa el tanto por ciento del camino que pasas entre 14 y 85 m: oro desde el 90 %, plata desde el 75 % y bronce desde el 55 %. El Focus va guiado por la ruta, frena en las curvas, respeta y adelanta al tráfico y se para una vez por sorpresa. Está en `src/game/segueix.js` y la escena de entrada en `src/game/huida.js`; Polikeo se esculpe con `python tools/polikeo.py`, que escribe `assets/polikeo.bin`, y sus frases en catalán son los `assets/audio/poli-*.mp3`. `tools/prueba-segueix.js` lo sigue solo, para probar.
 
 Los 13 personajes hablan con voz: es sintética, hecha a partir de notas de voz suyas y con el permiso de cada uno (`src/game/veus.js`, ficheros `assets/audio/veu-*.mp3`). Solo dicen frases del guion. Nadie recibe voz sin dar antes su sí y `tools/test-veus.mjs` lleva la lista; si alguien lo retira, se le quita de ahí y se borran sus ficheros.
 

@@ -40,6 +40,18 @@ export const VEUS = {
     "veu-pico-10",
     2.32
   ],
+  "Buah, cómo me apetece mucho un café…": [
+    "veu-pico-14",
+    1.55
+  ],
+  "Venga, vamos a la cafetería de la Vila.": [
+    "veu-pico-15",
+    2.28
+  ],
+  "Heavy. El mejor café del campus, ¿eh?": [
+    "veu-pico-16",
+    3.98
+  ],
   "¿Me has seguido? Heavy.": [
     "veu-pico-11",
     1.45
@@ -51,6 +63,22 @@ export const VEUS = {
   "Bueno, heavy. ¿Mañana otra?": [
     "veu-pico-13",
     1.4
+  ],
+  "Buah, loco… ¡hay quedada en Stradi!": [
+    "veu-pico-17",
+    2.43
+  ],
+  "Vamos, que ya están todos allí.": [
+    "veu-pico-18",
+    2.04
+  ],
+  "Buah, loco. El muelle brilla más que mi moto.": [
+    "veu-pico-19",
+    3.27
+  ],
+  "¿Eing? ¿Dónde está el muelle?": [
+    "veu-pico-20",
+    2.0
   ],
   "Convocatòria oficial: tothom a la línia.": [
     "veu-polikeo-01",
@@ -100,13 +128,13 @@ export const VEUS = {
     "veu-polikeo-12",
     2.32
   ],
-  "Ja en tinc un. Ara, els altres.": [
-    "veu-polikeo-13",
-    2.66
-  ],
   "Vas bé de temps? Ho pregunto per tu, eh.": [
     "veu-polikeo-14",
     2.25
+  ],
+  "Ja en tinc un. Ara, els altres.": [
+    "veu-polikeo-13",
+    2.66
   ],
   "Recull-lo i porta’l a la Vila. Sencer, si pot ser.": [
     "veu-polikeo-15",
@@ -127,6 +155,50 @@ export const VEUS = {
   "Algún día contarán esta noche. I diran que hi érem tots.": [
     "veu-polikeo-19",
     3.51
+  ],
+  "COM?? El trofeu? El de tota la vida?": [
+    "veu-polikeo-20",
+    2.1
+  ],
+  "El Major obre una investigació oficial.": [
+    "veu-polikeo-21",
+    1.98
+  ],
+  "Primer, els testimonis. Que ningú surti del campus!": [
+    "veu-polikeo-22",
+    4.48
+  ],
+  "Petit, ràpid de sortida i lent després. Mmm…": [
+    "veu-polikeo-23",
+    3.58
+  ],
+  "És ell! Segueix-lo, però amb discreció. Discreció, eh.": [
+    "veu-polikeo-24",
+    4.12
+  ],
+  "La SPM sí que ens ha vist. Corre!": [
+    "veu-polikeo-25",
+    2.94
+  ],
+  "Ens han enxampat! Una altra vegada, i més fi.": [
+    "veu-polikeo-26",
+    3.2
+  ],
+  "Porta’l com si fos de vidre. Que és d’or!": [
+    "veu-polikeo-27",
+    1.83
+  ],
+  "Ara sí. Tots a la línia. Correm per ell.": [
+    "veu-polikeo-28",
+    3.05
+  ],
+  "Senyors, pel Moll d’Or. Que guanyi el millor.": [
+    "veu-polikeo-29",
+    3.09
+  ],
+  "El Moll d’Or és teu. Ara et toca convocar a tu.": [
+    "veu-polikeo-30",
+    3.26
   ],
   "Bua, bua, prepareu-vos, eh.": [
     "veu-gorka-01",
@@ -171,6 +243,30 @@ export const VEUS = {
   "Geni. El millor cotxe del grup. Una altra?": [
     "veu-gorka-11",
     3.6
+  ],
+  "Nois, tenim un problema. El Moll d’Or ha desaparegut.": [
+    "veu-gorka-12",
+    3.94
+  ],
+  "Anit l’Abarth en va perdre uns quants. Potser és un d’aquests!": [
+    "veu-gorka-13",
+    3.76
+  ],
+  "Cinc molls i cap és d’or. Doncs algú el té.": [
+    "veu-gorka-14",
+    4.61
+  ],
+  "Un moll de l’Abarth. En tinc de sobres, bua.": [
+    "veu-gorka-15",
+    3.22
+  ],
+  "Aquell moll va sortir del meu cotxe, us ho recordo!": [
+    "veu-gorka-16",
+    3.27
+  ],
+  "Bua… cuida’l bé. És com de la família.": [
+    "veu-gorka-17",
+    3.92
   ],
   "Va, sortim YA!": [
     "veu-briet-01",
@@ -224,6 +320,14 @@ export const VEUS = {
     "veu-briet-13",
     2.59
   ],
+  "Fals! Jo no he agafat res. Mireu el Lleó YA!": [
+    "veu-briet-14",
+    3.7
+  ],
+  "Fals… però accepto el resultat.": [
+    "veu-briet-15",
+    2.18
+  ],
   "Dalee, a veure què surt!": [
     "veu-nordi-01",
     1.55
@@ -276,6 +380,30 @@ export const VEUS = {
     "veu-nordi-13",
     1.55
   ],
+  "Bro, sortia molt ràpid i després… res, anava lentíssim.": [
+    "veu-nordi-14",
+    3.73
+  ],
+  "Bro, estan tots enfadats. He fet un pastís.": [
+    "veu-nordi-15",
+    3.34
+  ],
+  "Tres pisos! Porta’l a Stradi sense cops, sisplau.": [
+    "veu-nordi-16",
+    3.76
+  ],
+  "Com va el pis de dalt? Digue’m que bé.": [
+    "veu-nordi-17",
+    2.29
+  ],
+  "Ostres, sencer! Bé, sencer sencer…": [
+    "veu-nordi-18",
+    1.88
+  ],
+  "Boff, bro… això ja no és un pastís. És una crema.": [
+    "veu-nordi-19",
+    3.27
+  ],
   "Què? Ja hem començat?": [
     "veu-rami-01",
     2.06
@@ -320,6 +448,10 @@ export const VEUS = {
     "veu-rami-11",
     2.5
   ],
+  "Jo dormia. Però m’ha despertat un cotxe petit.": [
+    "veu-rami-12",
+    3.28
+  ],
   "Nois, avui es crema gasolina.": [
     "veu-ivan-01",
     1.7
@@ -363,6 +495,26 @@ export const VEUS = {
   "La verdad, bien corrido.": [
     "veu-ivan-11",
     1.57
+  ],
+  "La verdad, vi uno salir sin luces. Salía como un cohete.": [
+    "veu-ivan-12",
+    4.26
+  ],
+  "Es que, tío, yo vi algo. Pero la información se gana.": [
+    "veu-ivan-13",
+    3.8
+  ],
+  "Tres puntos, a más de noventa. Si no, no hay trato.": [
+    "veu-ivan-14",
+    2.62
+  ],
+  "Eso es. Gasolina, gasolina.": [
+    "veu-ivan-15",
+    2.37
+  ],
+  "La verdad, bien. Vi una linterna en Serragalliners, muy tarde.": [
+    "veu-ivan-16",
+    4.21
   ],
   "Pelea ya.": [
     "veu-lasus-01",
@@ -412,6 +564,14 @@ export const VEUS = {
     "veu-lasus-12",
     1.8
   ],
+  "Explica-m’ho a la pista.": [
+    "veu-lasus-13",
+    1.51
+  ],
+  "Mira, no. Repetim i calles.": [
+    "veu-lasus-14",
+    1.58
+  ],
   "Haviam, amb calma i bé.": [
     "veu-puma-01",
     1.27
@@ -455,6 +615,26 @@ export const VEUS = {
   "Òbviament, jo anava en mode eficient.": [
     "veu-puma-11",
     2.82
+  ],
+  "Haviam. El meu cotxe ho grava tot. Òbviament.": [
+    "veu-puma-12",
+    3.39
+  ],
+  "Però li queda un nou per cent. Condueix en mode eficient.": [
+    "veu-puma-13",
+    3.46
+  ],
+  "Suau amb el gas, que això no és una cursa.": [
+    "veu-puma-14",
+    2.99
+  ],
+  "Haviam el vídeo… Això que surt a les tres és un Golfito!": [
+    "veu-puma-15",
+    3.49
+  ],
+  "Tant de gas, tant de gas… Haviam, una altra.": [
+    "veu-puma-16",
+    3.03
   ],
   "¡Hasta la primera curva soy el mejor!": [
     "veu-vendrell-01",
@@ -504,6 +684,18 @@ export const VEUS = {
     "veu-vendrell-12",
     3.44
   ],
+  "Nada, nada, voy a hacer un recado. Un recado normal.": [
+    "veu-vendrell-13",
+    2.53
+  ],
+  "¿KHEEE? ¡Si yo venía a hacerme la foto para LinkedIn!": [
+    "veu-vendrell-14",
+    2.13
+  ],
+  "El muelle no lo tengo. Pero Ivan estaba despierto a esa hora.": [
+    "veu-vendrell-15",
+    3.52
+  ],
   "Surto en res!": [
     "veu-guixu-01",
     0.7
@@ -548,13 +740,25 @@ export const VEUS = {
     "veu-guixu-11",
     3.37
   ],
+  "Ja estic sortint, eh. Gairebé.": [
+    "veu-guixu-13",
+    2.82
+  ],
   "Brutal! Ara sí. Agafo l’A3 i vinc.": [
     "veu-guixu-12",
     3.72
   ],
-  "Ja estic sortint, eh. Gairebé.": [
-    "veu-guixu-13",
-    2.82
+  "Brutal. Amb un cafè, ja seria perfecte.": [
+    "veu-guixu-14",
+    3.68
+  ],
+  "Tinc coses de l’A3. Fan fum, però funcionen.": [
+    "veu-guixu-15",
+    2.52
+  ],
+  "Una corretja, un filtre i un cafè. El cafè és per a mi.": [
+    "veu-guixu-16",
+    3.9
   ],
   "Bros, tub a fondo.": [
     "veu-roca-01",
@@ -600,13 +804,29 @@ export const VEUS = {
     "veu-roca-11",
     3.6
   ],
+  "Magic. Ja sento les sirenes des d’aquí.": [
+    "veu-roca-13",
+    2.84
+  ],
   "BRUTAL! Escalfo el tub i vinc.": [
     "veu-roca-12",
     2.1
   ],
-  "Magic. Ja sento les sirenes des d’aquí.": [
-    "veu-roca-13",
-    2.84
+  "Ah, sí? I el Golf verd, què?": [
+    "veu-roca-14",
+    2.54
+  ],
+  "Bros, i si anem a Serragalliners d’una vegada?": [
+    "veu-roca-15",
+    3.06
+  ],
+  "Llums apagats, bros. Que no ens vegin.": [
+    "veu-roca-16",
+    3.04
+  ],
+  "Magic. Es veu una llum al costat del bus.": [
+    "veu-roca-17",
+    3.36
   ],
   "A veure si aguanta fins a la Vila.": [
     "veu-tom-01",
@@ -663,5 +883,37 @@ export const VEUS = {
   "Drippy. Algú em porta a casa?": [
     "veu-tom-14",
     2.04
+  ],
+  "Ou shit. M’heu enxampat.": [
+    "veu-tom-15",
+    1.84
+  ],
+  "El Battle Bus no s’aguantava. I aquell moll… hi encaixava perfecte.": [
+    "veu-tom-16",
+    4.7
+  ],
+  "Si trobem peces, us torno el moll. Paraula.": [
+    "veu-tom-17",
+    3.26
+  ],
+  "Escolta… escolta com sona. Drippy!": [
+    "veu-tom-18",
+    3.39
+  ],
+  "El Battle Bus torna a la carretera, gent.": [
+    "veu-tom-19",
+    2.74
+  ],
+  "He tornat. I aquest cop no peta res. Crec.": [
+    "veu-tom-20",
+    4.08
+  ],
+  "Drippy. I jo ja torno a casa amb el meu cotxe.": [
+    "veu-tom-21",
+    3.26
+  ],
+  "Ou shit, he guanyat jo? Ah, no? Una altra!": [
+    "veu-tom-22",
+    2.71
   ]
 }

@@ -1,20 +1,16 @@
 // Escena de Pico antes de cada encargo: dónde se pone, planos de cámara, subtítulos y voz. main.js la enciende al salir del menú.
 import * as T from '../../lib/three.module.js'
 import { Pico, carga } from './pico.js'
+import { FRASES } from './guion.js'
+import { VEUS } from './veus.js'
 const { min, max, hypot, sin, cos, atan2, PI } = Math, $ = (i) => document.getElementById(i)
-// [frase, gesto, sonrisa]
-export const FRASES = {
-  vila: [['Buah, cómo me apetece mucho un café…', 'buah', 0.2], ['Venga, vamos a la cafetería de la Vila.', 'senala', 0.7]],
-  maquina: [['Buah, cómo me apetece mucho un café…', 'buah', 0.2], ['Vamos a las máquinas de la Cívica, tira.', 'senala', 0.7]],
-  quedada: [['Buah, loco… ¡hay quedada en Stradi!', 'cuenta', 0.8], ['Vamos, que ya están todos allí.', 'vamos', 1]]
-}
 export const prepara = () => carga().catch(() => {})
-const dura = (t) => 0.9 + t.length * 0.058
+const dura = (t) => max(0.9 + t.length * 0.058, (VEUS[t]?.[1] || 0) + 0.45)
 let pico = null
 export class Cine {
   // o: escena, mundo, misión, coche, voz (función o nada), al terminar
-  constructor({ scene, W, mision, c, voz, fin }) {
-    this.W = W; this.m = mision; this.c = c; this.voz = voz; this.fin = fin; this.t = 0; this.i = -1; this.f = FRASES[mision.m.id]; this.V = new T.Vector3(); this.L = new T.Vector3(); this.scene = scene
+  constructor({ scene, W, mision, c, guion, voz, fin }) {
+    this.W = W; this.m = mision; this.c = c; this.voz = voz; this.fin = fin; this.t = 0; this.i = -1; this.f = FRASES[guion]; this.V = new T.Vector3(); this.L = new T.Vector3(); this.scene = scene
     document.body.classList.add('cine'); $('cine').hidden = false; this.texto(''); $('cineNegro').style.opacity = 1; this.sitio()
     const monta = (p) => { pico = p; if (this.cerrada) return; scene.add(p.g); this.pon(); this.lista = true; this.t = 0 }
     pico ? monta(pico) : Pico.crea().then(monta).catch((e) => { console.warn('Sin cinemática:', e); this.acaba() })
